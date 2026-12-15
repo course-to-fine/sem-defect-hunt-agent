@@ -44,6 +44,7 @@ This repository is **sem-defect-hunt-agent**: Bracara Virtual SEM Defect Hunt (3
 | Claude Code handoff | [`CLAUDE.md`](CLAUDE.md) | Demo reliability, UX, Valency narrative polish (imports AGENTS) | Prize-pursuit framing; Cursor research ownership; duplicated hard rules |
 | Playing field | [`docs/research/playing-field.md`](docs/research/playing-field.md) | Contest rules, task table, budgets; **modes glossary** (sandbox / practice challenge / scored challenge) | Full OpenAPI; novelty claims |
 | Twin API | [`docs/research/twin-api.md`](docs/research/twin-api.md) | Official HTTP/WS digest (`/docs`) | Contest task table; novelty |
+| Instrument usage | [`docs/research/instrument-usage-guide.md`](docs/research/instrument-usage-guide.md) | Operator usage; **coordinate systems** (image / stage / HFW) | Contest task table; OpenAPI invention |
 | Instrument | [`docs/research/virtual-sem-instrument.md`](docs/research/virtual-sem-instrument.md) | Is/is-not, authors | Method AF papers |
 | Operator controls | [`docs/research/sem-operator-controls.md`](docs/research/sem-operator-controls.md) | Thermo lean → twin knobs; contest ladder | Thermo product = API claim; OpenAPI invention |
 | Valency spine | [`docs/research/valency-literature.md`](docs/research/valency-literature.md) | Claim tags / keepers | Bracara scoreboard |

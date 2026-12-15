@@ -15,6 +15,7 @@ Practice challenges until freeze; scored challenges are **one-shot** per task pe
 | [docs/campaigns/challenges/index.md](docs/campaigns/challenges/index.md) | Practice briefings index; scored twins frozen |
 | [CLAUDE.md](CLAUDE.md) | Claude Code polish handoff |
 | [docs/research/virtual-sem-instrument.md](docs/research/virtual-sem-instrument.md) | Twin is / is not |
+| [docs/research/instrument-usage-guide.md](docs/research/instrument-usage-guide.md) | Usage + coordinate systems (image / stage / HFW) |
 | [docs/research/playing-field.md](docs/research/playing-field.md) | Contest rules, budgets, tasks |
 | [docs/research/twin-api.md](docs/research/twin-api.md) | Official twin HTTP/WS digest |
 | [docs/research/sem-operator-controls.md](docs/research/sem-operator-controls.md) | Operator knobs → twin controls |
@@ -31,7 +32,18 @@ Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.10. Package name `sem
 uv sync --group dev
 uv run pytest
 uv run python -m sem_hunt.practice --dry-run --task try-hunt-particle-find
-# console scripts also: sem-hunt-practice, sem-hunt-validate
+# console scripts also: sem-hunt-practice, sem-hunt-validate, sem-hunt-survey
+```
+
+Sandbox sample survey (extent → hi-res beads; no challenge start):
+
+```bash
+# live extent scan, then denoised hi-res at blob hotspots:
+uv run python -m sem_hunt.survey --specimen mems --seed 1 --overview-only \
+  --overview-mag 250 --step-m 2e-4 --half-cells 3 --out traces/survey-mems-extent
+uv run python -m sem_hunt.survey_hires --from-map traces/survey-mems-extent \
+  --out traces/survey-mems-hires --hires-mag 1200 --frames 4
+open traces/survey-mems-hires/review.html
 ```
 
 Live twin — Phase 1 sandbox validate is **done** (see milestones). Re-check without starting a challenge:
@@ -69,6 +81,9 @@ Never commit `.env`, keys, invite/team codes, or anything under `.local/`. Do no
 | --- | --- |
 | `src/sem_hunt/practice.py` | Practice-challenge / dry-run / ping CLI |
 | `src/sem_hunt/validate.py` | Phase 1 sandbox API validation CLI |
+| `src/sem_hunt/survey.py` / `survey_map.py` | Sandbox sample survey CLI + map helpers |
+| `src/sem_hunt/survey_review.py` | Build `review.html` for a survey run |
+| `docs/campaigns/sandbox-survey.md` | Survey campaign brief |
 | `src/sem_hunt/tasks.py` | Nine-task table + scored-id helper |
 | `src/sem_hunt/budget.py` | Practice 1200/420/3; scored 600/150/1; reserve submit |
 | `src/sem_hunt/session.py` | `SemSession` protocol |

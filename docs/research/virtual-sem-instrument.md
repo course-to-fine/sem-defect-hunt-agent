@@ -2,7 +2,7 @@
 
 Date: 2026-12-14. Primary sources only — do not invent physics or OpenAPI behavior from method papers.
 
-Companion: [playing-field.md](playing-field.md) (contest rules) · [twin-api.md](twin-api.md) (HTTP/WS digest) · [valency-literature.md](valency-literature.md) (method priors).
+Companion: [instrument-usage-guide.md](instrument-usage-guide.md) (usage + coordinates) · [playing-field.md](playing-field.md) (contest rules) · [twin-api.md](twin-api.md) (HTTP/WS digest) · [valency-literature.md](valency-literature.md) (method priors).
 
 ## Identity
 

@@ -85,13 +85,6 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
-def _save_png16(path: Path, image: Any) -> None:
-    from PIL import Image
-
-    path.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(image).save(path)
-
-
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
@@ -265,14 +258,16 @@ def main(argv: list[str] | None = None) -> int:
                 "snr_proxy": snr_proxy,
             }
             if args.save_frame is not None:
-                _save_png16(args.save_frame, image)
+                from sem_hunt.imaging import save_png16
+
+                save_png16(args.save_frame, image)
                 logger.event("save_frame", {"path": str(args.save_frame)})
                 summary["save_frame"] = str(args.save_frame)
                 if n_frames > 1:
                     single_path = args.save_frame.with_name(
                         args.save_frame.stem + "-single" + args.save_frame.suffix
                     )
-                    _save_png16(single_path, stack.frames[0].astype("uint16"))
+                    save_png16(single_path, stack.frames[0].astype("uint16"))
                     summary["save_frame_single"] = str(single_path)
             summary["ok"] = True
         finally:

@@ -99,3 +99,4 @@ From [mlm3-hackathon.md](mlm3-hackathon.md) (hub/agenda scrape 2026-12-14):
 - [x] Confirm wire challenge IDs + `timing` via `GET /v1/challenges` (2026-12-14 keyed scrape: `try-hunt-*` / `hunt-*`, all `timing: wall`, scored `restart: false`; still no start)
 - [ ] Any further live-guide rule deltas vs [playing-field.md](../research/playing-field.md)
 - [x] Invite email sent (team CoarseToFine); Claude API credits registered; `SEMTWIN_KEY` in local `.env` (Phase 1 sandbox pass)
+- [ ] Sandbox sample survey campaign ([sandbox-survey.md](sandbox-survey.md)) — pre–Phase 2 exploration; does not unlock practice

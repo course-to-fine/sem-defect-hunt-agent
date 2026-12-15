@@ -131,3 +131,162 @@ class FakeSEMSession:
 
     def close(self) -> None:
         self._closed = True
+
+
+class FakeSurveySession:
+    """Patterned die on a stub for offline sandbox survey dry-run.
+
+    Renders a rectangular die with checker die-repeats, empty stub outside,
+    and a planted bright contaminant. Uses twin-like ``hfw = 0.127 / mag``.
+    ``submit`` raises (sandbox semantics).
+    """
+
+    # Known geometry for tests (stage metres). Die large enough that a
+    # coarse overview grid (mag 150) still sees patterned content at origin;
+    # pitch chosen for clear autocorrelation at mid mag.
+    DIE_HALF_M = 120e-6
+    PITCH_M = 20e-6
+    BLOB_XY = (40e-6, -30e-6)
+
+    def __init__(
+        self,
+        *,
+        seed: int = 1,
+        image_shape: tuple[int, int] = (192, 256),
+        die_half_m: float = DIE_HALF_M,
+        pitch_m: float = PITCH_M,
+        blob_xy: tuple[float, float] = BLOB_XY,
+    ) -> None:
+        self._shape = image_shape
+        self._rng = np.random.default_rng(seed)
+        self._die_half = float(die_half_m)
+        self._pitch = float(pitch_m)
+        self._blob_xy = (float(blob_xy[0]), float(blob_xy[1]))
+        self._controls: dict[str, float] = {
+            "mag": 150.0,
+            "focus": 11.2e-3,
+            "stageX": 0.0,
+            "stageY": 0.0,
+            "dwell": 2.0e-7,
+            "hv": 15000.0,
+            "stigX": 0.0,
+            "stigY": 0.0,
+        }
+        self._detector = "etd"
+        self._actions_used = 0
+        self._time_s_used = 0.0
+        self._closed = False
+
+    @property
+    def actions_used(self) -> int:
+        return self._actions_used
+
+    @property
+    def time_s_used(self) -> float:
+        return self._time_s_used
+
+    @property
+    def detector(self) -> str:
+        return self._detector
+
+    def get_controls(self) -> Mapping[str, float]:
+        return dict(self._controls)
+
+    def set_detector(self, name: str) -> None:
+        self._detector = str(name).lower()
+
+    def _tick_action(self, *, time_s: float = 0.0) -> None:
+        if self._closed:
+            raise RuntimeError("session closed")
+        self._actions_used += 1
+        self._time_s_used += time_s
+
+    def set(self, **controls: float | str) -> None:
+        self._tick_action(time_s=0.01)
+        for key, value in controls.items():
+            if key == "detector":
+                self._detector = str(value).lower()
+            else:
+                self._controls[key] = float(value)
+
+    def wait(self, seconds: float) -> None:
+        if self._closed:
+            raise RuntimeError("session closed")
+        self._time_s_used += float(seconds)
+
+    def act(self, name: str) -> None:
+        self._tick_action(time_s=0.05)
+        del name
+
+    def _hv_gain(self) -> float:
+        """Light contrast shift so ladder frames are distinguishable offline."""
+        hv = float(self._controls.get("hv", 15000.0))
+        det = self._detector
+        gain = 0.85 + 0.15 * (hv / 30000.0)
+        if det == "bse":
+            gain *= 1.12
+        elif det == "etd" and hv <= 6000.0:
+            gain *= 0.92
+        return float(gain)
+
+    def acquire(self) -> tuple[np.ndarray, Mapping[str, float | str]]:
+        self._tick_action(time_s=0.05)
+        h, w = self._shape
+        mag = max(self._controls.get("mag", 1.0), 1.0)
+        # Twin digest: hfw = 0.127 m / mag
+        hfw = 0.127 / mag
+        pixel = hfw / w
+        half_x = hfw / 2
+        half_y = (hfw * h / w) / 2
+        sx = self._controls.get("stageX", 0.0)
+        sy = self._controls.get("stageY", 0.0)
+
+        # Stub background (low texture).
+        image = self._rng.integers(900, 1100, size=(h, w), dtype=np.uint16).astype(
+            np.float64
+        )
+
+        # Map each pixel to stage coords (image +X ↔ +stageX).
+        cols = np.arange(w, dtype=np.float64)
+        rows = np.arange(h, dtype=np.float64)
+        stage_x = sx + (cols - (w / 2.0)) * pixel
+        stage_y = sy + (rows - (h / 2.0)) * pixel
+        xx, yy = np.meshgrid(stage_x, stage_y)
+
+        inside = (np.abs(xx) <= self._die_half) & (np.abs(yy) <= self._die_half)
+        # Orthogonal metal grid with period ``pitch`` (thin lines → 1× autocorr).
+        phase_x = np.mod(xx, self._pitch)
+        phase_y = np.mod(yy, self._pitch)
+        line_w = 0.12 * self._pitch
+        lines = (phase_x < line_w) | (phase_y < line_w)
+        die = np.where(lines, 42000.0, 15000.0)
+        image = np.where(inside, die, image)
+
+        # Planted bright contaminant.
+        bx, by = self._blob_xy
+        if abs(bx - sx) <= half_x and abs(by - sy) <= half_y:
+            cx = int(round(w / 2 + (bx - sx) / pixel))
+            cy = int(round(h / 2 + (by - sy) / pixel))
+            rad = max(2, int(round(3e-6 / pixel)))
+            y0, y1 = max(0, cy - rad), min(h, cy + rad + 1)
+            x0, x1 = max(0, cx - rad), min(w, cx + rad + 1)
+            if y0 < y1 and x0 < x1:
+                image[y0:y1, x0:x1] = 62000.0
+
+        image = image * self._hv_gain()
+        out = np.clip(image, 0, 65535).astype(np.uint16)
+        readouts: dict[str, float | str] = {
+            **self._controls,
+            "hfw": hfw,
+            "pixel": pixel,
+            "frameTime": 0.05,
+            "detector": self._detector,
+        }
+        return out, readouts
+
+    def submit(self, **answer: float) -> Mapping[str, Any]:
+        del answer
+        raise RuntimeError("submit is not allowed on a sandbox survey session")
+
+    def close(self) -> None:
+        self._closed = True

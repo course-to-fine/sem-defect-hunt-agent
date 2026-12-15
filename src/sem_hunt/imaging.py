@@ -18,7 +18,8 @@ do not treat uncalibrated spatial/ML denoise as measure-task truth.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Mapping, Protocol, Sequence
+from pathlib import Path
+from typing import Any, Literal, Mapping, Protocol, Sequence
 
 import numpy as np
 
@@ -128,6 +129,19 @@ def acquire_stack(
         estimated_instrument_s=estimate_stack_instrument_s(measured_ft, n_frames),
         readouts=dict(readouts),
     )
+
+
+def save_png16(path: Path | str, image: Any) -> Path:
+    """Write a 16-bit grayscale PNG. Creates parent directories as needed."""
+    from PIL import Image
+
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    arr = np.asarray(image)
+    if arr.dtype != np.uint16:
+        arr = np.clip(np.rint(arr), 0, 65535).astype(np.uint16)
+    Image.fromarray(arr).save(out)
+    return out
 
 
 def highpass_std(image: np.ndarray) -> float:

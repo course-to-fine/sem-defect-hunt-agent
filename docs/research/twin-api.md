@@ -139,6 +139,8 @@ Browser page `/leaderboard` shows the same data; refreshes ~10 s; omits playtest
 
 ## Image and stage geometry
 
+Full orientation card and survey/review conventions: **[instrument-usage-guide.md](instrument-usage-guide.md)** (official `/guide` + this digest).
+
 - `GET .../image`: PNG, 16-bit grayscale, default **1024 × 768** (row 0 = top, col 0 = left). Values saturate at 0 and 65535.
 - After a control change, only rows scanned afterward show new settings. Scan a full frame first: `wait(frameTime + 0.05)` or `Session.acquire()`.
 - Readouts: `hfw` [m] = field width; `pixel` [m] = pixel size (`hfw = 0.127\,\mathrm{m} / \mathrm{mag}`, `pixel = \mathrm{hfw} / 1024` at default width).
@@ -150,7 +152,7 @@ $$
 \Delta\mathrm{stageY} = -(v - 384) \cdot \mathrm{pixel}
 $$
 
-Centre pixel is $(512, 384)$. Stage range is in the schema (`stageX`, `stageY`: ±0.6 mm).
+Centre pixel is $(512, 384)$. Stage range is in the schema (`stageX`, `stageY`: ±0.6 mm). Image left/top ↔ **higher** stage $X$/$Y$ relative to the beam centre.
 
 ## Challenge description fields
 

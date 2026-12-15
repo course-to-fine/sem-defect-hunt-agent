@@ -2,7 +2,7 @@
 
 Date: 2026-12-14. How to *think* about controlling an SEM for 3.2, mapped onto the twin.
 
-Companions: [virtual-sem-instrument.md](virtual-sem-instrument.md) · [twin-api.md](twin-api.md) · [tutorial-operate-sem.md](../campaigns/challenges/tutorial-operate-sem.md) · [DC-001](decision-cards/DC-001-frame-denoise.md) · [DC-002](decision-cards/DC-002-instrument-snr-controls.md) · [DC-003](decision-cards/DC-003-hv-detector-wd.md) · [valency-literature.md](valency-literature.md) (clusters G/H).
+Companions: [instrument-usage-guide.md](instrument-usage-guide.md) (coordinates) · [virtual-sem-instrument.md](virtual-sem-instrument.md) · [twin-api.md](twin-api.md) · [tutorial-operate-sem.md](../campaigns/challenges/tutorial-operate-sem.md) · [DC-001](decision-cards/DC-001-frame-denoise.md) · [DC-002](decision-cards/DC-002-instrument-snr-controls.md) · [DC-003](decision-cards/DC-003-hv-detector-wd.md) · [valency-literature.md](valency-literature.md) (clusters G/H).
 
 ## UI lineage (FEI / Thermo xT conventions)
 
