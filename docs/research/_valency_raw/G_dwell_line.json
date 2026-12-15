@@ -1,0 +1,38 @@
+{
+  "source": "arxiv_api_public",
+  "query": "ti:SEM AND (abs:dwell OR abs:\"pixel dwell\" OR abs:\"line integration\")",
+  "papers": [
+    {
+      "id": "2412.03361v1",
+      "base_id": "2412.03361",
+      "title": "Measurement of electron beam induced sample heating in SEM experiments",
+      "abstract": "Scanning Electron Microscopy (SEM) experiments provide detailed insights into material microstructures, enabling high-resolution imaging as well as crystallographic analysis through advanced techniques like Electron Backscatter Diffraction (EBSD). However, the interaction of the high-energy electron beam with the material can lead to localized heating, which may significantly impact specimen integrity, especially in applications requiring prolonged beam exposure, for instance when mapping the crystal structure using EBSD. This study examines electron-beam-induced heating effects on a model metal sample (iron), directly measuring the locally deposited electron beam energy with a MEMS-based heating device and validating these measurements through simulations, including Monte Carlo and Finite Element methods. The analysis focuses on the effects of various experimental parameters such as acceleration voltage (from 5 to 30 kV), beam current (from 0.17 nA to 22 nA), dwell time (from 1$\u03bc$s to 1ms) and sample tilt (0\u00b0 to 70\u00b0). The findings reveal that local sample temperatures can increase by up to 70 \u00b0C during EBSD experiments, primarily affected by the choice in beam current and acceleration voltage, with beam current having the most significant impact.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.app-ph"
+      ],
+      "datestamp": "2024-12-04",
+      "authors": [
+        "Christina Koenig",
+        "Alice Bastos da Silva Fanta",
+        "Joerg R. Jinschek"
+      ],
+      "url": "https://arxiv.org/abs/2412.03361"
+    },
+    {
+      "id": "2408.02995v1",
+      "base_id": "2408.02995",
+      "title": "Patterning of Fine Features on Material Surfaces Using a Ga Ion-Beam in a FIB-SEM",
+      "abstract": "Since an ion-beam is a viable attractive alternative to other material surface patterning techniques like an electron-beam, a study of the structure, composition and dimension of patterned lines created on surfaces of Si and SrTiO3 wafers with a Ga ion-beam was carried out. A combination of top-view SEM and cross-sectional STEM imaging and EDX spectroscopy applied to the patterned lines showed that the total ion-dose (DI) is the key parameter affecting the characteristics of the patterned lines, which can be adjusted by the degree of overlap between adjacent spots, beam dwell time at each spot, and the number of beam-passes for every beam size and current. A strong dependence between the used ion-doses and the patterned lines sizes was observed and quantified. At higher ion-doses (DI > 10^15 ions/cm^2), the Ga ions remove part of the material in the exposed area creating channels surrounded with amorphized regions whereas, at lower ion-doses only amorphization occurs, creating a ridge on the wafer surface. Further, to pattern lines with similar sizes, an order of magnitude different ion-doses might be required in different materials as was the case with Si and SrTiO3. The quantification of line sizes showed that with this approach, lines as fine as 10 nm can be reproducibly patterned and characterized on the surfaces of materials, when low ion-doses are used, typically in the r",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2024-08-06",
+      "authors": [
+        "Supriya Ghosh",
+        "K. Andre Mkhoyan"
+      ],
+      "url": "https://arxiv.org/abs/2408.02995"
+    }
+  ]
+}

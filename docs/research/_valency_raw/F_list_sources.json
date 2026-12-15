@@ -1,0 +1,122 @@
+{
+  "count": 9,
+  "citation_graph_size": 489881409,
+  "lock_new_sources": false,
+  "sources": [
+    {
+      "source": "pubmed",
+      "display_name": "PubMed",
+      "description": "Biomedical and life-science literature indexed by PubMed.",
+      "default": true,
+      "enabled": true,
+      "new": false,
+      "paper_count": 41399712,
+      "earliest_date": "1781-01-01",
+      "latest_date": "2026-12-13",
+      "papers_with_embeddings": 29289190
+    },
+    {
+      "source": "arxiv",
+      "display_name": "arXiv",
+      "description": "Physics, math, CS, and quantitative-science preprints on arXiv.",
+      "default": true,
+      "enabled": true,
+      "new": false,
+      "paper_count": 5105148,
+      "earliest_date": "1986-04-25",
+      "latest_date": "2026-12-11",
+      "papers_with_embeddings": 3219403
+    },
+    {
+      "source": "biorxiv",
+      "display_name": "bioRxiv",
+      "description": "Biology preprints on bioRxiv.",
+      "default": true,
+      "enabled": true,
+      "new": false,
+      "paper_count": 496387,
+      "earliest_date": "2013-11-07",
+      "latest_date": "2026-12-14",
+      "papers_with_embeddings": 351027
+    },
+    {
+      "source": "medrxiv",
+      "display_name": "medRxiv",
+      "description": "Health-sciences preprints on medRxiv.",
+      "default": true,
+      "enabled": true,
+      "new": false,
+      "paper_count": 116188,
+      "earliest_date": "2019-06-25",
+      "latest_date": "2026-12-13",
+      "papers_with_embeddings": 90154
+    },
+    {
+      "source": "psyarxiv",
+      "display_name": "PsyArXiv",
+      "description": "Psychology preprints on PsyArXiv.",
+      "default": true,
+      "enabled": true,
+      "new": false,
+      "paper_count": 63598,
+      "earliest_date": "2016-08-15",
+      "latest_date": "2026-12-03",
+      "papers_with_embeddings": 52958
+    },
+    {
+      "source": "chemrxiv",
+      "display_name": "ChemRxiv",
+      "description": "Chemistry preprints on ChemRxiv.",
+      "default": true,
+      "enabled": true,
+      "new": false,
+      "paper_count": 60155,
+      "earliest_date": "2017-08-15",
+      "latest_date": "2026-12-14",
+      "papers_with_embeddings": 47105
+    },
+    {
+      "source": "socarxiv",
+      "display_name": "SocArXiv",
+      "description": "Social-science preprints on SocArXiv.",
+      "default": true,
+      "enabled": true,
+      "new": false,
+      "paper_count": 26480,
+      "earliest_date": "2016-07-13",
+      "latest_date": "2026-12-12",
+      "papers_with_embeddings": 24070
+    },
+    {
+      "source": "eartharxiv",
+      "display_name": "EarthArXiv",
+      "description": "Earth-science preprints on EarthArXiv.",
+      "default": true,
+      "enabled": true,
+      "new": false,
+      "paper_count": 8290,
+      "earliest_date": "2017-10-23",
+      "latest_date": "2026-12-13",
+      "papers_with_embeddings": 8151
+    },
+    {
+      "source": "hub",
+      "display_name": "Valency Hub",
+      "description": "Publications shared on Valency Hub.",
+      "default": true,
+      "enabled": true,
+      "new": true,
+      "paper_count": 4901,
+      "earliest_date": "2026-09-21",
+      "latest_date": "2026-12-14",
+      "papers_with_embeddings": 4700
+    }
+  ],
+  "_meta": {
+    "request_id": "0025e6c8e2dd45a5a1f45af379ade692",
+    "tool": "list_sources",
+    "duration_ms": 11,
+    "server_version": "0.12.6",
+    "db_duration_ms": 11
+  }
+}

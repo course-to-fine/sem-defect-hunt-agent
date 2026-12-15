@@ -1,0 +1,313 @@
+{
+  "query": "SEM frame averaging dwell time noise reduction",
+  "query_type": "semantic",
+  "confidence": "good_match",
+  "top_similarity": 0.8288,
+  "spread": 0.0366,
+  "count": 8,
+  "warnings": [
+    "75% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "1801.04085v1",
+      "base_id": "1801.04085",
+      "title": "How should a fixed budget of dwell time be spent in scanning electron microscopy to optimize image quality?",
+      "abstract": "In scanning electron microscopy, the achievable image quality is often limited by a maximum feasible acquisition time per dataset. Particularly with regard to three-dimensional or large field-of-view imaging, a compromise must be found between a high amount of shot noise, which leads to a low signal-to-noise ratio, and excessive acquisition times. Assuming a fixed acquisition time per frame, we compared three different strategies for algorithm-assisted image acquisition in scanning electron microscopy. We evaluated (1) raster scanning with a reduced dwell time per pixel followed by a state-of-the-art Denoising algorithm, (2) raster scanning with a decreased resolution in conjunction with a state-of-the-art Super Resolution algorithm, and (3) a sparse scanning approach where a fixed percentage of pixels is visited by the beam in combination with state-of-the-art inpainting algorithms. Additionally, we considered increased beam currents for each of the strategies. The experiments showed that sparse scanning using an appropriate reconstruction technique was superior to the other strategies.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2018-01-15",
+      "doi": "",
+      "authors": [
+        "Patrick Trampert",
+        "Faysal Bourghorbel",
+        "Pavel Potocek",
+        "Maurice Peemen",
+        "Christian Schlinkmann",
+        "Tim Dahmen",
+        "Philipp Slusallek"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8288410540604169,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8288410540604169,
+      "dates": {
+        "first_available": {
+          "value": "2018-01-12",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2018-01-12",
+      "relevance_score": 0.8288,
+      "match_quality": "good",
+      "citation_count": 37,
+      "url": "https://arxiv.org/abs/1801.04085"
+    },
+    {
+      "id": "2111.01862v1",
+      "base_id": "2111.01862",
+      "title": "Secondary Electron Count Imaging in SEM",
+      "abstract": "Scanning electron microscopy (SEM) is a versatile technique used to image samples at the nanoscale. Conventional imaging by this technique relies on finding the average intensity of the signal generated on a detector by secondary electrons (SEs) emitted from the sample and is subject to noise due to variations in the voltage signal from the detector. This noise can result in degradation of the SEM image quality for a given imaging dose. SE count imaging, which uses the direct count of SEs detected from the sample instead of the average signal intensity, would overcome this limitation and lead to improvement in SEM image quality. In this paper, we implement an SE count imaging scheme by synchronously outcoupling the detector and beam scan signals from the microscope and using custom code to count detected SEs. We demonstrate a ~30% increase in the image signal-to-noise-ratio due to SE counting compared to conventional imaging. The only external hardware requirement for this imaging scheme is an oscilloscope fast enough to accurately sample the detector signal for SE counting, making the scheme easily implementable on any SEM.",
+      "categories": [
+        "physics.ins-det",
+        "physics.app-ph",
+        "quant-ph"
+      ],
+      "datestamp": "2021-11-04",
+      "doi": "",
+      "authors": [
+        "Akshay Agarwal",
+        "John Simonaitis",
+        "Vivek K. Goyal",
+        "Karl K. Berggren"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7909557995559026,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7909557995559026,
+      "dates": {
+        "first_available": {
+          "value": "2021-11-02",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-11-02",
+      "relevance_score": 0.791,
+      "match_quality": "good",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/2111.01862"
+    },
+    {
+      "id": "2510.07886v1",
+      "base_id": "2510.07886",
+      "title": "Signal-to-Noise Ratio in Scanning Electron Microscopy: A Comprehensive Review",
+      "abstract": "Scanning Electron Microscopy (SEM) is critical in nanotechnology, materials science, and biological imaging due to its high spatial resolution and depth of focus. Signal-to-noise ratio (SNR) is an essential parameter in SEM because it directly impacts the quality and interpretability of the images. SEM is widely used in various scientific disciplines, but its utility can be compromised by noise, which degrades image clarity. This review explores multiple aspects of the SEM imaging process, from the principal operation of SEM, sources of noise in SEM, methods for SNR measurement and estimations, to various aspects that affect the SNR measurement and approaches to enhance SNR, both from a hardware and software standpoint. We review traditional and emerging techniques, focusing on their applications, advantages, and limitations. The paper aims to provide a comprehensive understanding of SNR optimization in SEM for researchers and practitioners and to encourage further research in the field.",
+      "categories": [
+        "cs.LG"
+      ],
+      "datestamp": "2025-10-10",
+      "doi": "",
+      "authors": [
+        "K. S. Sim",
+        "I. Bukhori",
+        "D. C. Y. Ong",
+        "K. B. Gan"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7829431717488855,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7829431717488855,
+      "dates": {
+        "first_available": {
+          "value": "2025-10-09",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-10-09",
+      "relevance_score": 0.7829,
+      "match_quality": "good",
+      "citation_count": 16,
+      "url": "https://arxiv.org/abs/2510.07886"
+    },
+    {
+      "id": "0910.0213v2",
+      "base_id": "0910.0213",
+      "title": "Real-Time Scanning Charged-Particle Microscope Image Composition with Correction of Drift",
+      "abstract": "In this article, a new scanning electron microscopy (SEM) image composition technique is described, which can significantly reduce drift related image corruptions. Drift-distortion commonly causes blur and distortions in the SEM images. Such corruption ordinarily appears when conventional image-acquisition methods, i.e. \"slow scan\" and \"fast scan\", are applied. The damage is often very significant; it may render images unusable for metrology applications, especially, where sub-nanometer accuracy is required. The described correction technique works with a large number of quickly taken frames, which are properly aligned and then composed into a single image. Such image contains much less noise than the individual frames, whilst the blur and deformation is minimized. This technique also provides useful information about changes of the sample position in time, which may be applied to investigate the drift properties of the instrument without a need of additional equipment.",
+      "categories": [
+        "physics.ins-det"
+      ],
+      "datestamp": "2010-08-09",
+      "doi": "",
+      "authors": [
+        "Petr Cizmar",
+        "Andras E. Vladar",
+        "Michael T. Postek"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7805536936759141,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7805536936759141,
+      "dates": {
+        "first_available": {
+          "value": "2009-10-01",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2009-10-01",
+      "relevance_score": 0.7806,
+      "match_quality": "good",
+      "citation_count": 38,
+      "url": "https://arxiv.org/abs/0910.0213"
+    },
+    {
+      "id": "1906.03285v1",
+      "base_id": "1906.03285",
+      "title": "Source Shot Noise Mitigation in Focused Ion Beam Microscopy by Time-Resolved Measurement",
+      "abstract": "Focused ion beam (FIB) microscopy suffers from source shot noise - random variation in the number of incident ions in any fixed dwell time - along with random variation in the number of detected secondary electrons per incident ion. This multiplicity of sources of randomness increases the variance of the measurements and thus worsens the trade-off between incident ion dose and image accuracy. Time-resolved sensing combined with maximum likelihood estimation from the resulting sets of measurements greatly reduces the effect of source shot noise. Through Fisher information analysis and Monte Carlo simulations, the reduction in mean-squared error or reduction in required dose is shown to be by a factor approximately equal to the secondary electron yield. Experiments with a helium ion microscope (HIM) are consistent with the analyses and suggest accuracy improvement for a fixed source dose, or reduced source dose for a desired imaging accuracy, by a factor of about 3.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.ins-det"
+      ],
+      "datestamp": "2019-06-11",
+      "doi": "",
+      "authors": [
+        "Minxu Peng",
+        "John Murray-Bruce",
+        "Karl K. Berggren",
+        "Vivek K Goyal"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7781579710944012,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7781579710944012,
+      "dates": {
+        "first_available": {
+          "value": "2019-06-07",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2019-06-07",
+      "relevance_score": 0.7782,
+      "match_quality": "good",
+      "citation_count": 26,
+      "url": "https://arxiv.org/abs/1906.03285"
+    },
+    {
+      "id": "2410.23390v1",
+      "base_id": "2410.23390",
+      "title": "Redundant Cross-Correlation for Drift Correction in SEM Nanoparticle Imaging",
+      "abstract": "Scanning Electron Microscopy (SEM) is a widely used tool for nanoparticle characterization, but long-term directional drift can compromise image quality. We present a novel algorithm for post-imaging drift correction in SEM nanoparticle imaging. Our approach combines multiple rapidly acquired, noisy images to produce a single high-quality overlay through redundant cross-correlation, preventing drift-induced distortions. The preservation of critical geometrical properties and accurate imaging of surface features were verified using Atomic Force Microscopy. On platinum nanoparticles with diameters of 300 to 1000 nm, significant improvements in the mean-based signal-to-noise ratio (SNR) were achieved, increasing from 4.4 dB in single images to 11.3 dB when overlaying five images. This method offers a valuable tool for enhancing SEM image quality in nanoparticle research and metrology, particularly in settings without specialized hardware-based drift correction.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.ins-det"
+      ],
+      "datestamp": "2024-11-01",
+      "doi": "",
+      "authors": [
+        "Iago Bischoff Montenegro",
+        "Konrad Prikoszovich",
+        "Subin Lee",
+        "Kilian Quiring",
+        "Jonathan Zimmerman",
+        "Christoph Kirchlechner"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7714472396126617,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7714472396126617,
+      "dates": {
+        "first_available": {
+          "value": "2024-10-30",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2024-10-30",
+      "relevance_score": 0.7714,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2410.23390"
+    },
+    {
+      "id": "2011.08402v3",
+      "base_id": "2011.08402",
+      "title": "Time-Resolved Focused Ion Beam Microscopy: Modeling, Estimation Methods, and Analyses",
+      "abstract": "In a focused ion beam (FIB) microscope, source particles interact with a small volume of a sample to generate secondary electrons that are detected, pixel by pixel, to produce a micrograph. Randomness of the number of incident particles causes excess variation in the micrograph, beyond the variation in the underlying particle-sample interaction. We recently demonstrated that joint processing of multiple time-resolved measurements from a single pixel can mitigate this effect of source shot noise in helium ion microscopy. This paper is focused on establishing a rigorous framework for understanding the potential for this approach. It introduces idealized continuous- and discrete-time abstractions of FIB microscopy with direct electron detection and estimation-theoretic limits of imaging performance under these measurement models. Novel estimators for use with continuous-time measurements are introduced and analyzed, and estimators for use with discrete-time measurements are analyzed and shown to approach their continuous-time counterparts as time resolution is increased. Simulated FIB microscopy results are consistent with theoretical analyses and demonstrate that substantial improvements over conventional FIB microscopy image formation are made possible by time-resolved measurement.",
+      "categories": [
+        "physics.med-ph",
+        "eess.IV"
+      ],
+      "datestamp": "2023-08-15",
+      "doi": "10.1109/TCI.2021.3076887",
+      "authors": [
+        "Minxu Peng",
+        "John Murray-Bruce",
+        "Vivek K Goyal"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7654934865653482,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7654934865653482,
+      "dates": {
+        "first_available": {
+          "value": "2020-11-17",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2020-11-17",
+      "relevance_score": 0.7655,
+      "match_quality": "good",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/2011.08402"
+    },
+    {
+      "id": "2604.24769v1",
+      "base_id": "2604.24769",
+      "title": "SPARSE -- Efficient High-Resolution SEM Imaging of Rare Microstructural Features Across Large Areas by Selective Rescanning",
+      "abstract": "Characterisation of rare microstructural features in scanning electron microscopy (SEM) requires imaging large areas at high resolution. This leads to prohibitively long acquisition times. We present an open-source Python framework that addresses this bottleneck through a two-stage approach: a fast scan identifies regions of interest, which are then selectively rescanned with imaging parameters suitable for quantitative analysis. The framework defines a generic microscope interface and a modular detection interface, allowing adaptation to different microscope platforms and detection methods. Scanning, detection, and rescanning are parallelized using separate processes, ensuring that computation time does not extend acquisition time. The two processes communicate exclusively through queues, avoiding shared mutable state and eliminating the need for explicit synchronization. We validate the framework on damage detection in dual-phase DP800 steel using a Tescan Clara SEM. For a representative configuration a detection rate of 99 % is achieved at approximately 58 % of the conventional acquisition time. At 95 % detection rate, acquisition time drops to 19 %. These time savings estimates represent lower bounds based on the ratio of scanned pixels. The complete implementation will be made available upon publication and upon request during peer-review.",
+      "categories": [
+        "physics.app-ph",
+        "cond-mat.mtrl-sci",
+        "physics.ins-det"
+      ],
+      "datestamp": "2026-09-04",
+      "doi": "10.1016/j.matchar.2026.116767",
+      "authors": [
+        "Tom Reclik",
+        "Jan Gerlach",
+        "Maximilian A. Wollenweber",
+        "Yannis P. Korkolis",
+        "Sandra Korte-Kerzel",
+        "Ulrich Kerzel"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7581228470050075,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7581228470050075,
+      "dates": {
+        "first_available": {
+          "value": "2026-04-15",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-04-15",
+      "relevance_score": 0.7581,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/2604.24769"
+    }
+  ],
+  "_meta": {
+    "request_id": "bff287fb743b4778a949c5ff2d80258a",
+    "tool": "semantic_search_papers",
+    "duration_ms": 765,
+    "server_version": "0.12.6",
+    "db_duration_ms": 764
+  }
+}

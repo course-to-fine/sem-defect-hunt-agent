@@ -1,0 +1,35 @@
+# Secrets — never commit (keys, invites, team codes, OAuth)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.p12
+*SEMTWIN*
+.local/
+keys.md
+**/secrets/
+credentials.json
+mcp-auth.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+.venv-ci/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg
+
+# Runtime
+traces/
+*.jsonl
+.coverage
+htmlcov/
+.ipynb_checkpoints/

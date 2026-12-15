@@ -1,0 +1,113 @@
+{
+  "query": "Signal-to-Noise Ratio in Scanning Electron Microscopy: A Comprehensive Review",
+  "query_type": "title",
+  "count": 3,
+  "warnings": [
+    "Semantic fallback used - keyword search returned insufficient results"
+  ],
+  "papers": [
+    {
+      "id": "2510.07886v1",
+      "title": "Signal-to-Noise Ratio in Scanning Electron Microscopy: A Comprehensive Review",
+      "abstract": "Scanning Electron Microscopy (SEM) is critical in nanotechnology, materials science, and biological imaging due to its high spatial resolution and depth of focus. Signal-to-noise ratio (SNR) is an essential parameter in SEM because it directly impacts the quality and interpretability of the images. SEM is widely used in various scientific disciplines, but its utility can be compromised by noise, which degrades image clarity. This review explores multiple aspects of the SEM imaging process, from the principal operation of SEM, sources of noise in SEM, methods for SNR measurement and estimations, to various aspects that affect the SNR measurement and approaches to enhance SNR, both from a hardware and software standpoint. We review traditional and emerging techniques, focusing on their applications, advantages, and limitations. The paper aims to provide a comprehensive understanding of SNR optimization in SEM for researchers and practitioners and to encourage further research in the field.",
+      "authors": [
+        "K. S. Sim",
+        "I. Bukhori",
+        "D. C. Y. Ong",
+        "K. B. Gan"
+      ],
+      "categories": [
+        "cs.LG"
+      ],
+      "datestamp": "2025-10-10",
+      "doi": "",
+      "journal_ref": "IEEE Access 2025",
+      "source": "arxiv",
+      "rank": 0.9601024389266968,
+      "dates": {
+        "first_available": {
+          "value": "2025-10-09",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-10-09",
+      "citation_count": 16,
+      "relevance_score": 1.0,
+      "match_quality": "high",
+      "url": "https://arxiv.org/abs/2510.07886"
+    },
+    {
+      "id": "21898458",
+      "base_id": "21898458",
+      "title": "A statistical model of signal-noise in scanning electron microscopy.",
+      "abstract": "A statistical model describing signal-noise generation and development along the signal formation process in a standard scanning electron microscope (SEM) using an Everhart-Thornley secondary electron detector is derived. Noise in the detector signal is modeled to originate from a cascade of five signal conversion stages. Based on the derived model, general conclusions are drawn concerning the total signal-to-noise ratio (SNR) at each stage, and the influence of each stage on the total SNR of the detector signal. The model is furthermore applied to a real-world SEM, and verified by experimental data.",
+      "categories": [],
+      "datestamp": "2012-12-03",
+      "doi": "10.1002/sca.20282",
+      "authors": [
+        "Timischl, F",
+        "Date, M",
+        "Nemoto, S"
+      ],
+      "source": "pubmed",
+      "semantic_score": 0.8761015288772513,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8761015288772513,
+      "dates": {
+        "first_available": {
+          "value": "2011-09-06",
+          "precision": "day",
+          "basis": "electronic_publication"
+        }
+      },
+      "_source": "semantic",
+      "citation_count": 52,
+      "relevance_score": 0.75,
+      "match_quality": "weak",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/21898458/"
+    },
+    {
+      "id": "22900970",
+      "base_id": "22900970",
+      "title": "Performance of new signal-to-noise ratio estimation for SEM images based on single image noise cross-correlation.",
+      "abstract": "A new technique for estimation of signal-to-noise ratio in scanning electron microscope images is reported. The method is based on the image noise cross-correlation estimation model recently developed. We derive the basic performance limits on a single image signal-to-noise ratio estimation using the Cramer-Rao inequality. The results are compared with those from existing estimation methods including the nearest neighbourhood (the simple method), the first order linear interpolator, and the autoregressive based estimator. The comparisons were made using several tests involving different images within the performance bounds. From the results obtained, the efficiency and accuracy of image noise cross-correlation estimation technique is considerably better than the other three methods.",
+      "categories": [],
+      "datestamp": "2013-03-12",
+      "doi": "10.1111/j.1365-2818.2012.03657.x",
+      "authors": [
+        "Sim, K S",
+        "Nia, M E",
+        "Tso, C P",
+        "Lim, W K"
+      ],
+      "source": "pubmed",
+      "semantic_score": 0.8665012996771405,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8665012996771405,
+      "dates": {
+        "first_available": {
+          "value": "2012-08-20",
+          "precision": "day",
+          "basis": "electronic_publication"
+        }
+      },
+      "_source": "semantic",
+      "citation_count": 10,
+      "relevance_score": 0.5,
+      "match_quality": "weak",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/22900970/"
+    }
+  ],
+  "_meta": {
+    "request_id": "2de064f803234c2688dc426a27b84776",
+    "tool": "search_by_title",
+    "duration_ms": 2093,
+    "server_version": "0.12.6",
+    "db_duration_ms": 2092
+  }
+}

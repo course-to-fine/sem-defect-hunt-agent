@@ -1,0 +1,246 @@
+{
+  "query": "coupled digital twins autonomous microscopy instrument sample planner",
+  "query_type": "semantic",
+  "confidence": "high_confidence_match",
+  "top_similarity": 0.86,
+  "spread": 0.0473,
+  "count": 6,
+  "warnings": [
+    "83% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2607.05758v1",
+      "base_id": "2607.05758",
+      "title": "From Closed-Loop Optimization to Open Decision Making: Coupled Digital Twins for Predictive and Autonomous Microscopy",
+      "abstract": "Automated experimentation is moving from closed-loop optimization toward open decision-making, where human or AI planners must forecast the consequences of candidate actions before executing them. Such forecasts require a model of both sides of the experiment: how the sample is likely to respond and what the instrument is likely to detect. We therefore introduce a coupled digital-twin framework that separates these roles and then links them. In this framework, the sample twin encodes material state inferred from prior knowledge and measurements till the moment. The instrument twin captures signal formation, feedback dynamics, and operating constraints based on prior knowledge. When coupled, the two twins estimate expected outcomes, uncertainty, and risk for candidate microscope operations. For amplitude-modulation scanning probe microscopy, we realize this framework with a physics-informed encoder of force-distance curves, a deterministic scanner model of cantilever and feedback dynamics, and sparse learned residual corrections. The encoder first recovers scanner-driving descriptors with sub-nanometer accuracy. The calibrated scanner then reproduces typical traces within a few nanometers and identifies operating-point noise amplification as the main source of mismatch. Supplementary phase analysis localizes residual error to the phase channel, which clarifies where added physics is needed. Together, these results establish coupled sample and instrument twins as a practical foundation for predictive microscope operation and autonomous experimental planning.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "cs.LG"
+      ],
+      "datestamp": "2026-07-08",
+      "doi": "",
+      "authors": [
+        "Yu Liu",
+        "Boris Slautin",
+        "Ian Mercer",
+        "Jon-Paul Maria",
+        "Sergei V. Kalinin"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8600241750008084,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8600241750008084,
+      "dates": {
+        "first_available": {
+          "value": "2026-07-07",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-07-07",
+      "relevance_score": 0.86,
+      "match_quality": "high",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2607.05758"
+    },
+    {
+      "id": "2210.09791v1",
+      "base_id": "2210.09791",
+      "title": "Enabling Autonomous Electron Microscopy for Networked Computation and Steering",
+      "abstract": "Advanced electron microscopy workflows require an ecosystem of microscope instruments and computing systems possibly located at different sites to conduct remotely steered and automated experiments. Current workflow executions involve manual operations for steering and measurement tasks, which are typically performed from control workstations co-located with microscopes; consequently, their operational tempo and effectiveness are limited. We propose an approach based on separate data and control channels for such an ecosystem of Scanning Transmission Electron Microscopes (STEM) and computing systems, for which no general solutions presently exist, unlike the neutron and light source instruments. We demonstrate automated measurement transfers and remote steering of Nion STEM physical instruments over site networks. We propose a Virtual Infrastructure Twin (VIT) of this ecosystem, which is used to develop and test our steering software modules without requiring access to the physical instrument infrastructure. Additionally, we develop a VIT for a multiple laboratory scenario, which illustrates the applicability of this approach to ecosystems connected over wide-area networks, for the development and testing of software modules and their later field deployment.",
+      "categories": [
+        "cs.DC"
+      ],
+      "datestamp": "2022-10-19",
+      "doi": "",
+      "authors": [
+        "Anees Al-Najjar",
+        "Nageswara S. V. Rao",
+        "Ramanan Sankaran",
+        "Maxim Ziatdinov",
+        "Debangshu Mukherjee",
+        "Olga Ovchinnikova",
+        "Kevin Roccapriore",
+        "Andrew R. Lupini",
+        "Sergei V. Kalinin"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8076205843574138,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8076205843574138,
+      "dates": {
+        "first_available": {
+          "value": "2022-10-18",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-10-18",
+      "relevance_score": 0.8076,
+      "match_quality": "good",
+      "citation_count": 19,
+      "url": "https://arxiv.org/abs/2210.09791"
+    },
+    {
+      "id": "2403.08538v1",
+      "base_id": "2403.08538",
+      "title": "Calibrating coordinate system alignment in a scanning transmission electron microscope using a digital twin",
+      "abstract": "In four-dimensional scanning transmission electron microscopy (4D STEM) a focused beam is scanned over a specimen and a diffraction pattern is recorded at each position using a pixelated detector. During the experiment, it must be ensured that the scan coordinate system of the beam is correctly calibrated relative to the detector coordinate system. Various simplified and approximate models are used implicitly and explicitly for understanding and analyzing the recorded data, requiring translation between the physical reality of the instrument and the abstractions used in data interpretation. Here, we introduce a calibration method where interactive live data processing in combination with a digital twin is used to match a set of models and their parameters with the action of a real-world instrument.",
+      "categories": [
+        "physics.ins-det",
+        "cs.HC"
+      ],
+      "datestamp": "2024-03-14",
+      "doi": "",
+      "authors": [
+        "Dieter Weber",
+        "David Landers",
+        "Chen Huang",
+        "Emanuela Liberti",
+        "Emiliya Poghosyan",
+        "Matthew Bryan",
+        "Alexander Clausen",
+        "Daniel G. Stroppa",
+        "Angus I. Kirkland",
+        "Elisabeth Muller",
+        "Andrew Stewart",
+        "Rafal E. Dunin-Borkowski"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8002650139558514,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8002650139558514,
+      "dates": {
+        "first_available": {
+          "value": "2024-03-13",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2024-03-13",
+      "relevance_score": 0.8003,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2403.08538"
+    },
+    {
+      "id": "2611.11609v1",
+      "base_id": "2611.11609",
+      "title": "Building heterogeneous multistep workflows in automated microscopy: reward design and knowledge transfer for autonomous structure property discovery",
+      "abstract": "Autonomous microscopy can turn fast acquisition into scientific progress when it decides not only where to measure, but also what information to acquire, at what scan rate, and when to recalibrate the instrument. We develop a budget constrained framework for such multistep structure-property workflows. It combines explicit scientific rewards, action costs, instrument observation models, transfer of pre experiment knowledge into the online campaign, and evaluation kept independent of the controller. The transferred knowledge includes predictor accuracy and computational cost, empirical learner maturity functions that weight model-derived rewards, and drift characteristics established before controller training. Using a real electron energy-loss spectroscopy dataset, we run two complementary campaigns. In the first, the controller chooses between imaging and spectroscopy, image size, and scan speed. In the second, the instrument drifts and the controller also decides when to recalibrate. The campaigns show that response discovery and structure-property learning favor different surrogate models and acquisition strategies. They also show that simple acquisition rules form strong, practical baselines. Independent error analysis reveals where model uncertainty is and is not a reliable learning signal. In the drift campaign, explicit registration greatly improves positional accuracy, and the framework measures what this costs in spectroscopy throughput. Together, these results provide a reproducible way to design, compare, and audit autonomous experiments, and they define what microscopes must provide for deployment: independently executable actions, characterized scan and detector responses, timestamped registration telemetry, and complete action records.",
+      "categories": [
+        "cs.LG"
+      ],
+      "datestamp": "2026-11-10",
+      "doi": "",
+      "authors": [
+        "Sergei V. Kalinin"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7980551476819783,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7980551476819783,
+      "dates": {
+        "first_available": {
+          "value": "2026-11-08",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-11-08",
+      "relevance_score": 0.7981,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2611.11609"
+    },
+    {
+      "id": "2607.29411v2",
+      "base_id": "2607.29411",
+      "title": "A versatile generalized digital twin for Electron Microscopy",
+      "abstract": "Novel experiments in transmission electron microscopy often require the development of specialized imaging and spectroscopy states, such as for flexible momentum-resolved high energy-resolution spectroscopy. This task is complicated by the need to align and configure many different lenses, and by ambiguity around the locations of various imaging and diffraction planes. Here we develop a versatile digital twin for simulating the electron beam trajectory throughout an electron microscope, and we develop the calibration procedures required for accurate prediction of microscope states. This allows the user to quickly and easily determine the correct lens values for setting up new condenser or projector modes. Automatic procedures to change lens settings and measure the resulting changes can be used to close the loop. With the accelerating development of machine learning and artificial intelligence tools, we also believe a physically-informed model of the microscope can serve as a valuable tool for automated microscopy and AI/ML integration.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2026-09-23",
+      "doi": "",
+      "authors": [
+        "Thomas W. Pfeifer",
+        "Andrew R. Lupini",
+        "Eric R. Hoglund"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.797415700992561,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.797415700992561,
+      "dates": {
+        "first_available": {
+          "value": "2026-07-31",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-07-31",
+      "relevance_score": 0.7974,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2607.29411"
+    },
+    {
+      "id": "2109.14772v1",
+      "base_id": "2109.14772",
+      "title": "An Automated Scanning Transmission Electron Microscope Guided by Sparse Data Analytics",
+      "abstract": "Artificial intelligence (AI) promises to reshape scientific inquiry and enable breakthrough discoveries in areas such as energy storage, quantum computing, and biomedicine. Scanning transmission electron microscopy (STEM), a cornerstone of the study of chemical and materials systems, stands to benefit greatly from AI-driven automation. However, present barriers to low-level instrument control, as well as generalizable and interpretable feature detection, make truly automated microscopy impractical. Here, we discuss the design of a closed-loop instrument control platform guided by emerging sparse data analytics. We demonstrate how a centralized controller, informed by machine learning combining limited $a$ $priori$ knowledge and task-based discrimination, can drive on-the-fly experimental decision-making. This platform unlocks practical, automated analysis of a variety of material features, enabling new high-throughput and statistical studies.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "cs.LG"
+      ],
+      "datestamp": "2022-06-23",
+      "doi": "10.1017/S1431927622012065",
+      "authors": [
+        "Matthew Olszta",
+        "Derek Hopkins",
+        "Kevin R. Fiedler",
+        "Marjolein Oostrom",
+        "Sarah Akers",
+        "Steven R. Spurgeon"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7917927583965583,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7917927583965583,
+      "dates": {
+        "first_available": {
+          "value": "2021-09-30",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-09-30",
+      "relevance_score": 0.7918,
+      "match_quality": "good",
+      "citation_count": 66,
+      "url": "https://arxiv.org/abs/2109.14772"
+    }
+  ],
+  "_meta": {
+    "request_id": "ac6164f20a2040b691b92104f7dac2eb",
+    "tool": "semantic_search_papers",
+    "duration_ms": 899,
+    "server_version": "0.12.6",
+    "db_duration_ms": 899
+  }
+}

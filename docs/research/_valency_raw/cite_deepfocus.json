@@ -1,0 +1,93 @@
+{
+  "paper_id": "2305.04977",
+  "openalex_work_id": "https://openalex.org/W4391404949",
+  "total_citing_papers": 23,
+  "results": [
+    {
+      "openalex_work_id": "https://openalex.org/W4407447174",
+      "title": "A comprehensive and quantitative SEM\u2013EDS analytical process applied to lithium-ion battery electrodes",
+      "authors": [
+        "Teruki Kato",
+        "Hideaki Oka",
+        "Bunyo Okumura",
+        "Tsukasa Shimizu",
+        "Kunihiro Goto",
+        "Akinobu Fujii",
+        "Hiroaki Kadoura"
+      ],
+      "publication_year": 2025,
+      "cited_by_count": 35,
+      "in_corpus": false,
+      "valency_paper_id": null
+    },
+    {
+      "openalex_work_id": "https://openalex.org/W4412105013",
+      "title": "Advancements in transmission and scanning electron microscopy for nanomaterials: Insights into structural, morphological, and functional characteristics",
+      "authors": [
+        "Chandra Sekhar Espenti",
+        "Maheshwar Reddy Mettu",
+        "K.S.V. Krishna Rao",
+        "Kummara Madhusudana Rao",
+        "Sung Soo Han"
+      ],
+      "publication_year": 2025,
+      "cited_by_count": 32,
+      "in_corpus": false,
+      "valency_paper_id": null
+    },
+    {
+      "openalex_work_id": "https://openalex.org/W4413472911",
+      "title": "BEACON -- Automated Aberration Correction for Scanning Transmission Electron Microscopy using Bayesian Optimization",
+      "authors": [
+        "Alexander J. Pattison",
+        "Stephanie M. Ribet",
+        "Marcus M. Noack",
+        "Georgios Varnavides",
+        "Kunwoo Park",
+        "Earl Kirkland",
+        "Jungwon Park",
+        "Colin Ophus",
+        "Peter Ercius"
+      ],
+      "publication_year": 2024,
+      "cited_by_count": 28,
+      "in_corpus": true,
+      "valency_paper_id": "2410.14873v1"
+    },
+    {
+      "openalex_work_id": "https://openalex.org/W4399202606",
+      "title": "AI-powered microscopy image analysis for parasitology: integrating human expertise",
+      "authors": [
+        "Sen Li",
+        "Yang Zhang"
+      ],
+      "publication_year": 2024,
+      "cited_by_count": 15,
+      "in_corpus": false,
+      "valency_paper_id": null
+    },
+    {
+      "openalex_work_id": "https://openalex.org/W7204484282",
+      "title": "Towards Self-Optimizing Electron Microscope: Robust Tuning of Aberration Coefficients via Physics-Aware Multi-Objective Bayesian Optimization",
+      "authors": [
+        "Utkarsh Pratiush",
+        "Austin Houston",
+        "Richard Liu",
+        "Gerd Duscher",
+        "Sergei Kalinin"
+      ],
+      "publication_year": 2026,
+      "cited_by_count": 8,
+      "in_corpus": true,
+      "valency_paper_id": "2601.18972v1"
+    }
+  ],
+  "warnings": [],
+  "_meta": {
+    "request_id": "2242e31cb73e471a8f5efbdad6e30d3a",
+    "tool": "get_citing_papers",
+    "duration_ms": 177,
+    "server_version": "0.12.6",
+    "db_duration_ms": 176
+  }
+}

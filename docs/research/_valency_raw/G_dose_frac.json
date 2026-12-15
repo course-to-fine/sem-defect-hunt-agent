@@ -1,0 +1,156 @@
+{
+  "source": "arxiv_api_public",
+  "note": "Valency MCP auth unavailable in session; public arXiv Atom API used for cluster G.",
+  "query": "all:\"dose fractionation\" AND (all:electron OR all:cryo OR all:TEM OR all:SEM)",
+  "papers": [
+    {
+      "id": "1504.00947v1",
+      "base_id": "1504.00947",
+      "title": "Thon rings from amorphous ice and implications of beam-induced Brownian motion in single particle electron cryo-microscopy",
+      "abstract": "We have recorded dose-fractionated electron cryo-microscope images of thin films of pure flash-frozen amorphous ice and pre-irradiated amorphous carbon on a Falcon~II direct electron detector using 300 keV electrons. We observe Thon rings \\cite{Thon1966} in both the power spectrum of the summed frames and the sum of power spectra from the individual frames. The Thon rings from amorphous carbon images are always more visible in the power spectrum of the summed frames whereas those of amorphous ice are more visible in the sum of power spectra from the individual frames. This difference indicates that while pre-irradiated carbon behaves like a solid during the exposure, amorphous ice behaves like a fluid with the individual water molecules undergoing beam-induced motion. Using the measured variation in the power spectra amplitude with number of electrons per image we deduce that water molecules are randomly displaced by mean squared distance of $\\sim$ 1.1 \u00c5$^{2}$ for every incident 300 keV e$^{-}$/\u00c5$^2$. The induced motion leads to an optimal exposure with 300 keV electrons of 4.0 e$^{-}$/\u00c5$^2$ per image with which to see Thon rings centred around the strong 3.7\u00c5 scattering peak from ",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2015-04-03",
+      "authors": [
+        "G. McMullan",
+        "K. R. Vinothkumar",
+        "R. Henderson"
+      ],
+      "url": "http://arxiv.org/abs/1504.00947v1"
+    },
+    {
+      "id": "2006.06585v1",
+      "base_id": "2006.06585",
+      "title": "The Limits of Resolution and Dose for Aberration-Corrected Electron Tomography",
+      "abstract": "Aberration-corrected electron microscopy can resolve the smallest atomic bond-lengths in nature. However, the high-convergence angles that enable spectacular resolution in 2D have unknown 3D resolution limits for all but the smallest objects ($< \\sim$8nm). We show aberration-corrected electron tomography offers new limits for 3D imaging by measuring several focal planes at each specimen tilt. We present a theoretical foundation for aberration-corrected electron tomography by establishing analytic descriptions for resolution, sampling, object size, and dose---with direct analogy to the Crowther-Klug criterion. Remarkably, aberration-corrected scanning transmission electron tomography can measure complete 3D specimen structure of unbounded object sizes up to a specified cutoff resolution. This breaks the established Crowther limit when tilt increments are twice the convergence angle or smaller. Unprecedented 3D resolution is achievable across large objects. Atomic 3D imaging (1$\\unicode{xC5}$) is allowed across extended objects larger than depth-of-focus (e.g. $>$ 20nm) using available microscopes and modest specimen tilting ($<$ 3$^\\circ$). Furthermore, aberration-corrected tomograp",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.optics"
+      ],
+      "datestamp": "2020-06-11",
+      "authors": [
+        "Reed Yalisove",
+        "Suk Hyun Sung",
+        "Peter Ercius",
+        "Robert Hovden"
+      ],
+      "url": "http://arxiv.org/abs/2006.06585v1"
+    },
+    {
+      "id": "1904.02614v1",
+      "base_id": "1904.02614",
+      "title": "Sampling Limits for Electron Tomography with Sparsity-exploiting Reconstructions",
+      "abstract": "Electron tomography (ET) has become a standard technique for 3D characterization of materials at the nano-scale. Traditional reconstruction algorithms such as weighted back projection suffer from disruptive artifacts with insufficient projections. Popularized by compressed sensing, sparsity-exploiting algorithms have been applied to experimental ET data and show promise for improving reconstruction quality or reducing the total beam dose applied to a specimen. Nevertheless, theoretical bounds for these methods have been less explored in the context of ET applications. Here, we perform numerical simulations to investigate performance of l_1-norm and total-variation (TV) minimization under various imaging conditions. From 36,100 different simulated structures, our results show specimens with more complex structures generally require more projections for exact reconstruction. However, once sufficient data is acquired, dividing the beam dose over more projections provides no improvements - analogous to the traditional dose-fraction theorem. Moreover, a limited tilt range of +-75 or less can result in distorting artifacts in sparsity-exploiting reconstructions. The influence of optimiza",
+      "categories": [
+        "cs.CV",
+        "physics.comp-ph"
+      ],
+      "datestamp": "2019-04-04",
+      "authors": [
+        "Yi Jiang",
+        "Elliot Padgett",
+        "Robert Hovden",
+        "David A. Muller"
+      ],
+      "url": "http://arxiv.org/abs/1904.02614v1"
+    },
+    {
+      "id": "2405.06367v2",
+      "base_id": "2405.06367",
+      "title": "Ultra-fast Digital DPC Yielding High Spatio-Temporal Resolution for Low-Dose Phase Characterisation",
+      "abstract": "In the scanning transmission electron microscope, both phase imaging of beam-sensitive materials and characterisation of a material's functional properties using in-situ experiments are becoming more widely available. As the practicable scan speed of 4D-STEM detectors improves, so too does the temporal resolution achievable for both differential phase contrast (DPC) and ptychography. However, the read-out burden of pixelated detectors, and the size of the gigabyte to terabyte sized data sets, remain a challenge for both temporal resolution and their practical adoption. In this work, we show that a high-fidelity DPC phase reconstruction can be achieved from both annular segmented detectors or pixelated arrays with relatively few elements using signal digitisation. Unlike conventional analog data, even at the fastest scan speeds, phase reconstructions from digitised DPC-segment images yield reliable data. Finally, dose fractionation by fast scanning and multi-framing allows for post-process binning of frame streams to balance signal-to-noise ratio and temporal resolution for low-dose phase imaging for in-situ experiments.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.app-ph"
+      ],
+      "datestamp": "2024-05-10",
+      "authors": [
+        "Julie Marie Bekkevold",
+        "Jonathan J. P. Peters",
+        "Ryo Ishikawa",
+        "Naoya Shibata",
+        "Lewys Jones"
+      ],
+      "url": "http://arxiv.org/abs/2405.06367v2"
+    },
+    {
+      "id": "physics/0502059v1",
+      "base_id": "physics/0502059",
+      "title": "An assessment of the resolution limitation due to radiation-damage in x-ray diffraction microscopy",
+      "abstract": "X-ray diffraction microscopy (XDM) is a new form of x-ray imaging that is being practiced at several third-generation synchrotron-radiation x-ray facilities. Although only five years have elapsed since the technique was first introduced, it has made rapid progress in demonstrating high-resolution threedimensional imaging and promises few-nm resolution with much larger samples than can be imaged in the transmission electron microscope. Both life- and materials-science applications of XDM are intended, and it is expected that the principal limitation to resolution will be radiation damage for life science and the coherent power of available x-ray sources for material science. In this paper we address the question of the role of radiation damage. We use a statistical analysis based on the so-called \"dose fractionation theorem\" of Hegerl and Hoppe to calculate the dose needed to make an image of a lifescience sample by XDM with a given resolution. We conclude that the needed dose scales with the inverse fourth power of the resolution and present experimental evidence to support this finding. To determine the maximum tolerable dose we have assembled a number of data taken from the liter",
+      "categories": [
+        "physics.optics",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2005-02-11",
+      "authors": [
+        "M. R. Howells",
+        "T. Beetz",
+        "H. N. Chapman",
+        "C. Cui",
+        "J. M. Holton",
+        "C. J. Jacobsen",
+        "J. Kirz E. Lima",
+        "S. Marchesini"
+      ],
+      "url": "http://arxiv.org/abs/physics/0502059v1"
+    },
+    {
+      "id": "2609.17208v1",
+      "base_id": "2609.17208",
+      "title": "Pushing the Dose Limit of Atomic-Resolution Imaging: A 4D-STEM case study of NaCl",
+      "abstract": "Beam-induced damage fundamentally limits the characterization of beam-sensitive materials by scanning transmission electron microscopy (STEM), since structural information must be recorded before the electron beam irreversibly modifies the specimen. Here, sodium chloride (NaCl) is employed as a model beam-sensitive ionic crystal to investigate beam-induced structural evolution and the low-dose regime in which useful structural information can be recovered prior to significant damage. Four-dimensional STEM (4D-STEM) datasets were acquired at 200 kV using a Timepix3 direct electron detector and reconstructed using real-time integrated centre of mass (riCoM) imaging. We first establish the characteristic damage behavior of NaCl under high electron doses. Across different dwell times and raster scan orientations, damage develops reproducibly into square-faceted voids whose boundaries align with the 100 crystallographic directions of the rock-salt lattice, indicating that the morphology is governed predominantly by the intrinsic crystallography rather than the scan geometry. We then investigate the low-dose imaging regime using dose-fractionated acquisitions. At 130 e-A-2 per frame, nor",
+      "categories": [
+        "physics.app-ph"
+      ],
+      "datestamp": "2026-09-15",
+      "authors": [
+        "Tamazouzt Chennit",
+        "Arno Annys",
+        "Songge Li",
+        "Nicolas Gauquelin",
+        "Hoelen L. Lalandec Robert",
+        "Jo Verbeeck"
+      ],
+      "url": "http://arxiv.org/abs/2609.17208v1"
+    },
+    {
+      "id": "2605.08439v2",
+      "base_id": "2605.08439",
+      "title": "Can Language Models Identify Side Effects of Breast Cancer Radiation Treatments?",
+      "abstract": "Accurately communicating the side effects of cancer treatments to cancer survivors is critical, particularly in settings such as informed consent, where clinicians must clearly and comprehensively convey potential treatment toxicities. However, this task remains challenging due to clinical knowledge deficits about adverse treatment effects and fragmentation across electronic health record (EHR) systems. Large language models (LLMs) have the potential to assist in this task, though their reliability in oncology survivorship contexts remains poorly understood. We present a deployment-oriented stress-testing framework for evaluating LLM-generated radiation side effect lists in breast cancer treatment and survivorship care. Using 21 breast cancer patient profiles, we construct paired patient clinical scenarios that differ only in radiotherapy regimens to evaluate seven instruction-tuned LLMs under multiple prompting regimes. We then compare LLM outputs to a clinician-curated reference derived from informed consent documents at two major academic medical centers and developed by a team including more than seven breast radiation oncologists. The reference maps radiation dose-fractionatio",
+      "categories": [
+        "cs.CL"
+      ],
+      "datestamp": "2026-05-08",
+      "authors": [
+        "Natalie Seah",
+        "Danielle S. Bitterman",
+        "Daphna Spiegel",
+        "Thomas Hartvigsen"
+      ],
+      "url": "http://arxiv.org/abs/2605.08439v2"
+    },
+    {
+      "id": "2611.05700v1",
+      "base_id": "2611.05700",
+      "title": "Emission-associated energy deposition and Cherenkov-dose proportionality in megavoltage photon beams",
+      "abstract": "Background: Quantitative Cherenkov-to-dose conversion depends on beam spectrum, field size, depth, and material properties. Purpose: To distinguish dose contributions with and without accompanying Cherenkov production and assess their implications for calibration. Methods: Geant4 simulations paired dose and local Cherenkov distributions in water for flattened 6, 10, and 15 MV and flattening-filter-free (FFF) 6 and 10 MV beams with $3 \\times 3$ and $10 \\times 10$ cm$^2$ fields. Energy deposition was tagged by whether its transport step produced at least one Cherenkov photon. Component fractions were calculated over the phantom. Distributions were independently normalized within a shared reference region and compared using voxelwise ratios, lateral profiles, and spatial partitioning. Results: Emission-tagged fractions were 37%-61%, increasing with beam energy and lower for FFF beams. Fractions differed by less than 1.3 percentage points between field sizes. Emission-tagged ratios clustered near unity, with 98.4%-99.9% between 0.95 and 1.05 across the evaluated regions, whereas total and non-emission-tagged ratios varied with depth and lateral position. Emission-tagged profiles genera",
+      "categories": [
+        "physics.med-ph"
+      ],
+      "datestamp": "2026-11-03",
+      "authors": [
+        "Xianghuan He",
+        "Yao Hao",
+        "Changyu Sun",
+        "Andy N. Wiles",
+        "Gregory B. Biedermann",
+        "Brian W. Pogue",
+        "Rongxiao Zhang"
+      ],
+      "url": "http://arxiv.org/abs/2611.05700v1"
+    }
+  ]
+}

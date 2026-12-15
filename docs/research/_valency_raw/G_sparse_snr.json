@@ -1,0 +1,28 @@
+{
+  "source": "arxiv_api_public",
+  "query": "all:\"learning-guided\" AND all:SEM",
+  "papers": [
+    {
+      "id": "2101.02746v1",
+      "base_id": "2101.02746",
+      "title": "Learning Guided Electron Microscopy with Active Acquisition",
+      "abstract": "Single-beam scanning electron microscopes (SEM) are widely used to acquire massive data sets for biomedical study, material analysis, and fabrication inspection. Datasets are typically acquired with uniform acquisition: applying the electron beam with the same power and duration to all image pixels, even if there is great variety in the pixels' importance for eventual use. Many SEMs are now able to move the beam to any pixel in the field of view without delay, enabling them, in principle, to invest their time budget more effectively with non-uniform imaging. In this paper, we show how to use deep learning to accelerate and optimize single-beam SEM acquisition of images. Our algorithm rapidly collects an information-lossy image (e.g. low resolution) and then applies a novel learning method to identify a small subset of pixels to be collected at higher resolution based on a trade-off between the saliency and spatial diversity. We demonstrate the efficacy of this novel technique for active acquisition by speeding up the task of collecting connectomic datasets for neurobiology by up to an order of magnitude.",
+      "categories": [
+        "eess.IV",
+        "cs.CV"
+      ],
+      "datestamp": "2021-01-07",
+      "authors": [
+        "Lu Mi",
+        "Hao Wang",
+        "Yaron Meirovitch",
+        "Richard Schalek",
+        "Srinivas C. Turaga",
+        "Jeff W. Lichtman",
+        "Aravinthan D. T. Samuel",
+        "Nir Shavit"
+      ],
+      "url": "https://arxiv.org/abs/2101.02746"
+    }
+  ]
+}

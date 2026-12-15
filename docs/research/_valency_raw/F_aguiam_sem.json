@@ -1,0 +1,326 @@
+{
+  "query": "Diogo Aguiam SEM OR Bracara Photonics virtual microscope twin",
+  "query_type": "semantic",
+  "confidence": "ambiguous_match",
+  "top_similarity": 0.7656,
+  "spread": 0.0049,
+  "count": 8,
+  "warnings": [
+    "Multiple similar results - top match may not be definitive",
+    "75% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2604.06634v1",
+      "base_id": "2604.06634",
+      "title": "UV-enhanced SEM: towards orientation and electron work function imaging",
+      "abstract": "Deep-UV ~ 250 nm (4.96 eV) tilted in-situ co-illumination of the sample under imaging by scanning electron microscope (SEM) is developed at a robust and practical instrument level. Precise mechanical control of the lateral position and tilt angle (within 6.5$^\\circ$ from a 42$^\\circ$ baseline) of the UV-C LED source is achieved using mechanisms external to the vacuum chamber. The incorporated linear polariser (for s-pol. mode illumination) with external polarisation plane adjustment allows for modulation and tuning of tangential $E^{(t)}$ and normal $E^{(n)}$ electric field components and their enhancement for controlled directional electron emission from the surface of the sample. Numerical modelling of E-field enhancement corroborates the expected enhancement in the production of secondary electrons. This modality of SEM imaging does not require metal coatings, preserving sample integrity for subsequent analysis. The feasibility of having linearly polarised incident UV-C light with azimuthal orientation control in $(s,p)$-plane is modeled and discussed.",
+      "categories": [
+        "physics.optics"
+      ],
+      "datestamp": "2026-04-09",
+      "doi": "",
+      "authors": [
+        "Maciej Kretkowski",
+        "Haoran Mu",
+        "Hsin-Hui Huang",
+        "Krishna Prasad Khakurel",
+        "Lukita Sari Ikhsan",
+        "Yu Masuda",
+        "Saulius Juodkazis",
+        "Wataru Inami",
+        "Yoshimasa Kawata"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7655664968759603,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7655664968759603,
+      "dates": {
+        "first_available": {
+          "value": "2026-04-08",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-04-08",
+      "relevance_score": 0.7656,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2604.06634"
+    },
+    {
+      "id": "2603.23553v1",
+      "base_id": "2603.23553",
+      "title": "Methods for an Electron Emission Digital Twin",
+      "abstract": "The effective design and operation of electron emitters is the core of critical technologies such as high-resolution electron imaging and spectroscopy or X-ray production for medical imaging. Despite 100 years of theoretical development in thermo- and field-electron emission models, the analysis of experimental data and design of electron emitters remains an art more than a science. This is due to the many processes that are involved in electron emission, which result in an extremely complex phenomenon. Here we describe and develop the Methods for an Electron Emission Digital Twin (MEEDiT), which integrates state-of-the-art thermo-field electron emission models and experimental data characterisation. By applying MEEDiT to silicon electron emitters, we demonstrate an approach that bridges the gap between simple experimental measurements and 'hidden' physical quantities like temperature and field enhancement. MEEDiT provides the physical consistency of a 3D simulation with the speed of a neural network, enabling resource-effective, real-time characterization and the extraction of critical data that is otherwise inaccessible during operation.",
+      "categories": [
+        "physics.ins-det",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2026-03-26",
+      "doi": "",
+      "authors": [
+        "Salvador Barranco Carceles",
+        "Veronika Zadin",
+        "Steve Wells",
+        "Aquila Mavalankar",
+        "Ian Underwood",
+        "Anthony Ayari"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7609216656705386,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7609216656705386,
+      "dates": {
+        "first_available": {
+          "value": "2026-03-23",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-03-23",
+      "relevance_score": 0.7609,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2603.23553"
+    },
+    {
+      "id": "2403.08538v1",
+      "base_id": "2403.08538",
+      "title": "Calibrating coordinate system alignment in a scanning transmission electron microscope using a digital twin",
+      "abstract": "In four-dimensional scanning transmission electron microscopy (4D STEM) a focused beam is scanned over a specimen and a diffraction pattern is recorded at each position using a pixelated detector. During the experiment, it must be ensured that the scan coordinate system of the beam is correctly calibrated relative to the detector coordinate system. Various simplified and approximate models are used implicitly and explicitly for understanding and analyzing the recorded data, requiring translation between the physical reality of the instrument and the abstractions used in data interpretation. Here, we introduce a calibration method where interactive live data processing in combination with a digital twin is used to match a set of models and their parameters with the action of a real-world instrument.",
+      "categories": [
+        "physics.ins-det",
+        "cs.HC"
+      ],
+      "datestamp": "2024-03-14",
+      "doi": "",
+      "authors": [
+        "Dieter Weber",
+        "David Landers",
+        "Chen Huang",
+        "Emanuela Liberti",
+        "Emiliya Poghosyan",
+        "Matthew Bryan",
+        "Alexander Clausen",
+        "Daniel G. Stroppa",
+        "Angus I. Kirkland",
+        "Elisabeth Muller",
+        "Andrew Stewart",
+        "Rafal E. Dunin-Borkowski"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7604561486223277,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7604561486223277,
+      "dates": {
+        "first_available": {
+          "value": "2024-03-13",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2024-03-13",
+      "relevance_score": 0.7605,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2403.08538"
+    },
+    {
+      "id": "2503.22910v1",
+      "base_id": "2503.22910",
+      "title": "Concept and Demonstration of a Low-cost Compact Electron Microscope Enabled by a Photothermionic Carbon Nanotube Cathode",
+      "abstract": "The scanning electron microscope (SEM) delivers high resolution, high depth of focus and an image quality as if microscopic objects are seen by the naked eye. This makes it not only a powerful scientific instrument, but a tool inherently applicable to nearly all fields of study and curiosity involving the small scale. However, SEMs have remained complex, expensive, and beyond the reach of many. To broaden access, we demonstrate an SEM using simple, low-cost, off-the-shelf components, and hobby-level electromechanics; this has been enabled by a unique thermionic electron source based on a carbon nanotube array excited by low optical power. The instrument offers sub-micrometer resolution, a depth of focus of several hundred micrometers, and an image quality comparable to commercial SEMs; it also tolerates poor vacuum and moist specimens, making it broadly applicable. It has a flexible design that lends itself to easy customization for different use scenarios. We provide the conceptual approach and high-level design in this paper; the detailed blueprints of our specific implementation will be provided separately online. We hope that specialists and non-specialists alike will build variations that fit their own needs and interests, helping electron microscopy expand into diverse new sectors of society and industry.",
+      "categories": [
+        "physics.app-ph",
+        "cond-mat.mes-hall",
+        "physics.ins-det",
+        "physics.optics"
+      ],
+      "datestamp": "2025-04-01",
+      "doi": "",
+      "authors": [
+        "Casimir Kuzyk",
+        "Alexander Dimitrakopoulos",
+        "Alireza Nojeh"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7600590233159823,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7600590233159823,
+      "dates": {
+        "first_available": {
+          "value": "2025-03-28",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-03-28",
+      "relevance_score": 0.7601,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2503.22910"
+    },
+    {
+      "id": "1006.0171v1",
+      "base_id": "1006.0171",
+      "title": "Advances in Modeling of Scanning Charged-Particle-Microscopy Images",
+      "abstract": "Modeling artificial scanning electron microscope (SEM) and scanning ion microscope images has recently become important. This is because of the need to provide repeatable images with a priori determined parameters. Modeled artificial images are highly useful in the evaluation of new imaging and metrological techniques, like image-sharpness calculation, or drift-corrected image composition (DCIC). Originally, the NIST-developed artificial image generator was designed only to produce the SEM images of gold-on-carbon resolution sample for image-sharpness evaluation. Since then, the new improved version of the software was written in C++ programming language and is in the Public Domain. The current version of the software can generate arbitrary samples, any drift function, and many other features. This work describes scanning in charged-particle microscopes, which is applied both in the artificial image generator and the DCIC technique. As an example, the performance of the DCIC technique is demonstrated.",
+      "categories": [
+        "physics.ins-det",
+        "physics.comp-ph"
+      ],
+      "datestamp": "2015-05-19",
+      "doi": "10.1117/12.861064",
+      "authors": [
+        "Petr Cizmar",
+        "Andras E. Vladar",
+        "Michael T. Postek"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7565356329714954,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7565356329714954,
+      "dates": {
+        "first_available": {
+          "value": "2010-05-14",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2010-05-14",
+      "relevance_score": 0.7565,
+      "match_quality": "good",
+      "citation_count": 5,
+      "url": "https://arxiv.org/abs/1006.0171"
+    },
+    {
+      "id": "2410.03746v1",
+      "base_id": "2410.03746",
+      "title": "Resolution Enhancement of Scanning Electron Micrographs using Artificial Intelligence",
+      "abstract": "Scanning Electron Microscopy (SEM) is pivotal in revealing intricate micro- and nanoscale features across various research fields. However, obtaining high-resolution SEM images presents challenges, including prolonged scanning durations and potential sample degradation due to extended electron beam exposure. This paper addresses these challenges by training and applying a deep learning based super-resolution algorithm. We show that the chosen algorithm is capable of increasing the resolution by a factor of 4, thereby reducing the initial imaging time by a factor of 16. We benchmark our method in terms of visual similarity and similarity metrics on two different materials, a dual-phase steel and a case-hardening steel, improving over standard interpolation methods. Additionally, we introduce an experimental pipeline for the study of rare events in scanning electron micrographs, without losing high-resolution information.",
+      "categories": [
+        "eess.IV",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2026-09-04",
+      "doi": "10.1016/j.matdes.2025.113955",
+      "authors": [
+        "Tom Reclik",
+        "Setareh Medghalchi",
+        "Philipp Schumacher",
+        "Maximilian Wollenweber",
+        "Talal Al-Samman",
+        "Sandra Korte-Kerzel",
+        "Ulrich Kerzel"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7543400383940295,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7543400383940295,
+      "dates": {
+        "first_available": {
+          "value": "2024-10-01",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2024-10-01",
+      "relevance_score": 0.7543,
+      "match_quality": "good",
+      "citation_count": 8,
+      "url": "https://arxiv.org/abs/2410.03746"
+    },
+    {
+      "id": "2212.02964v1",
+      "base_id": "2212.02964",
+      "title": "A Retrofittable Photoelectron Gun Proposal for Improved Low Voltage Imaging",
+      "abstract": "Low voltage scanning electron microscopy is a powerful tool for examining surface features and imaging beam sensitive materials. Improving resolution during low voltage imaging is then an important area of development. Decreasing the effect of chromatic aberration is one solution to improving the resolution and can be achieved by reducing the energy spread of the electron source. Our approach involves retrofitting a light source onto a thermionic Lanthanum Hexaboride (LaB6) electron gun as a cost-effective low energy spread photoelectron emitter. The energy spread of the emitter's photoelectrons is predicted to be between 0.11-0.38eV depending on the photon energy of the UV light source. Proof of principle images have been recorded using this retrofitted photoelectron gun and an analysis of its performance is presented.",
+      "categories": [
+        "physics.ins-det"
+      ],
+      "datestamp": "2022-12-07",
+      "doi": "",
+      "authors": [
+        "Frances Quigley",
+        "Clive Downing",
+        "Cormac McGuinness",
+        "Lewys Jones"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7543307065680043,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7543307065680043,
+      "dates": {
+        "first_available": {
+          "value": "2022-12-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-12-06",
+      "relevance_score": 0.7543,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2212.02964"
+    },
+    {
+      "id": "1604.01426v1",
+      "base_id": "1604.01426",
+      "title": "UV-photoelectric effect for augmented contrast and resolution in electron microscopy",
+      "abstract": "A new tool providing material contrast control in scanning electron microscopy (SEM) is demonstrated. The approach is based on deep-UV illumination during SEM imaging and delivers a novel material based contrast as well as higher resolution due to the photoelectric effect. Electrons liberated from illuminated sample surface contribute to the imaging which can be carried out at a faster acquisition rate, provide material selective contrast, reduce distortions caused by surface charging, and can substitute metal coating in SEM. These features provide high fidelity SEM imaging and are expected to significantly improve the performance of electron beam instruments as well as to open new opportunities for imaging and characterization of materials at the nanoscale.",
+      "categories": [
+        "physics.ins-det",
+        "cond-mat.mtrl-sci",
+        "physics.optics"
+      ],
+      "datestamp": "2016-04-07",
+      "doi": "",
+      "authors": [
+        "Gediminas Seniutinas",
+        "Armandas Balcytis",
+        "Saulius Juodkazis"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7538876736427598,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7538876736427598,
+      "dates": {
+        "first_available": {
+          "value": "2016-04-04",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2016-04-04",
+      "relevance_score": 0.7539,
+      "match_quality": "good",
+      "citation_count": 9,
+      "url": "https://arxiv.org/abs/1604.01426"
+    }
+  ],
+  "_meta": {
+    "request_id": "2ce7cd80b1c34a549b0dba1d425e2de0",
+    "tool": "semantic_search_papers",
+    "duration_ms": 719,
+    "server_version": "0.12.6",
+    "db_duration_ms": 718
+  }
+}

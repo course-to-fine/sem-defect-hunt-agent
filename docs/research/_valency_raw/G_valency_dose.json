@@ -1,0 +1,244 @@
+{
+  "query": "electron microscopy dose fractionation multi-frame averaging drift",
+  "query_type": "semantic",
+  "confidence": "ambiguous_match",
+  "top_similarity": 0.7989,
+  "spread": 0.0127,
+  "count": 6,
+  "warnings": [
+    "Multiple similar results - top match may not be definitive",
+    "67% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2604.20558v1",
+      "base_id": "2604.20558",
+      "title": "Predictive drift compensation of multi-frame STEM via live scan modification",
+      "abstract": "Scanning transmission electron microscopy (STEM) is widely used tool for materials characterisation. However, being a scanned technique, STEM is susceptible to sample, stage or beam drift, manifesting as distortions within images or movement in the field-of-view during multi-frame imaging. Often this is corrected post-acquisition using image registration of multiple frames, but drift reduces the usable area common to all frames. Here we present a method to mitigate sample drift by analysing past frames to predict the sampling-grid points for the immediately future frame. We present this correction across two time-scales and two lengthscales. By offsetting the scan-grid framewise we remove long-range drift, and offsetting pixelwise we minimise intra-image warping. Examples are presented for both atomic-resolution imaging and lower-magnification in-situ video capture. The framework is general to raster, serpentine, interlaced and other scan patterns, as well as sequential or scan-rotation series STEM.",
+      "categories": [
+        "physics.ins-det",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2026-04-23",
+      "doi": "",
+      "authors": [
+        "Matthew Mosse",
+        "Jonathan J.P. Peters",
+        "Eoin Moynihan",
+        "James A. Gott",
+        "Ana M. Sanchez",
+        "Michele Conroy",
+        "Lewys Jones"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7988646535225965,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7988646535225965,
+      "dates": {
+        "first_available": {
+          "value": "2026-04-22",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-04-22",
+      "relevance_score": 0.7989,
+      "match_quality": "good",
+      "citation_count": 2,
+      "url": "https://arxiv.org/abs/2604.20558"
+    },
+    {
+      "id": "2103.03202v3",
+      "base_id": "2103.03202",
+      "title": "Increasing Spatial Fidelity and SNR of 4D-STEM using Multi-frame Data Fusion",
+      "abstract": "4D-STEM, in which the 2D diffraction plane is captured for each 2D scan position in the scanning transmission electron microscope (STEM) using a pixelated detector, is complementing and increasingly replacing existing imaging approaches. However, at present the speed of those detectors, although having drastically improved in the recent years, is still 100 to 1,000 times slower than the current PMT technology operators are used to. Regrettably, this means environmental scanning-distortion often limits the overall performance of the recorded 4D data. Here we present an extension of existing STEM distortion correction techniques for the treatment of 4D-data series. Although applicable to 4D-data in general, we use electron ptychography and electric-field mapping as model cases and demonstrate an improvement in spatial-fidelity, signal-to-noise ratio (SNR), phase-precision and spatial-resolution.",
+      "categories": [
+        "physics.ins-det",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2022-07-27",
+      "doi": "10.1017/S1431927621012587",
+      "authors": [
+        "Colum M. O'Leary",
+        "Benedikt Haas",
+        "Christoph T. Koch",
+        "Peter D. Nellist",
+        "Lewys Jones"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7864666652510186,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7864666652510186,
+      "dates": {
+        "first_available": {
+          "value": "2021-03-04",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-03-04",
+      "relevance_score": 0.7865,
+      "match_quality": "good",
+      "citation_count": 32,
+      "url": "https://arxiv.org/abs/2103.03202"
+    },
+    {
+      "id": "2609.30866v1",
+      "base_id": "2609.30866",
+      "title": "Universal Drift Correction for Multidimensional Scanning Microscopy",
+      "abstract": "In scanning microscopy, drift causes the specimen to be sampled at positions displaced from the nominal probe positions. This displacement alters the spatial assignment of the recorded signals and biases quantitative measurements across two-dimensional imaging, channel-resolved spectroscopic mapping, and scan-position-resolved diffraction analysis. Here, we extend orthogonal-scan drift correction from 2D images to spectrum images and diffraction datasets. We demonstrate how to recover probe positions using either differently oriented multidimensional scans or structural reference images. The recovered positions are used either to resample the multidimensional data onto a regular grid or to assign each recorded signal to its corrected coordinate. Our method combines affine and non-rigid correction, requires no prior structural model, and is implemented as open-source, GPU-accelerated software that reduces processing times by two to three orders of magnitude, enabling routine and automated drift correction for quantitative multidimensional microscopy.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "cs.CV"
+      ],
+      "datestamp": "2026-09-28",
+      "doi": "",
+      "authors": [
+        "Sangjoon Lee",
+        "William Millsaps",
+        "Dasol Yoon",
+        "Caitlyn Obrero",
+        "Guoliang Hu",
+        "Corrie Barnes",
+        "Cedric Lim",
+        "Andrew Barnum",
+        "Arthur R. C. McCray",
+        "Colin Ophus"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.784743274328347,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.784743274328347,
+      "dates": {
+        "first_available": {
+          "value": "2026-09-25",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-09-25",
+      "relevance_score": 0.7847,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2609.30866"
+    },
+    {
+      "id": "0910.0213v2",
+      "base_id": "0910.0213",
+      "title": "Real-Time Scanning Charged-Particle Microscope Image Composition with Correction of Drift",
+      "abstract": "In this article, a new scanning electron microscopy (SEM) image composition technique is described, which can significantly reduce drift related image corruptions. Drift-distortion commonly causes blur and distortions in the SEM images. Such corruption ordinarily appears when conventional image-acquisition methods, i.e. \"slow scan\" and \"fast scan\", are applied. The damage is often very significant; it may render images unusable for metrology applications, especially, where sub-nanometer accuracy is required. The described correction technique works with a large number of quickly taken frames, which are properly aligned and then composed into a single image. Such image contains much less noise than the individual frames, whilst the blur and deformation is minimized. This technique also provides useful information about changes of the sample position in time, which may be applied to investigate the drift properties of the instrument without a need of additional equipment.",
+      "categories": [
+        "physics.ins-det"
+      ],
+      "datestamp": "2010-08-09",
+      "doi": "",
+      "authors": [
+        "Petr Cizmar",
+        "Andras E. Vladar",
+        "Michael T. Postek"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7812599552207755,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7812599552207755,
+      "dates": {
+        "first_available": {
+          "value": "2009-10-01",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2009-10-01",
+      "relevance_score": 0.7813,
+      "match_quality": "good",
+      "citation_count": 38,
+      "url": "https://arxiv.org/abs/0910.0213"
+    },
+    {
+      "id": "2107.02066v2",
+      "base_id": "2107.02066",
+      "title": "Using Your Beam Efficiently: Reducing Electron-dose in the STEM via Flyback Compensation",
+      "abstract": "In the scanning transmission electron microscope, fast-scanning and frame-averaging are two widely used approaches for reducing electron-beam damage and increasing image signal-noise ratio which require no additional specialised hardware. Unfortunately, for scans with short pixel dwell-times (less than 5 ${\\mu}$s), line flyback time represents an increasingly wasteful overhead. Although beam exposure during flyback causes damage while yielding no useful information, scan-coil hysteresis means that eliminating it entirely leads to unacceptably distorted images. In this work, we reduce this flyback to an absolute minimum by calibrating and correcting for this hysteresis in postprocessing. Substantial improvements in dose-efficiency can be realised (up to 20 %), while crystallographic and spatial fidelity is maintained for displacement/strain measurement.",
+      "categories": [
+        "physics.ins-det"
+      ],
+      "datestamp": "2022-01-13",
+      "doi": "10.1017/S1431927621013908",
+      "authors": [
+        "Tiarnan Mullarkey",
+        "Jonathan J. P. Peters",
+        "Clive Downing",
+        "Lewys Jones"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7796491737070746,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7796491737070746,
+      "dates": {
+        "first_available": {
+          "value": "2021-07-05",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-07-05",
+      "relevance_score": 0.7796,
+      "match_quality": "good",
+      "citation_count": 22,
+      "url": "https://arxiv.org/abs/2107.02066"
+    },
+    {
+      "id": "1409.6789v3",
+      "base_id": "1409.6789",
+      "title": "Alignment of cryo-EM movies of individual particles by optimization of image translations",
+      "abstract": "Direct detector device (DDD) cameras have revolutionized single particle electron cryomicroscopy (cryo-EM). In addition to an improved camera detective quantum efficiency, acquisition of DDD movies allows for correction of movement of the specimen, due both to instabilities in the microscope specimen stage and electron beam-induced movement. Unlike specimen stage drift, beam-induced movement is not always homogeneous within an image. Local correlation in the trajectories of nearby particles suggests that beam-induced motion is due to deformation of the ice layer. Algorithms have already been described that can correct movement for large regions of frames and for > 1 MDa protein particles. Another algorithm allows individual < 1 MDa protein particle trajectories to be estimated, but requires rolling averages to be calculated from frames and fits linear trajectories for particles. Here we describe an algorithm that allows for individual < 1 MDa particle images to be aligned without frame averaging or linear trajectories. The algorithm maximizes the overall correlation of the shifted frames with the sum of the shifted frames. The optimum in this single objective function is found efficiently by making use of analytically calculated derivatives of the function. To smooth estimates of particle trajectories, rapid changes in particle positions between frames are penalized in the objective function and weighted averaging of nearby trajectories ensures local correlation in trajectories. This individual particle motion correction, in combination with weighting of Fourier components to account for increasing radiation damage in later frames, can be used to improve 3-D maps from single particle cryo-EM.",
+      "categories": [
+        "q-bio.QM",
+        "physics.bio-ph",
+        "q-bio.BM"
+      ],
+      "datestamp": "2015-11-23",
+      "doi": "",
+      "authors": [
+        "John L. Rubinstein",
+        "Marcus A. Brubaker"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.767033626902726,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.767033626902726,
+      "dates": {
+        "first_available": {
+          "value": "2014-09-24",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2014-09-24",
+      "relevance_score": 0.767,
+      "match_quality": "good",
+      "citation_count": 390,
+      "url": "https://arxiv.org/abs/1409.6789"
+    }
+  ],
+  "_meta": {
+    "request_id": "356840f4240e4b5884854b8120163992",
+    "tool": "semantic_search_papers",
+    "duration_ms": 545,
+    "server_version": "0.12.6",
+    "db_duration_ms": 544
+  }
+}

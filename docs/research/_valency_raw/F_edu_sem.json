@@ -1,0 +1,323 @@
+{
+  "query": "browser based SEM training simulator digital twin electron microscopy education",
+  "query_type": "semantic",
+  "confidence": "good_match",
+  "top_similarity": 0.8283,
+  "spread": 0.0439,
+  "count": 8,
+  "warnings": [
+    "75% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2209.12686v1",
+      "base_id": "2209.12686",
+      "title": "Ronchigram Simulation and Training through Ronchigram.com",
+      "abstract": "This article introduces a training simulator for electron beam alignment using Ronchigrams. The interactive web application, www.ronchigram.com, is an advanced educational tool aimed at making scanning transmission electron microscopy (STEM) more accessible and open. For experienced microscopists, the tool offers on-hand quantification of simulated Ronchigrams and their resolution limits.",
+      "categories": [
+        "physics.ins-det",
+        "physics.data-an"
+      ],
+      "datestamp": "2022-09-27",
+      "doi": "10.1017/S1551929522001043",
+      "authors": [
+        "Suk Hyun Sung",
+        "Noah Schnitzer",
+        "William Millsaps",
+        "Lena F. Kourkoutis",
+        "Robert Hovden"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8283175011082861,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8283175011082861,
+      "dates": {
+        "first_available": {
+          "value": "2022-09-22",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-09-22",
+      "relevance_score": 0.8283,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2209.12686"
+    },
+    {
+      "id": "2607.29411v2",
+      "base_id": "2607.29411",
+      "title": "A versatile generalized digital twin for Electron Microscopy",
+      "abstract": "Novel experiments in transmission electron microscopy often require the development of specialized imaging and spectroscopy states, such as for flexible momentum-resolved high energy-resolution spectroscopy. This task is complicated by the need to align and configure many different lenses, and by ambiguity around the locations of various imaging and diffraction planes. Here we develop a versatile digital twin for simulating the electron beam trajectory throughout an electron microscope, and we develop the calibration procedures required for accurate prediction of microscope states. This allows the user to quickly and easily determine the correct lens values for setting up new condenser or projector modes. Automatic procedures to change lens settings and measure the resulting changes can be used to close the loop. With the accelerating development of machine learning and artificial intelligence tools, we also believe a physically-informed model of the microscope can serve as a valuable tool for automated microscopy and AI/ML integration.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2026-09-23",
+      "doi": "",
+      "authors": [
+        "Thomas W. Pfeifer",
+        "Andrew R. Lupini",
+        "Eric R. Hoglund"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7853465677996008,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7853465677996008,
+      "dates": {
+        "first_available": {
+          "value": "2026-07-31",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-07-31",
+      "relevance_score": 0.7853,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2607.29411"
+    },
+    {
+      "id": "2403.08538v1",
+      "base_id": "2403.08538",
+      "title": "Calibrating coordinate system alignment in a scanning transmission electron microscope using a digital twin",
+      "abstract": "In four-dimensional scanning transmission electron microscopy (4D STEM) a focused beam is scanned over a specimen and a diffraction pattern is recorded at each position using a pixelated detector. During the experiment, it must be ensured that the scan coordinate system of the beam is correctly calibrated relative to the detector coordinate system. Various simplified and approximate models are used implicitly and explicitly for understanding and analyzing the recorded data, requiring translation between the physical reality of the instrument and the abstractions used in data interpretation. Here, we introduce a calibration method where interactive live data processing in combination with a digital twin is used to match a set of models and their parameters with the action of a real-world instrument.",
+      "categories": [
+        "physics.ins-det",
+        "cs.HC"
+      ],
+      "datestamp": "2024-03-14",
+      "doi": "",
+      "authors": [
+        "Dieter Weber",
+        "David Landers",
+        "Chen Huang",
+        "Emanuela Liberti",
+        "Emiliya Poghosyan",
+        "Matthew Bryan",
+        "Alexander Clausen",
+        "Daniel G. Stroppa",
+        "Angus I. Kirkland",
+        "Elisabeth Muller",
+        "Andrew Stewart",
+        "Rafal E. Dunin-Borkowski"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7793113310457523,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7793113310457523,
+      "dates": {
+        "first_available": {
+          "value": "2024-03-13",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2024-03-13",
+      "relevance_score": 0.7793,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2403.08538"
+    },
+    {
+      "id": "2212.02966v1",
+      "base_id": "2212.02966",
+      "title": "An Accessible Method for Simulating Charged-Particle Optics, with Examples for Transmission Electron Microscopy",
+      "abstract": "The transmission electron microscope (TEM) has become an essential tool for innovation in nanoscience, material science, and biology. Despite these instruments being widely used across both industry and academia, academics may hesitate to propose substantial modifications to the optical setup due to the instrument's significant purchase price, fear of voiding the service contract, or downtime being unacceptable in shared user facilities. For instruments found in industry, similarly the risk-reward balance makes substantive modifications untenable. This limits the development of radically new optical geometries, and with the performance of the TEM largely being dictated by the specification of the objective lens pole-piece, exploring novel designs may be valuable.\n  Alternatively, potential lens designs can be analyzed rapidly and inexpensively using finite element analysis multiphysics simulation packages. Several are available, but here COMSOL Multiphysics was used, which is readily available in many universities. Changes to the geometry or materials of the lens can be investigated without any need to disassemble, reassemble, and realign the TEM column. Here we demonstrate an intuitive and accessible method to simulate charged particle optics using this 'digital twin' approach, with the hope that this encourages new creative and sustainable grassroots innovation in TEM lens design and microscope modification.",
+      "categories": [
+        "physics.ins-det",
+        "physics.comp-ph"
+      ],
+      "datestamp": "2022-12-07",
+      "doi": "",
+      "authors": [
+        "Patrick McBean",
+        "Zachary Milne",
+        "Arjun Kanthawar",
+        "Cameron O'Byrne",
+        "Khalid Hattar",
+        "Lewys Jones"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7648628157953306,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7648628157953306,
+      "dates": {
+        "first_available": {
+          "value": "2022-12-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-12-06",
+      "relevance_score": 0.7649,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2212.02966"
+    },
+    {
+      "id": "2210.09791v1",
+      "base_id": "2210.09791",
+      "title": "Enabling Autonomous Electron Microscopy for Networked Computation and Steering",
+      "abstract": "Advanced electron microscopy workflows require an ecosystem of microscope instruments and computing systems possibly located at different sites to conduct remotely steered and automated experiments. Current workflow executions involve manual operations for steering and measurement tasks, which are typically performed from control workstations co-located with microscopes; consequently, their operational tempo and effectiveness are limited. We propose an approach based on separate data and control channels for such an ecosystem of Scanning Transmission Electron Microscopes (STEM) and computing systems, for which no general solutions presently exist, unlike the neutron and light source instruments. We demonstrate automated measurement transfers and remote steering of Nion STEM physical instruments over site networks. We propose a Virtual Infrastructure Twin (VIT) of this ecosystem, which is used to develop and test our steering software modules without requiring access to the physical instrument infrastructure. Additionally, we develop a VIT for a multiple laboratory scenario, which illustrates the applicability of this approach to ecosystems connected over wide-area networks, for the development and testing of software modules and their later field deployment.",
+      "categories": [
+        "cs.DC"
+      ],
+      "datestamp": "2022-10-19",
+      "doi": "",
+      "authors": [
+        "Anees Al-Najjar",
+        "Nageswara S. V. Rao",
+        "Ramanan Sankaran",
+        "Maxim Ziatdinov",
+        "Debangshu Mukherjee",
+        "Olga Ovchinnikova",
+        "Kevin Roccapriore",
+        "Andrew R. Lupini",
+        "Sergei V. Kalinin"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7641493541390696,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7641493541390696,
+      "dates": {
+        "first_available": {
+          "value": "2022-10-18",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-10-18",
+      "relevance_score": 0.7641,
+      "match_quality": "good",
+      "citation_count": 19,
+      "url": "https://arxiv.org/abs/2210.09791"
+    },
+    {
+      "id": "1910.10467v2",
+      "base_id": "1910.10467",
+      "title": "Deep Learning Supersampled Scanning Transmission Electron Microscopy",
+      "abstract": "Compressed sensing can increase resolution, and decrease electron dose and scan time of electron microscope point-scan systems with minimal information loss. Building on a history of successful deep learning applications in compressed sensing, we have developed a two-stage multiscale generative adversarial network to supersample scanning transmission electron micrographs with point-scan coverage reduced to 1/16, 1/25, ..., 1/100 px. We propose a novel non-adversarial learning policy to train a unified generator for multiple coverages and introduce an auxiliary network to homogenize prioritization of training data with varied signal-to-noise ratios. This achieves root mean square errors of 3.23% and 4.54% at 1/16 px and 1/100 px coverage, respectively; within 1% of errors for networks trained for each coverage individually. Detailed error distributions are presented for unified and individual coverage generators, including errors per output pixel. In addition, we present a baseline one-stage network for a single coverage and investigate numerical precision for web serving. Source code, training data, and pretrained models are publicly available at https://github.com/Jeffrey-Ede/DLSS-STEM",
+      "categories": [
+        "eess.IV",
+        "cond-mat.mtrl-sci",
+        "cs.CV"
+      ],
+      "datestamp": "2019-10-28",
+      "doi": "",
+      "authors": [
+        "Jeffrey M. Ede"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7640054296473374,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7640054296473374,
+      "dates": {
+        "first_available": {
+          "value": "2019-10-23",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2019-10-23",
+      "relevance_score": 0.764,
+      "match_quality": "good",
+      "citation_count": 11,
+      "url": "https://arxiv.org/abs/1910.10467"
+    },
+    {
+      "id": "2101.02746v1",
+      "base_id": "2101.02746",
+      "title": "Learning Guided Electron Microscopy with Active Acquisition",
+      "abstract": "Single-beam scanning electron microscopes (SEM) are widely used to acquire massive data sets for biomedical study, material analysis, and fabrication inspection. Datasets are typically acquired with uniform acquisition: applying the electron beam with the same power and duration to all image pixels, even if there is great variety in the pixels' importance for eventual use. Many SEMs are now able to move the beam to any pixel in the field of view without delay, enabling them, in principle, to invest their time budget more effectively with non-uniform imaging.\n  In this paper, we show how to use deep learning to accelerate and optimize single-beam SEM acquisition of images. Our algorithm rapidly collects an information-lossy image (e.g. low resolution) and then applies a novel learning method to identify a small subset of pixels to be collected at higher resolution based on a trade-off between the saliency and spatial diversity. We demonstrate the efficacy of this novel technique for active acquisition by speeding up the task of collecting connectomic datasets for neurobiology by up to an order of magnitude.",
+      "categories": [
+        "eess.IV",
+        "cs.CV"
+      ],
+      "datestamp": "2021-01-11",
+      "doi": "10.1007/978-3-030-59722-1_8",
+      "authors": [
+        "Lu Mi",
+        "Hao Wang",
+        "Yaron Meirovitch",
+        "Richard Schalek",
+        "Srinivas C. Turaga",
+        "Jeff W. Lichtman",
+        "Aravinthan D.T. Samuel",
+        "Nir Shavit"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7635317146063159,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7635317146063159,
+      "dates": {
+        "first_available": {
+          "value": "2021-01-07",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-01-07",
+      "relevance_score": 0.7635,
+      "match_quality": "good",
+      "citation_count": 10,
+      "url": "https://arxiv.org/abs/2101.02746"
+    },
+    {
+      "id": "2603.16549v2",
+      "base_id": "2603.16549",
+      "title": "Bridging the Simulation-to-Reality Gap in Electron Microscope Calibration via VAE-EM Estimation",
+      "abstract": "Electron microscopy has enabled many scientific breakthroughs across multiple fields. A key challenge is the tuning of microscope parameters based on images to overcome optical aberrations that deteriorate image quality. This calibration problem is challenging due to the high-dimensional and noisy nature of the diagnostic images, and the fact that optimal parameters cannot be identified from a single image. We tackle the calibration problem for Scanning Transmission Electron Microscopes (STEM) by employing variational autoencoders (VAEs), trained on simulated data, to learn low-dimensional representations of images, whereas most existing methods extract only scalar values. We then simultaneously estimate the model that maps calibration parameters to encoded representations and the optimal calibration parameters using an expectation maximization (EM) approach. This joint estimation explicitly addresses the simulation-to-reality gap inherent in data-driven methods that train on simulated data from a digital twin. We leverage the known symmetry property of the optical system to establish global identifiability of the joint estimation problem, ensuring that a unique optimum exists. We demonstrate that our approach is substantially faster and more consistent than existing methods on a real STEM, achieving a 2x reduction in estimation error while requiring fewer observations. This represents a notable advance in automated STEM calibration and demonstrates the potential of VAEs for information compression in images. Beyond microscopy, the VAE-EM framework applies to inverse problems where simulated training data introduces a reality gap and where non-injective mappings would otherwise prevent unique solutions.",
+      "categories": [
+        "cs.CV",
+        "cs.LG"
+      ],
+      "datestamp": "2026-03-20",
+      "doi": "",
+      "authors": [
+        "Jilles S. van Hulst",
+        "W.P.M.H. Heemels",
+        "Duarte J. Antunes"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7592648531566677,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7592648531566677,
+      "dates": {
+        "first_available": {
+          "value": "2026-03-17",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-03-17",
+      "relevance_score": 0.7593,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/2603.16549"
+    }
+  ],
+  "_meta": {
+    "request_id": "c186ba1613244219bc30096c3b58a97e",
+    "tool": "semantic_search_papers",
+    "duration_ms": 693,
+    "server_version": "0.12.6",
+    "db_duration_ms": 692
+  }
+}

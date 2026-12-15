@@ -1,0 +1,154 @@
+{
+  "source": "arxiv_api_public",
+  "query": "all:\"scanning electron\" AND (all:averaging OR all:\"multi-frame\" OR all:\"frame average\")",
+  "papers": [
+    {
+      "id": "0904.0442v2",
+      "base_id": "0904.0442",
+      "title": "Microstructure-dependent local strain behavior in polycrystals through in situ scanning electron microscope tensile experiments",
+      "abstract": "Digital image correlation of laser-ablated platinum nanoparticles on the surface of a polycrystalline metal (nickel-based superalloy Rene 88DT) was used to obtain the local strain behavior from an in situ scanning electron microscope tensile experiment at room temperature. By fusing this information with crystallographic orientations from EBSD, a subsequent analysis shows that the average maximum shear strain tends to increase with increasing Schmid factor. Additionally, the range of the extreme values for the maximum shear strain also increases closer to the grain boundary, signifying that grain boundaries and triple junctions accumulate plasticity at strains just beyond yield in polycrystalline Rene 88DT. In situ experiments illuminating microstructure-property relationships of this ilk may be important for understanding damage nucleation in polycrystalline metals at high temperatures.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.comp-ph"
+      ],
+      "datestamp": "2009-04-02",
+      "authors": [
+        "M. A. Tschopp",
+        "B. B. Bartha",
+        "W. J. Porter",
+        "P. T. Murray",
+        "S. B. Fairchild"
+      ],
+      "url": "https://arxiv.org/abs/0904.0442"
+    },
+    {
+      "id": "2603.20689v1",
+      "base_id": "2603.20689",
+      "title": "Emerging hierarchical dislocation structures: Insights from scanning electron microscopy-electron backscatter diffraction in situ tensile testing and multifractal analysis",
+      "abstract": "Understanding the evolution of dislocation structures during plastic deformation is critical for predicting the mechanical performance of metallic materials. In this work, we applied in situ scanning electron microscopy/electron backscatter diffraction tensile testing combined with multifractal (MF) analysis to assess deformation-induced dislocation structure evolution in solution-annealed 304L stainless steel, both in its as-received and neutron-irradiated states (5.4 displacements per atom). The analysis of kernel average misorientation patterns revealed the formation of hierarchical dislocation arrangements that exhibit clear MF scaling behavior. Despite pronounced visual differences between nonirradiated and irradiated specimens -- most notably, the appearance of dislocation channels after irradiation -- the singularity spectra suggest that both conditions give rise to similar underlying hierarchical structures. MF analysis provides a quantitative measure of the spatial complexity and self-organization of dislocation patterns, highlighting the accelerated emergence and evolution of the dislocation structures in irradiated polycrystalline materials, as well as the limitation of their spatial extent. The findings indicate that irradiation not only modifies microstructure but also alters correlation-driven dislocation organization. More generally, they demonstrate that MF anal",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2026-03-21",
+      "authors": [
+        "Mikhail Lebyodkin",
+        "Maxim Gussev",
+        "Jamieson Brechtl",
+        "Tatiana Lebedkina"
+      ],
+      "url": "https://arxiv.org/abs/2603.20689"
+    },
+    {
+      "id": "2211.01034v2",
+      "base_id": "2211.01034",
+      "title": "Correlating microscopic viscoelasticity and structure of an aging colloidal gel using active microrheology and cryogenic scanning electron microscopy",
+      "abstract": "Optical tweezers (OTs) can detect pico-Newton range forces operating on a colloidal particle trapped in a medium and have been successfully utilized to investigate complex systems with internal structures. Laponite clay particles in an aqueous medium self-assemble to form microscopic networks over time as electrostatic interactions between the particles gradually evolve in a physical aging process. We investigate the forced movements of an optically trapped micron-sized colloidal probe particle, suspended in an aging Laponite suspension, as the underlying Laponite microstructures gradually develop. Our OT-based oscillatory active microrheology experiments allow us to investigate the mechanical responses of the evolving microstructures in aging aqueous clay suspensions of concentrations ranging from 2.5% w/v to 3.0% w/v and at several aging times between 90 and 150 minutes. We repeat such oscillatory measurements for a range of colloidal probe particle diameters and investigate the effect of probe size on the microrheology of the aging suspensions. Using cryogenic field emission scanning electron microscopy (cryo-FESEM), we examine the average pore areas of the Laponite suspension microstructures for various sample concentrations and aging times. By combining our OT and cryo-FESEM data, we report here for the first time to the best of our knowledge, an inverse correlation betwee",
+      "categories": [
+        "cond-mat.soft"
+      ],
+      "datestamp": "2022-11-02",
+      "authors": [
+        "Rajkumar Biswas",
+        "Vaibhav Raj Singh Parmar",
+        "Anson G Thambi",
+        "Ranjini Bandyopadhyay"
+      ],
+      "url": "https://arxiv.org/abs/2211.01034"
+    },
+    {
+      "id": "2510.11260v1",
+      "base_id": "2510.11260",
+      "title": "A Large-Language-Model Assisted Automated Scale Bar Detection and Extraction Framework for Scanning Electron Microscopic Images",
+      "abstract": "Microscopic characterizations, such as Scanning Electron Microscopy (SEM), are widely used in scientific research for visualizing and analyzing microstructures. Determining the scale bars is an important first step of accurate SEM analysis; however, currently, it mainly relies on manual operations, which is both time-consuming and prone to errors. To address this issue, we propose a multi-modal and automated scale bar detection and extraction framework that provides concurrent object detection, text detection and text recognition with a Large Language Model (LLM) agent. The proposed framework operates in four phases; i) Automatic Dataset Generation (Auto-DG) model to synthesize a diverse dataset of SEM images ensuring robust training and high generalizability of the model, ii) scale bar object detection, iii) information extraction using a hybrid Optical Character Recognition (OCR) system with DenseNet and Convolutional Recurrent Neural Network (CRNN) based algorithms, iv) an LLM agent to analyze and verify accuracy of the results. The proposed model demonstrates a strong performance in object detection and accurate localization with a precision of 100%, recall of 95.8%, and a mean Average Precision (mAP) of 99.2% at IoU=0.5 and 69.1% at IoU=0.5:0.95. The hybrid OCR system achieved 89% precision, 65% recall, and a 75% F1 score on the Auto-DG dataset, significantly outperforming",
+      "categories": [
+        "cs.CV",
+        "cond-mat.mtrl-sci",
+        "cs.AI",
+        "physics.data-an"
+      ],
+      "datestamp": "2025-10-13",
+      "authors": [
+        "Yuxuan Chen",
+        "Ruotong Yang",
+        "Zhengyang Zhang",
+        "Mehreen Ahmed",
+        "Yanming Wang"
+      ],
+      "url": "https://arxiv.org/abs/2510.11260"
+    },
+    {
+      "id": "1908.03785v3",
+      "base_id": "1908.03785",
+      "title": "Pressure-Thresholded Response in Cylindrically Shocked Cyclotrimethylene Trinitramine (RDX)",
+      "abstract": "We demonstrate a strongly thresholded response in cyclotrimethylene trinitramine (RDX) when it is cylindrically shocked using a novel waveguide geometry. Using ultrafast single-shot multi-frame imaging, we demonstrate that <100-\u03bcm diameter single crystals of RDX embedded in a polymer host deform along preferential planes for >100 ns after the shock first arrives in the crystal. We use in-situ imaging and time-resolved photoemission to demonstrate that short-lived chemistry occurs with complex deformation pathways. Using scanning electron microscopy and ultrasmall-angle X-ray scattering, we demonstrate that the shock-induced dynamics leave behind porous crystals, with pore shapes and sizes that change significantly with shock energy. A threshold pressure of ~ 12 GPa at the center of convergence separated the single-mode planar crystal deformations from the chemistry-coupled multi-plane dynamics at higher pressures. Our observations indicate preferential directions for deformation for our cylindrically shocked system, despite the applied stress along many different crystallographic planes.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2019-08-10",
+      "authors": [
+        "Leora E. Dresselhaus-Cooper",
+        "Dmitro Martynowych",
+        "Fan Zhang",
+        "Charlene Tsay",
+        "Jan Ilavsky",
+        "SuYin Grass Wang",
+        "Yu-Sheng Chen",
+        "Keith A. Nelson"
+      ],
+      "url": "https://arxiv.org/abs/1908.03785"
+    },
+    {
+      "id": "1311.5431v1",
+      "base_id": "1311.5431",
+      "title": "Analysis of the Phase Separation Induced by a Free-Radical Polymerization in Solutions of Polyisobutylene in Isobornyl Methacrylate",
+      "abstract": "We analyze a polymerization-induced phase separation taking place in solutions of a polymer dissolved in a vinyl monomer undergoing an isothermal free-radical polymerization. The selected system was a solution of polyisobutylene (PIB) in isobornyl methacrylate (IBoMA). Cloud-point curves for PIBs of different molar masses were fitted with the Flory-Huggins equation stated for a 3-component system. Phase separation was analyzed for two different PIBs at off-critical compositions. Comparing experimental values of the volume fraction of dispersed phase with those predicted by the coexistence curves it was found that the system evolved close to equilibrium during an initial stage. But phase separation stopped at intermediate monomer conversions as assessed by scanning electron micrographs of partially converted materials. The evolution of the size distribution of dispersed domains was obtained from the fitting of light scattering (LS) spectra. Average sizes predicted by LS and measured in scanning electron micrographs were in rough agreement.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2013-11-21",
+      "authors": [
+        "Ezequiel R. Soule",
+        "Guillermo E. Elicabe",
+        "Julio Borrajo",
+        "Roberto J. J. Williams"
+      ],
+      "url": "https://arxiv.org/abs/1311.5431"
+    },
+    {
+      "id": "2512.16690v2",
+      "base_id": "2512.16690",
+      "title": "Fabrication Optimization of Suspended Stencil Mask Lithography for Multi-Terminal Josephson Junctions",
+      "abstract": "Stencil mask lithography is an advanced technique for fully in-situ fabricating Josephson junctions, which is increasingly being used for multi-terminal Josephson junctions. This study provides information on the optimal mask design and mask reliability. For this, 270 mask designs were systematically fabricated and investigated under scanning electron microscope. Reliable statements are made about mask yield, minimal dimensions, and systematic dependencies on the number of superconducting terminals. We find that stencil mask lithography can be used reliably for fabricating multi-terminal Josephson junctions, enabling lateral mask dimensions down to 40$\\,$nm on average.",
+      "categories": [
+        "physics.app-ph"
+      ],
+      "datestamp": "2025-12-18",
+      "authors": [
+        "Justus Teller",
+        "Abdur Rehman Jalil",
+        "Florian Lentz",
+        "Detlev Gr\u00fctzmacher",
+        "Thomas Sch\u00e4pers"
+      ],
+      "url": "https://arxiv.org/abs/2512.16690"
+    },
+    {
+      "id": "1908.02450v1",
+      "base_id": "1908.02450",
+      "title": "Lithographically defined site-selective growth of Fe filled multi-walled carbon nanotubes using a modified photoresist",
+      "abstract": "Partially Fe filled multi-walled carbon nanotubes (MWCNTs) were grown by chemical vapor deposition with propane at 850 \u00b0C using a simple mixture of iron (III) acetylacetonate (Fe(acac)3) powder and conventional photoresist. Scanning electron microscopy revealed that catalytic nanoparticles with an average diameter of 70 nm are formed on the Si substrate which governs the diameter of the MWCNTs. Transmission electron microscopy shows that the nanotubes have a multi-walled structure with partial Fe filling. A site-selective growth of partially Fe filled MWCNTs is achieved by a simple photolithographic route.",
+      "categories": [
+        "physics.app-ph",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2019-08-07",
+      "authors": [
+        "Joydip Sengupta",
+        "Avijit Jana",
+        "N. D. Pradeep Singh",
+        "Chacko Jacob"
+      ],
+      "url": "https://arxiv.org/abs/1908.02450"
+    }
+  ]
+}

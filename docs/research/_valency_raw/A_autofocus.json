@@ -1,0 +1,241 @@
+{
+  "query": "DeepFocus SEM autofocus astigmatism correction electron microscopy",
+  "query_type": "semantic",
+  "confidence": "high_confidence_match",
+  "top_similarity": 0.8671,
+  "spread": 0.0544,
+  "count": 6,
+  "warnings": [
+    "83% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2305.04977v1",
+      "base_id": "2305.04977",
+      "title": "DeepFocus: Fast focus and astigmatism correction for electron microscopy",
+      "abstract": "High-throughput 2D and 3D scanning electron microscopy, which relies on automation and dependable control algorithms, requires high image quality with minimal human intervention. Classical focus and astigmatism correction algorithms attempt to explicitly model image formation and subsequently aberration correction. Such models often require parameter adjustments by experts when deployed to new microscopes, challenging samples, or imaging conditions to prevent unstable convergence, making them hard to use in practice or unreliable. Here, we introduce DeepFocus, a purely data-driven method for aberration correction in scanning electron microscopy. DeepFocus works under very low signal-to-noise ratio conditions, reduces processing times by more than an order of magnitude compared to the state-of-the-art method, rapidly converges within a large aberration range, and is easily recalibrated to different microscopes or challenging samples.",
+      "categories": [
+        "physics.ins-det",
+        "eess.IV",
+        "physics.optics"
+      ],
+      "datestamp": "2023-05-10",
+      "doi": "",
+      "authors": [
+        "Philipp Johannes Schubert",
+        "Rangoli Saxena",
+        "Joergen Kornfeld"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8670853035325294,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8670853035325294,
+      "dates": {
+        "first_available": {
+          "value": "2023-05-08",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-05-08",
+      "relevance_score": 0.8671,
+      "match_quality": "high",
+      "citation_count": 23,
+      "url": "https://arxiv.org/abs/2305.04977"
+    },
+    {
+      "id": "2610.11414v1",
+      "base_id": "2610.11414",
+      "title": "Autocorrelation-based beam shape optimization in scanning electron microscopy",
+      "abstract": "Many automatically focusing algorithms for scanning electron microscopes exist. Typically, these optimize a single derived metric (such as image sharpness) without considering the intrinsic beam shape. We describe an algorithm to automatically focus and stigmate scanning electron microscopes based on the autocorrelation of captured images. In the first part of this work, we develop the theoretical basis of using the autocorrelation to approximate the current beam shape. In the second part, we use this to condition the beam shape on various surfaces, using Bayesian optimization to tune both working distance and, in particular, stigmation. Through a comparison of the full width at half maximum of the autocorrelation arrays before and after optimization and a visual comparison of images taken of the sample surface before and after optimization, we show that the algorithm is able to successfully optimize the scanning parameters. Overall, our algorithm can effectively focus on a variety of topographies at different magnifications.",
+      "categories": [
+        "physics.ins-det",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2026-10-09",
+      "doi": "",
+      "authors": [
+        "Rebecca Guan",
+        "Andreas Werbrouck",
+        "Matthew M. Maschmann",
+        "Matthias J Young"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8215935604011523,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8215935604011523,
+      "dates": {
+        "first_available": {
+          "value": "2026-10-08",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-10-08",
+      "relevance_score": 0.8216,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2610.11414"
+    },
+    {
+      "id": "2001.00667v1",
+      "base_id": "2001.00667",
+      "title": "DeepFocus: a Few-Shot Microscope Slide Auto-Focus using a Sample Invariant CNN-based Sharpness Function",
+      "abstract": "Autofocus (AF) methods are extensively used in biomicroscopy, for example to acquire timelapses, where the imaged objects tend to drift out of focus. AD algorithms determine an optimal distance by which to move the sample back into the focal plane. Current hardware-based methods require modifying the microscope and image-based algorithms either rely on many images to converge to the sharpest position or need training data and models specific to each instrument and imaging configuration. Here we propose DeepFocus, an AF method we implemented as a Micro-Manager plugin, and characterize its Convolutional neural network-based sharpness function, which we observed to be depth co-variant and sample-invariant. Sample invariance allows our AF algorithm to converge to an optimal axial position within as few as three iterations using a model trained once for use with a wide range of optical microscopes and a single instrument-dependent calibration stack acquisition of a flat (but arbitrary) textured object. From experiments carried out both on synthetic and experimental data, we observed an average precision, given 3 measured images, of 0.30 +- 0.16 micrometers with a 10x, NA 0.3 objective. We foresee that this performance and low image number will help limit photodamage during acquisitions with light-sensitive samples.",
+      "categories": [
+        "eess.IV",
+        "cs.CV"
+      ],
+      "datestamp": "2021-01-14",
+      "doi": "10.1109/ISBI45749.2020.9098331",
+      "authors": [
+        "Adrian Shajkofci",
+        "Michael Liebling"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7966647586547578,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7966647586547578,
+      "dates": {
+        "first_available": {
+          "value": "2020-01-02",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2020-01-02",
+      "relevance_score": 0.7967,
+      "match_quality": "good",
+      "citation_count": 14,
+      "url": "https://arxiv.org/abs/2001.00667"
+    },
+    {
+      "id": "2108.12050v3",
+      "base_id": "2108.12050",
+      "title": "Ultrafast Focus Detection for Automated Microscopy",
+      "abstract": "Technological advancements in modern scientific instruments, such as scanning electron microscopes (SEMs), have significantly increased data acquisition rates and image resolutions enabling new questions to be explored; however, the resulting data volumes and velocities, combined with automated experiments, are quickly overwhelming scientists as there remain crucial steps that require human intervention, for example reviewing image focus. We present a fast out-of-focus detection algorithm for electron microscopy images collected serially and demonstrate that it can be used to provide near-real-time quality control for neuroscience workflows. Our technique, \\textit{Multi-scale Histologic Feature Detection}, adapts classical computer vision techniques and is based on detecting various fine-grained histologic features. We exploit the inherent parallelism in the technique to employ GPU primitives in order to accelerate characterization. We show that our method can detect of out-of-focus conditions within just 20ms. To make these capabilities generally available, we deploy our feature detector as an on-demand service and show that it can be used to determine the degree of focus in approximately 230ms, enabling near-real-time use.",
+      "categories": [
+        "eess.IV",
+        "cs.CV"
+      ],
+      "datestamp": "2022-02-24",
+      "doi": "",
+      "authors": [
+        "Maksim Levental",
+        "Ryan Chard",
+        "Kyle Chard",
+        "Ian Foster",
+        "Gregg A. Wildenberg"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7905544778032595,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7905544778032595,
+      "dates": {
+        "first_available": {
+          "value": "2021-08-26",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-08-26",
+      "relevance_score": 0.7906,
+      "match_quality": "good",
+      "citation_count": 7,
+      "url": "https://arxiv.org/abs/2108.12050"
+    },
+    {
+      "id": "0910.0213v2",
+      "base_id": "0910.0213",
+      "title": "Real-Time Scanning Charged-Particle Microscope Image Composition with Correction of Drift",
+      "abstract": "In this article, a new scanning electron microscopy (SEM) image composition technique is described, which can significantly reduce drift related image corruptions. Drift-distortion commonly causes blur and distortions in the SEM images. Such corruption ordinarily appears when conventional image-acquisition methods, i.e. \"slow scan\" and \"fast scan\", are applied. The damage is often very significant; it may render images unusable for metrology applications, especially, where sub-nanometer accuracy is required. The described correction technique works with a large number of quickly taken frames, which are properly aligned and then composed into a single image. Such image contains much less noise than the individual frames, whilst the blur and deformation is minimized. This technique also provides useful information about changes of the sample position in time, which may be applied to investigate the drift properties of the instrument without a need of additional equipment.",
+      "categories": [
+        "physics.ins-det"
+      ],
+      "datestamp": "2010-08-09",
+      "doi": "",
+      "authors": [
+        "Petr Cizmar",
+        "Andras E. Vladar",
+        "Michael T. Postek"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7873273352392103,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7873273352392103,
+      "dates": {
+        "first_available": {
+          "value": "2009-10-01",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2009-10-01",
+      "relevance_score": 0.7873,
+      "match_quality": "good",
+      "citation_count": 38,
+      "url": "https://arxiv.org/abs/0910.0213"
+    },
+    {
+      "id": "2502.06452v1",
+      "base_id": "2502.06452",
+      "title": "SparseFocus: Learning-based One-shot Autofocus for Microscopy with Sparse Content",
+      "abstract": "Autofocus is necessary for high-throughput and real-time scanning in microscopic imaging. Traditional methods rely on complex hardware or iterative hill-climbing algorithms. Recent learning-based approaches have demonstrated remarkable efficacy in a one-shot setting, avoiding hardware modifications or iterative mechanical lens adjustments. However, in this paper, we highlight a significant challenge that the richness of image content can significantly affect autofocus performance. When the image content is sparse, previous autofocus methods, whether traditional climbing-hill or learning-based, tend to fail. To tackle this, we propose a content-importance-based solution, named SparseFocus, featuring a novel two-stage pipeline. The first stage measures the importance of regions within the image, while the second stage calculates the defocus distance from selected important regions. To validate our approach and benefit the research community, we collect a large-scale dataset comprising millions of labelled defocused images, encompassing both dense, sparse and extremely sparse scenarios. Experimental results show that SparseFocus surpasses existing methods, effectively handling all levels of content sparsity. Moreover, we integrate SparseFocus into our Whole Slide Imaging (WSI) system that performs well in real-world applications. The code and dataset will be made available upon the publication of this paper.",
+      "categories": [
+        "cs.CV",
+        "q-bio.QM"
+      ],
+      "datestamp": "2025-02-11",
+      "doi": "",
+      "authors": [
+        "Yongping Zhai",
+        "Xiaoxi Fu",
+        "Qiang Su",
+        "Jia Hu",
+        "Yake Zhang",
+        "Yunfeng Zhou",
+        "Chaofan Zhang",
+        "Xiao Li",
+        "Wenxin Wang",
+        "Dongdong Wu",
+        "Shen Yan"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7808511924513066,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7808511924513066,
+      "dates": {
+        "first_available": {
+          "value": "2025-02-10",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-02-10",
+      "relevance_score": 0.7809,
+      "match_quality": "good",
+      "citation_count": 10,
+      "url": "https://arxiv.org/abs/2502.06452"
+    }
+  ],
+  "_meta": {
+    "request_id": "402b435c047f4cd285f7fa378b36e991",
+    "tool": "semantic_search_papers",
+    "duration_ms": 1045,
+    "server_version": "0.12.6",
+    "db_duration_ms": 1045
+  }
+}

@@ -1,0 +1,163 @@
+{
+  "source": "arxiv_api_public",
+  "note": "Valency MCP auth unavailable in session; public arXiv Atom API used for cluster G.",
+  "query": "all:SEM AND (all:BM3D OR all:\"non-local means\" OR all:denoising)",
+  "papers": [
+    {
+      "id": "2612.13210v1",
+      "base_id": "2612.13210",
+      "title": "UnMix-SEM: Uncalibrated Multi-Detector Intrinsics Extraction and Denoising in Single-View Scanning Electron Microscopy",
+      "abstract": "Extracting intrinsic image components, such as surface topography and material feature maps, enables downstream analysis and image manipulation. However, Scanning Electron Microscopy (SEM) captures 2D intensity distributions that entangle surface topography, material composition, and artifacts. Existing analytical methods struggle with shadowing and require rigid detector configurations, while deep learning approaches generalize poorly due to a lack of domain-specific data. We introduce UnMix-SEM, a generalized, data-driven method to decompose single-view, multi-detector SEM scans from arbitrary detector types into intrinsic components: surface normals, material contrast, and frequency-specific residuals. Our method couples a non-downsampling convolutional network with a differentiable SEM image model for predominantly self-supervised parameter adaptation without explicit calibration. Additionally, we introduce the UnMix-SEM Dataset comprising 168 real-world image triplets of varied inorganic specimens. On this dataset and via ground-truth synthesis, we demonstrate the effectiveness of our method for context-aware denoising. In our ablation study, we identify the most performant ar",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2026-12-08",
+      "authors": [
+        "Marek Konecny",
+        "Martin Cadik",
+        "Tomas Polasek"
+      ],
+      "url": "http://arxiv.org/abs/2612.13210v1"
+    },
+    {
+      "id": "2310.14815v1",
+      "base_id": "2310.14815",
+      "title": "Deep learning denoiser assisted roughness measurements extraction from thin resists with low Signal-to-Noise Ratio(SNR) SEM images: analysis with SMILE",
+      "abstract": "The technological advance of High Numerical Aperture Extreme Ultraviolet Lithography (High NA EUVL) has opened the gates to extensive researches on thinner photoresists (below 30nm), necessary for the industrial implementation of High NA EUVL. Consequently, images from Scanning Electron Microscopy (SEM) suffer from reduced imaging contrast and low Signal-to-Noise Ratio (SNR), impacting the measurement of unbiased Line Edge Roughness (uLER) and Line Width Roughness (uLWR). Thus, the aim of this work is to enhance the SNR of SEM images by using a Deep Learning denoiser and enable robust roughness extraction of the thin resist. For this study, we acquired SEM images of Line-Space (L/S) patterns with a Chemically Amplified Resist (CAR) with different thicknesses (15nm, 20nm, 25nm, 30nm), underlayers (Spin-On-Glass-SOG, Organic Underlayer-OUL) and frames of averaging (4, 8, 16, 32, and 64 Fr). After denoising, a systematic analysis has been carried out on both noisy and denoised images using an open-source metrology software, SMILE 2.3.2, for investigating mean CD, SNR improvement factor, biased and unbiased LWR/LER Power Spectral Density (PSD). Denoised images with lower number of fram",
+      "categories": [
+        "cs.CV",
+        "eess.IV"
+      ],
+      "datestamp": "2023-10-23",
+      "authors": [
+        "Sara Sacchi",
+        "Bappaditya Dey",
+        "Iacopo Mochi",
+        "Sandip Halder",
+        "Philippe Leray"
+      ],
+      "url": "http://arxiv.org/abs/2310.14815v1"
+    },
+    {
+      "id": "2206.13505v1",
+      "base_id": "2206.13505",
+      "title": "Deep Learning-Based Defect Classification and Detection in SEM Images",
+      "abstract": "This proposes a novel ensemble deep learning-based model to accurately classify, detect and localize different defect categories for aggressive pitches and thin resists (High NA applications).In particular, we train RetinaNet models using different ResNet, VGGNet architectures as backbone and present the comparison between the accuracies of these models and their performance analysis on SEM images with different types of defect patterns such as bridge, break and line collapses. Finally, we propose a preference-based ensemble strategy to combine the output predictions from different models in order to achieve better performance on classification and detection of defects. As CDSEM images inherently contain a significant level of noise, detailed feature information is often shadowed by noise. For certain resist profiles, the challenge is also to differentiate between a microbridge, footing, break, and zones of probable breaks. Therefore, we have applied an unsupervised machine learning model to denoise the SEM images to remove the False-Positive defects and optimize the effect of stochastic noise on structured pixels for better metrology and enhanced defect inspection. We repeated the",
+      "categories": [
+        "eess.IV",
+        "cs.CV",
+        "cs.LG"
+      ],
+      "datestamp": "2022-06-20",
+      "authors": [
+        "Bappaditya Deya",
+        "Dipam Goswamif",
+        "Sandip Haldera",
+        "Kasem Khalilb",
+        "Philippe Leraya",
+        "Magdy A. Bayoumi"
+      ],
+      "url": "http://arxiv.org/abs/2206.13505v1"
+    },
+    {
+      "id": "2505.08843v1",
+      "base_id": "2505.08843",
+      "title": "Total Variation-Based Image Decomposition and Denoising for Microscopy Images",
+      "abstract": "Experimentally acquired microscopy images are unavoidably affected by the presence of noise and other unwanted signals, which degrade their quality and might hide relevant features. With the recent increase in image acquisition rate, modern denoising and restoration solutions become necessary. This study focuses on image decomposition and denoising of microscopy images through a workflow based on total variation (TV), addressing images obtained from various microscopy techniques, including atomic force microscopy (AFM), scanning tunneling microscopy (STM), and scanning electron microscopy (SEM). Our approach consists in restoring an image by extracting its unwanted signal components and subtracting them from the raw one, or by denoising it. We evaluate the performance of TV-$L^1$, Huber-ROF, and TGV-$L^1$ in achieving this goal in distinct study cases. Huber-ROF proved to be the most flexible one, while TGV-$L^1$ is the most suitable for denoising. Our results suggest a wider applicability of this method in microscopy, restricted not only to STM, AFM, and SEM images. The Python code used for this study is publicly available as part of AiSurf. It is designed to be integrated into ex",
+      "categories": [
+        "eess.IV",
+        "cond-mat.mtrl-sci",
+        "cs.CV"
+      ],
+      "datestamp": "2025-05-13",
+      "authors": [
+        "Marco Corrias",
+        "Giada Franceschi",
+        "Michele Riva",
+        "Alberto Tampieri",
+        "Karin F\u00f6ttinger",
+        "Ulrike Diebold",
+        "Thomas Pock",
+        "Cesare Franchini"
+      ],
+      "url": "http://arxiv.org/abs/2505.08843v1"
+    },
+    {
+      "id": "2511.09734v1",
+      "base_id": "2511.09734",
+      "title": "A Fourier-Based Global Denoising Model for Smart Artifacts Removing of Microscopy Images",
+      "abstract": "Microscopy such as Scanning Tunneling Microscopy (STM), Atomic Force Microscopy (AFM) and Scanning Electron Microscopy (SEM) are essential tools in material imaging at micro- and nanoscale resolutions to extract physical knowledge and materials structure-property relationships. However, tuning microscopy controls (e.g. scanning speed, current setpoint, tip bias etc.) to obtain a high-quality of images is a non-trivial and time-consuming effort. On the other hand, with sub-standard images, the key features are not accurately discovered due to noise and artifacts, leading to erroneous analysis. Existing denoising models mostly build on generalizing the weak signals as noises while the strong signals are enhanced as key features, which is not always the case in microscopy images, thus can completely erase a significant amount of hidden physical information. To address these limitations, we propose a global denoising model (GDM) to smartly remove artifacts of microscopy images while preserving weaker but physically important features. The proposed model is developed based on 1) first designing a two-imaging input channel of non-pair and goal specific pre-processed images with user-defi",
+      "categories": [
+        "eess.IV",
+        "cs.LG"
+      ],
+      "datestamp": "2025-11-12",
+      "authors": [
+        "Huanhuan Zhao",
+        "Connor Vernachio",
+        "Laxmi Bhurtel",
+        "Wooin Yang",
+        "Ruben Millan-Solsona",
+        "Spenser R. Brown",
+        "Marti Checa",
+        "Komal Sharma Agrawal"
+      ],
+      "url": "http://arxiv.org/abs/2511.09734v1"
+    },
+    {
+      "id": "2407.10628v1",
+      "base_id": "2407.10628",
+      "title": "Automated high-resolution backscattered-electron imaging at macroscopic scale",
+      "abstract": "Scanning electron microscopy (SEM) has been widely utilized in the field of materials science due to its significant advantages, such as large depth of field, wide field of view, and excellent stereoscopic imaging. However, at high magnification, the limited imaging range in SEM cannot cover all the possible inhomogeneous microstructures. In this research, we propose a novel approach for generating high-resolution SEM images across multiple scales, enabling a single image to capture physical dimensions at the centimeter level while preserving submicron-level details. We adopted the SEM imaging on the AlCoCrFeNi2.1 eutectic high entropy alloy (EHEA) as an example. SEM videos and image stitching are combined to fulfill this goal, and the video-extracted low-definition (LD) images are clarified by a well-trained denoising model. Furthermore, we segment the macroscopic image of the EHEA, and area of various microstructures are distinguished. Combining the segmentation results and hardness experiments, we found that the hardness is positively correlated with the content of body-centered cubic (BCC) phase, negatively correlated with the lamella width, and the relationship with the propor",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "eess.IV"
+      ],
+      "datestamp": "2024-07-15",
+      "authors": [
+        "Zhiyuan Lang",
+        "Zunshuai Zhang",
+        "Lei Wang",
+        "Yuhan Liu",
+        "Weixiong Qian",
+        "Shenghua Zhou",
+        "Ying Jiang",
+        "Tongyi Zhang"
+      ],
+      "url": "http://arxiv.org/abs/2407.10628v1"
+    },
+    {
+      "id": "2106.02954v1",
+      "base_id": "2106.02954",
+      "title": "Denoising Word Embeddings by Averaging in a Shared Space",
+      "abstract": "We introduce a new approach for smoothing and improving the quality of word embeddings. We consider a method of fusing word embeddings that were trained on the same corpus but with different initializations. We project all the models to a shared vector space using an efficient implementation of the Generalized Procrustes Analysis (GPA) procedure, previously used in multilingual word translation. Our word representation demonstrates consistent improvements over the raw models as well as their simplistic average, on a range of tasks. As the new representations are more stable and reliable, there is a noticeable improvement in rare word evaluations.",
+      "categories": [
+        "cs.CL",
+        "cs.LG"
+      ],
+      "datestamp": "2021-06-05",
+      "authors": [
+        "Avi Caciularu",
+        "Ido Dagan",
+        "Jacob Goldberger"
+      ],
+      "url": "http://arxiv.org/abs/2106.02954v1"
+    },
+    {
+      "id": "2605.02296v1",
+      "base_id": "2605.02296",
+      "title": "Semantic Ordered Statistics Decoding",
+      "abstract": "We propose a Semantic Ordered Statistics Decoder (sem-OSD), a soft decoder for short linear block codes carrying byte-streamed sources such as natural-language text. Sem-OSD injects a byte-level language-model (LM) prior into ordered statistics decoding (OSD) through a fused bit-level score that combines channel reliability with the LM prior, and uses it for the most-reliable basis (MRB) selection and the codeword candidate scoring. Sem-OSD enumerates two complementary test-error-pattern (TEP) families: a bit-flip family that flips up to $m$ bits, and an LM-driven family of up to $\u03c9$ byte substitutions that reaches error patterns the bit-flip family cannot. The LM prior is computed by a byte-level Transformer fine-tuned for byte-level denoising. Simulation results show that, on AWGN, sem-OSD achieves block error rates (BLERs) below the finite-blocklength normal-approximation bound for uniform sources on both binary BCH$(127,64)$ and shortened RS$(16,8)$ over GF(256), exceeding Fossorier OSD by a $1.5$ dB coding gain. On a Gilbert--Elliott burst-error channel, sem-OSD provides $4$ dB and $1$ dB of more coding gain than Berlekamp--Massey and OSD, respectively.",
+      "categories": [
+        "cs.IT"
+      ],
+      "datestamp": "2026-05-04",
+      "authors": [
+        "Chentao Yue",
+        "Branka Vucetic",
+        "Yonghui Li"
+      ],
+      "url": "http://arxiv.org/abs/2605.02296v1"
+    }
+  ]
+}

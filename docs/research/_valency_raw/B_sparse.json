@@ -1,0 +1,242 @@
+{
+  "query": "learning guided SEM active acquisition sparse rescan reinforcement learning",
+  "query_type": "semantic",
+  "confidence": "high_confidence_match",
+  "top_similarity": 0.8613,
+  "spread": 0.0198,
+  "count": 6,
+  "warnings": [],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2004.02786v8",
+      "base_id": "2004.02786",
+      "title": "Adaptive Partial Scanning Transmission Electron Microscopy with Reinforcement Learning",
+      "abstract": "Compressed sensing can decrease scanning transmission electron microscopy electron dose and scan time with minimal information loss. Traditionally, sparse scans used in compressed sensing sample a static set of probing locations. However, dynamic scans that adapt to specimens are expected to be able to match or surpass the performance of static scans as static scans are a subset of possible dynamic scans. Thus, we present a prototype for a contiguous sparse scan system that piecewise adapts scan paths to specimens as they are scanned. Sampling directions for scan segments are chosen by a recurrent neural network based on previously observed scan segments. The recurrent neural network is trained by reinforcement learning to cooperate with a feedforward convolutional neural network that completes the sparse scans. This paper presents our learning policy, experiments, and example partial scans, and discusses future research directions. Source code, pretrained models, and training data is openly accessible at https://github.com/Jeffrey-Ede/adaptive-scans",
+      "categories": [
+        "cs.LG",
+        "cs.CV",
+        "eess.IV",
+        "stat.ML"
+      ],
+      "datestamp": "2021-03-12",
+      "doi": "",
+      "authors": [
+        "Jeffrey M. Ede"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8613224129844534,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8613224129844534,
+      "dates": {
+        "first_available": {
+          "value": "2020-04-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2020-04-06",
+      "relevance_score": 0.8613,
+      "match_quality": "high",
+      "citation_count": 24,
+      "url": "https://arxiv.org/abs/2004.02786"
+    },
+    {
+      "id": "2101.02746v1",
+      "base_id": "2101.02746",
+      "title": "Learning Guided Electron Microscopy with Active Acquisition",
+      "abstract": "Single-beam scanning electron microscopes (SEM) are widely used to acquire massive data sets for biomedical study, material analysis, and fabrication inspection. Datasets are typically acquired with uniform acquisition: applying the electron beam with the same power and duration to all image pixels, even if there is great variety in the pixels' importance for eventual use. Many SEMs are now able to move the beam to any pixel in the field of view without delay, enabling them, in principle, to invest their time budget more effectively with non-uniform imaging.\n  In this paper, we show how to use deep learning to accelerate and optimize single-beam SEM acquisition of images. Our algorithm rapidly collects an information-lossy image (e.g. low resolution) and then applies a novel learning method to identify a small subset of pixels to be collected at higher resolution based on a trade-off between the saliency and spatial diversity. We demonstrate the efficacy of this novel technique for active acquisition by speeding up the task of collecting connectomic datasets for neurobiology by up to an order of magnitude.",
+      "categories": [
+        "eess.IV",
+        "cs.CV"
+      ],
+      "datestamp": "2021-01-11",
+      "doi": "10.1007/978-3-030-59722-1_8",
+      "authors": [
+        "Lu Mi",
+        "Hao Wang",
+        "Yaron Meirovitch",
+        "Richard Schalek",
+        "Srinivas C. Turaga",
+        "Jeff W. Lichtman",
+        "Aravinthan D.T. Samuel",
+        "Nir Shavit"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8589046714776689,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8589046714776689,
+      "dates": {
+        "first_available": {
+          "value": "2021-01-07",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-01-07",
+      "relevance_score": 0.8589,
+      "match_quality": "high",
+      "citation_count": 10,
+      "url": "https://arxiv.org/abs/2101.02746"
+    },
+    {
+      "id": "2311.11145v1",
+      "base_id": "2311.11145",
+      "title": "Benchmarking Feature Extractors for Reinforcement Learning-Based Semiconductor Defect Localization",
+      "abstract": "As semiconductor patterning dimensions shrink, more advanced Scanning Electron Microscopy (SEM) image-based defect inspection techniques are needed. Recently, many Machine Learning (ML)-based approaches have been proposed for defect localization and have shown impressive results. These methods often rely on feature extraction from a full SEM image and possibly a number of regions of interest. In this study, we propose a deep Reinforcement Learning (RL)-based approach to defect localization which iteratively extracts features from increasingly smaller regions of the input image. We compare the results of 18 agents trained with different feature extractors. We discuss the advantages and disadvantages of different feature extractors as well as the RL-based framework in general for semiconductor defect localization.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2023-11-21",
+      "doi": "10.1109/ELMAR59410.2023.10253916",
+      "authors": [
+        "Enrique Dehaerne",
+        "Bappaditya Dey",
+        "Sandip Halder",
+        "Stefan De Gendt"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8336445444072067,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8336445444072067,
+      "dates": {
+        "first_available": {
+          "value": "2023-11-18",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-11-18",
+      "relevance_score": 0.8336,
+      "match_quality": "good",
+      "citation_count": 5,
+      "url": "https://arxiv.org/abs/2311.11145"
+    },
+    {
+      "id": "2208.02865v1",
+      "base_id": "2208.02865",
+      "title": "Towards Augmented Microscopy with Reinforcement Learning-Enhanced Workflows",
+      "abstract": "Here, we report a case study implementation of reinforcement learning (RL) to automate operations in the scanning transmission electron microscopy (STEM) workflow. To do so, we design a virtual, prototypical RL environment to test and develop a network to autonomously align the electron beam without prior knowledge. Using this simulator, we evaluate the impact of environment design and algorithm hyperparameters on alignment accuracy and learning convergence, showing robust convergence across a wide hyperparameter space. Additionally, we deploy a successful model on the microscope to validate the approach and demonstrate the value of designing appropriate virtual environments. Consistent with simulated results, the on-microscope RL model achieves convergence to the goal alignment after minimal training. Overall, the results highlight that by taking advantage of RL, microscope operations can be automated without the need for extensive algorithm design, taking another step towards augmenting electron microscopy with machine learning methods.",
+      "categories": [
+        "physics.ins-det",
+        "cs.LG"
+      ],
+      "datestamp": "2022-08-08",
+      "doi": "10.1017/S1431927622012193",
+      "authors": [
+        "Michael Xu",
+        "Abinash Kumar",
+        "James M. LeBeau"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.829943796015527,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.829943796015527,
+      "dates": {
+        "first_available": {
+          "value": "2022-08-04",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-08-04",
+      "relevance_score": 0.8299,
+      "match_quality": "good",
+      "citation_count": 23,
+      "url": "https://arxiv.org/abs/2208.02865"
+    },
+    {
+      "id": "1807.02233v1",
+      "base_id": "1807.02233",
+      "title": "U-SLADS: Unsupervised Learning Approach for Dynamic Dendrite Sampling",
+      "abstract": "Novel data acquisition schemes have been an emerging need for scanning microscopy based imaging techniques to reduce the time in data acquisition and to minimize probing radiation in sample exposure. Varies sparse sampling schemes have been studied and are ideally suited for such applications where the images can be reconstructed from a sparse set of measurements. Dynamic sparse sampling methods, particularly supervised learning based iterative sampling algorithms, have shown promising results for sampling pixel locations on the edges or boundaries during imaging. However, dynamic sampling for imaging skeleton-like objects such as metal dendrites remains difficult. Here, we address a new unsupervised learning approach using Hierarchical Gaussian Mixture Mod- els (HGMM) to dynamically sample metal dendrites. This technique is very useful if the users are interested in fast imaging the primary and secondary arms of metal dendrites in solidification process in materials science.",
+      "categories": [
+        "eess.IV",
+        "cs.LG",
+        "eess.SP",
+        "stat.ML"
+      ],
+      "datestamp": "2018-07-09",
+      "doi": "",
+      "authors": [
+        "Yan Zhang",
+        "Xiang Huang",
+        "Nicola Ferrier",
+        "Emine B. Gulsoy",
+        "Charudatta Phatak"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8235844033339448,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8235844033339448,
+      "dates": {
+        "first_available": {
+          "value": "2018-07-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2018-07-06",
+      "relevance_score": 0.8236,
+      "match_quality": "good",
+      "citation_count": 2,
+      "url": "https://arxiv.org/abs/1807.02233"
+    },
+    {
+      "id": "2604.24769v1",
+      "base_id": "2604.24769",
+      "title": "SPARSE -- Efficient High-Resolution SEM Imaging of Rare Microstructural Features Across Large Areas by Selective Rescanning",
+      "abstract": "Characterisation of rare microstructural features in scanning electron microscopy (SEM) requires imaging large areas at high resolution. This leads to prohibitively long acquisition times. We present an open-source Python framework that addresses this bottleneck through a two-stage approach: a fast scan identifies regions of interest, which are then selectively rescanned with imaging parameters suitable for quantitative analysis. The framework defines a generic microscope interface and a modular detection interface, allowing adaptation to different microscope platforms and detection methods. Scanning, detection, and rescanning are parallelized using separate processes, ensuring that computation time does not extend acquisition time. The two processes communicate exclusively through queues, avoiding shared mutable state and eliminating the need for explicit synchronization. We validate the framework on damage detection in dual-phase DP800 steel using a Tescan Clara SEM. For a representative configuration a detection rate of 99 % is achieved at approximately 58 % of the conventional acquisition time. At 95 % detection rate, acquisition time drops to 19 %. These time savings estimates represent lower bounds based on the ratio of scanned pixels. The complete implementation will be made available upon publication and upon request during peer-review.",
+      "categories": [
+        "physics.app-ph",
+        "cond-mat.mtrl-sci",
+        "physics.ins-det"
+      ],
+      "datestamp": "2026-09-04",
+      "doi": "10.1016/j.matchar.2026.116767",
+      "authors": [
+        "Tom Reclik",
+        "Jan Gerlach",
+        "Maximilian A. Wollenweber",
+        "Yannis P. Korkolis",
+        "Sandra Korte-Kerzel",
+        "Ulrich Kerzel"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.823359575324185,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.823359575324185,
+      "dates": {
+        "first_available": {
+          "value": "2026-04-15",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-04-15",
+      "relevance_score": 0.8234,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/2604.24769"
+    }
+  ],
+  "_meta": {
+    "request_id": "3eba0363641d49b487c7335fdcda8e20",
+    "tool": "semantic_search_papers",
+    "duration_ms": 860,
+    "server_version": "0.12.6",
+    "db_duration_ms": 860
+  }
+}

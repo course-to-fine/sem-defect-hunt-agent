@@ -1,0 +1,307 @@
+{
+  "query": "virtual SEM simulator educational scanning electron microscope training",
+  "query_type": "semantic",
+  "confidence": "ambiguous_match",
+  "top_similarity": 0.793,
+  "spread": 0.0219,
+  "count": 8,
+  "warnings": [
+    "Multiple similar results - top match may not be definitive",
+    "75% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2209.12686v1",
+      "base_id": "2209.12686",
+      "title": "Ronchigram Simulation and Training through Ronchigram.com",
+      "abstract": "This article introduces a training simulator for electron beam alignment using Ronchigrams. The interactive web application, www.ronchigram.com, is an advanced educational tool aimed at making scanning transmission electron microscopy (STEM) more accessible and open. For experienced microscopists, the tool offers on-hand quantification of simulated Ronchigrams and their resolution limits.",
+      "categories": [
+        "physics.ins-det",
+        "physics.data-an"
+      ],
+      "datestamp": "2022-09-27",
+      "doi": "10.1017/S1551929522001043",
+      "authors": [
+        "Suk Hyun Sung",
+        "Noah Schnitzer",
+        "William Millsaps",
+        "Lena F. Kourkoutis",
+        "Robert Hovden"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7930339288279006,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7930339288279006,
+      "dates": {
+        "first_available": {
+          "value": "2022-09-22",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-09-22",
+      "relevance_score": 0.793,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2209.12686"
+    },
+    {
+      "id": "2608.27858v1",
+      "base_id": "2608.27858",
+      "title": "Extending the operating window of scanning electron microscopy through an integrated electron-optical architecture for high-temperature and near-ambient-pressure environments",
+      "abstract": "Scanning electron microscopy (SEM) under simultaneously high-temperature, near-ambient-pressure (NAP), and reactive-gas environments requires coordinated control of vacuum isolation, electron-beam transmission, signal generation, and thermal management, constraints that have long limited the operating window of environmental scanning electron microscopy (ESEM). Here we establish an integrated electron-optical architecture that combines a multistage differential-pressure pathway, front-stage pressure transition, detector optimization, thermal management, and a gas-focusing sampling architecture into a unified ESEM platform. Pressure distribution and electron-beam transmission are quantitatively validated through computational fluid dynamics (CFD), Monte Carlo electron-gas scattering analysis, and direct beam-current measurements, while detector optimization and thermionic-electron suppression preserve stable imaging under elevated pressure and temperature. The resulting system enables stable SEM imaging at pressures up to 20,000 Pa and high-temperature imaging up to 1,400 degrees C, continuous observation of hydrated biological specimens, and synchronized SEM-QMS operando characterization using local gas sampling. These developments establish a general electron-optical framework for extending ESEM toward realistic operando environments where elevated temperature, reactive gases, structural evolution, and gas-phase chemistry can be investigated simultaneously.",
+      "categories": [
+        "physics.app-ph",
+        "physics.ins-det"
+      ],
+      "datestamp": "2026-08-31",
+      "doi": "",
+      "authors": [
+        "Yue Chai",
+        "Honglong Zhao",
+        "Xinning Tian",
+        "Chao Ang",
+        "Zhu-Jun Wang"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.767811850534852,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.767811850534852,
+      "dates": {
+        "first_available": {
+          "value": "2026-08-28",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-08-28",
+      "relevance_score": 0.7678,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2608.27858"
+    },
+    {
+      "id": "2212.02964v1",
+      "base_id": "2212.02964",
+      "title": "A Retrofittable Photoelectron Gun Proposal for Improved Low Voltage Imaging",
+      "abstract": "Low voltage scanning electron microscopy is a powerful tool for examining surface features and imaging beam sensitive materials. Improving resolution during low voltage imaging is then an important area of development. Decreasing the effect of chromatic aberration is one solution to improving the resolution and can be achieved by reducing the energy spread of the electron source. Our approach involves retrofitting a light source onto a thermionic Lanthanum Hexaboride (LaB6) electron gun as a cost-effective low energy spread photoelectron emitter. The energy spread of the emitter's photoelectrons is predicted to be between 0.11-0.38eV depending on the photon energy of the UV light source. Proof of principle images have been recorded using this retrofitted photoelectron gun and an analysis of its performance is presented.",
+      "categories": [
+        "physics.ins-det"
+      ],
+      "datestamp": "2022-12-07",
+      "doi": "",
+      "authors": [
+        "Frances Quigley",
+        "Clive Downing",
+        "Cormac McGuinness",
+        "Lewys Jones"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7677962780259745,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7677962780259745,
+      "dates": {
+        "first_available": {
+          "value": "2022-12-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-12-06",
+      "relevance_score": 0.7678,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2212.02964"
+    },
+    {
+      "id": "1006.0171v1",
+      "base_id": "1006.0171",
+      "title": "Advances in Modeling of Scanning Charged-Particle-Microscopy Images",
+      "abstract": "Modeling artificial scanning electron microscope (SEM) and scanning ion microscope images has recently become important. This is because of the need to provide repeatable images with a priori determined parameters. Modeled artificial images are highly useful in the evaluation of new imaging and metrological techniques, like image-sharpness calculation, or drift-corrected image composition (DCIC). Originally, the NIST-developed artificial image generator was designed only to produce the SEM images of gold-on-carbon resolution sample for image-sharpness evaluation. Since then, the new improved version of the software was written in C++ programming language and is in the Public Domain. The current version of the software can generate arbitrary samples, any drift function, and many other features. This work describes scanning in charged-particle microscopes, which is applied both in the artificial image generator and the DCIC technique. As an example, the performance of the DCIC technique is demonstrated.",
+      "categories": [
+        "physics.ins-det",
+        "physics.comp-ph"
+      ],
+      "datestamp": "2015-05-19",
+      "doi": "10.1117/12.861064",
+      "authors": [
+        "Petr Cizmar",
+        "Andras E. Vladar",
+        "Michael T. Postek"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7661300310609459,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7661300310609459,
+      "dates": {
+        "first_available": {
+          "value": "2010-05-14",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2010-05-14",
+      "relevance_score": 0.7661,
+      "match_quality": "good",
+      "citation_count": 5,
+      "url": "https://arxiv.org/abs/1006.0171"
+    },
+    {
+      "id": "2503.22910v1",
+      "base_id": "2503.22910",
+      "title": "Concept and Demonstration of a Low-cost Compact Electron Microscope Enabled by a Photothermionic Carbon Nanotube Cathode",
+      "abstract": "The scanning electron microscope (SEM) delivers high resolution, high depth of focus and an image quality as if microscopic objects are seen by the naked eye. This makes it not only a powerful scientific instrument, but a tool inherently applicable to nearly all fields of study and curiosity involving the small scale. However, SEMs have remained complex, expensive, and beyond the reach of many. To broaden access, we demonstrate an SEM using simple, low-cost, off-the-shelf components, and hobby-level electromechanics; this has been enabled by a unique thermionic electron source based on a carbon nanotube array excited by low optical power. The instrument offers sub-micrometer resolution, a depth of focus of several hundred micrometers, and an image quality comparable to commercial SEMs; it also tolerates poor vacuum and moist specimens, making it broadly applicable. It has a flexible design that lends itself to easy customization for different use scenarios. We provide the conceptual approach and high-level design in this paper; the detailed blueprints of our specific implementation will be provided separately online. We hope that specialists and non-specialists alike will build variations that fit their own needs and interests, helping electron microscopy expand into diverse new sectors of society and industry.",
+      "categories": [
+        "physics.app-ph",
+        "cond-mat.mes-hall",
+        "physics.ins-det",
+        "physics.optics"
+      ],
+      "datestamp": "2025-04-01",
+      "doi": "",
+      "authors": [
+        "Casimir Kuzyk",
+        "Alexander Dimitrakopoulos",
+        "Alireza Nojeh"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.760981111930148,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.760981111930148,
+      "dates": {
+        "first_available": {
+          "value": "2025-03-28",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-03-28",
+      "relevance_score": 0.761,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2503.22910"
+    },
+    {
+      "id": "2111.01862v1",
+      "base_id": "2111.01862",
+      "title": "Secondary Electron Count Imaging in SEM",
+      "abstract": "Scanning electron microscopy (SEM) is a versatile technique used to image samples at the nanoscale. Conventional imaging by this technique relies on finding the average intensity of the signal generated on a detector by secondary electrons (SEs) emitted from the sample and is subject to noise due to variations in the voltage signal from the detector. This noise can result in degradation of the SEM image quality for a given imaging dose. SE count imaging, which uses the direct count of SEs detected from the sample instead of the average signal intensity, would overcome this limitation and lead to improvement in SEM image quality. In this paper, we implement an SE count imaging scheme by synchronously outcoupling the detector and beam scan signals from the microscope and using custom code to count detected SEs. We demonstrate a ~30% increase in the image signal-to-noise-ratio due to SE counting compared to conventional imaging. The only external hardware requirement for this imaging scheme is an oscilloscope fast enough to accurately sample the detector signal for SE counting, making the scheme easily implementable on any SEM.",
+      "categories": [
+        "physics.ins-det",
+        "physics.app-ph",
+        "quant-ph"
+      ],
+      "datestamp": "2021-11-04",
+      "doi": "",
+      "authors": [
+        "Akshay Agarwal",
+        "John Simonaitis",
+        "Vivek K. Goyal",
+        "Karl K. Berggren"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.756312840842623,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.756312840842623,
+      "dates": {
+        "first_available": {
+          "value": "2021-11-02",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-11-02",
+      "relevance_score": 0.7563,
+      "match_quality": "good",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/2111.01862"
+    },
+    {
+      "id": "2310.14401v1",
+      "base_id": "2310.14401",
+      "title": "Analysis and Calibration of Electron-Dispersive Spectroscope and Scanning Electron Microscope Parameters to Improve their Results",
+      "abstract": "The Scanning electron microscope (SEM) and Electron-Dispersive Spectroscope (EDS) are two highly effective instruments in the field of nanoscience and nanotechnology. The quality of these instruments is determined by various factors, with high resolution being a crucial one. To determine the practically achievable resolution of the SEM, reference materials such as gold particles on carbon substrate are commonly utilized. On the other hand, high demanding, and usual materials such as brass, aluminum oxide or MEMs are of high importance to be considered in the way of improving material characterization. In this study five different samples were analyzed in four steps to see the effect of astigmatism and aperture misalignment, the mirror effect on the charged uncoated sample in backscattered electron (BSE) and secondary electron (SE) images, compositional and topographical analysis using both qualitative and quantitative methods and finally apply all the steps on a micro-electromechanical system (MEMS) device. This study illustrates the possibility of controlling the mirror effect by adjusting the input parameters even in the cases that the user needs to have low accelerating voltage for the experiment. Besides, the discussion addresses possible reasons for the absence of some peaks in EDS analysis for some specific elements.",
+      "categories": [
+        "physics.app-ph"
+      ],
+      "datestamp": "2023-10-24",
+      "doi": "",
+      "authors": [
+        "Hamidreza Moradi",
+        "Fatemeh Mehradnia"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7559321733285452,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7559321733285452,
+      "dates": {
+        "first_available": {
+          "value": "2023-10-22",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-10-22",
+      "relevance_score": 0.7559,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2310.14401"
+    },
+    {
+      "id": "1307.7679v2",
+      "base_id": "1307.7679",
+      "title": "A real-time software simulator for scanning force microscopy",
+      "abstract": "We describe software that simulates the hardware of a scanning force microscope. The essential feature of the software is its real-time response, which is critical for mimicking the behavior of real scanning probe hardware. The simulator runs on an open-source real time Linux kernel, and can be used to test scanning probe microscope control software as well as theoretical models of different types of scanning probe microscopes. We describe the implementation of a tuning-fork based atomic force microscope and a dc electrostatic force microscope, and present representative images obtained from these models.",
+      "categories": [
+        "cond-mat.mes-hall",
+        "cond-mat.other"
+      ],
+      "datestamp": "2014-09-09",
+      "doi": "",
+      "authors": [
+        "Venkat Chandrasekhar",
+        "Manan Mehta"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7550114792608364,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7550114792608364,
+      "dates": {
+        "first_available": {
+          "value": "2013-07-29",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2013-07-29",
+      "relevance_score": 0.755,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/1307.7679"
+    }
+  ],
+  "_meta": {
+    "request_id": "a9dbc97412a64370b23b0809730be393",
+    "tool": "semantic_search_papers",
+    "duration_ms": 995,
+    "server_version": "0.12.6",
+    "db_duration_ms": 995
+  }
+}

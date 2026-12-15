@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sem-hunt"
+version = "0.1.0"
+description = "SEM Defect Hunt agent for the Bracara Virtual SEM (3.2)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+  "numpy>=1.24",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=7.0",
+]
+live = [
+  "semtwin",
+]
+
+[tool.uv.sources]
+semtwin = { path = "vendor/semtwin-0.3.0-py3-none-any.whl" }
+
+[project.scripts]
+sem-hunt-practice = "sem_hunt.practice:main"
+sem-hunt-validate = "sem_hunt.validate:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sem_hunt"]
+
+[tool.hatch.build.targets.wheel.sources]
+"src/sem_hunt" = "sem_hunt"
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src/sem_hunt",
+  "/vendor/semtwin-0.3.0-py3-none-any.whl",
+  "/vendor/NOTICE",
+  "/vendor/LICENSE",
+  "/README.md",
+  "/pyproject.toml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+markers = [
+  "live: hits Bracara with SEMTWIN_KEY (skipped when key missing)",
+]

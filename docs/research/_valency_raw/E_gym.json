@@ -1,0 +1,240 @@
+{
+  "query": "reinforcement learning STEM TEM alignment Gym virtual environment sim-to-real",
+  "query_type": "semantic",
+  "confidence": "high_confidence_match",
+  "top_similarity": 0.8683,
+  "spread": 0.0436,
+  "count": 6,
+  "warnings": [
+    "67% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2208.02865v1",
+      "base_id": "2208.02865",
+      "title": "Towards Augmented Microscopy with Reinforcement Learning-Enhanced Workflows",
+      "abstract": "Here, we report a case study implementation of reinforcement learning (RL) to automate operations in the scanning transmission electron microscopy (STEM) workflow. To do so, we design a virtual, prototypical RL environment to test and develop a network to autonomously align the electron beam without prior knowledge. Using this simulator, we evaluate the impact of environment design and algorithm hyperparameters on alignment accuracy and learning convergence, showing robust convergence across a wide hyperparameter space. Additionally, we deploy a successful model on the microscope to validate the approach and demonstrate the value of designing appropriate virtual environments. Consistent with simulated results, the on-microscope RL model achieves convergence to the goal alignment after minimal training. Overall, the results highlight that by taking advantage of RL, microscope operations can be automated without the need for extensive algorithm design, taking another step towards augmenting electron microscopy with machine learning methods.",
+      "categories": [
+        "physics.ins-det",
+        "cs.LG"
+      ],
+      "datestamp": "2022-08-08",
+      "doi": "10.1017/S1431927622012193",
+      "authors": [
+        "Michael Xu",
+        "Abinash Kumar",
+        "James M. LeBeau"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8682522699227977,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8682522699227977,
+      "dates": {
+        "first_available": {
+          "value": "2022-08-04",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-08-04",
+      "relevance_score": 0.8683,
+      "match_quality": "high",
+      "citation_count": 23,
+      "url": "https://arxiv.org/abs/2208.02865"
+    },
+    {
+      "id": "2606.29592v1",
+      "base_id": "2606.29592",
+      "title": "STEMGym: Benchmarking Sequential Decision-Making under Dose Budgets in Autonomous Electron Microscopy",
+      "abstract": "A central premise of autonomous scientific imaging is that smarter navigation, whether Bayesian, RL-based, or otherwise adaptive, is the principal lever for sample-efficient acquisition. We present evidence to the contrary in scanning transmission electron microscopy (STEM), an atomic-resolution imaging modality whose every measurement deposits damaging electron dose. We introduce STEMGym, an open-source Gymnasium benchmark of 15 physics-simulated STEM worlds spanning five materials, three difficulty levels, and four characterisation tasks, scored by the Dose-Efficiency Curve area (DEC-AUC), a single scalar capturing the information-vs-dose Pareto frontier. Across 33 agent configurations under realistic dose budgets, the dominant determinant of dose efficiency is the analyst (perception) pipeline, not the navigator: pairing a trained CNN analyst with na\\\"ive raster scanning raises DEC-AUC by 5.5x over a CNN-free raster baseline (0.287 vs.\\ 0.052), while substituting Bayesian or adaptive finite-state-machine navigation for raster yields no statistically significant further gain. Production-tier vision-language models further underperform task-specific CNNs by {\\sim}13x on crystallographic defect analysis. By decoupling perception, navigation, and planning under a unified dose budget, STEMGym reframes where ML effort should be invested in autonomous electron microscopy and provides the measurement infrastructure to test it.",
+      "categories": [
+        "cs.LG",
+        "cond-mat.mtrl-sci",
+        "physics.atom-ph",
+        "physics.optics",
+        "quant-ph"
+      ],
+      "datestamp": "2026-06-30",
+      "doi": "",
+      "authors": [
+        "Can Polat",
+        "Erchin Serpedin",
+        "Mustafa Kurban",
+        "Hasan Kurban"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8313613432896604,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8313613432896604,
+      "dates": {
+        "first_available": {
+          "value": "2026-06-28",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-06-28",
+      "relevance_score": 0.8314,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/2606.29592"
+    },
+    {
+      "id": "2004.02786v8",
+      "base_id": "2004.02786",
+      "title": "Adaptive Partial Scanning Transmission Electron Microscopy with Reinforcement Learning",
+      "abstract": "Compressed sensing can decrease scanning transmission electron microscopy electron dose and scan time with minimal information loss. Traditionally, sparse scans used in compressed sensing sample a static set of probing locations. However, dynamic scans that adapt to specimens are expected to be able to match or surpass the performance of static scans as static scans are a subset of possible dynamic scans. Thus, we present a prototype for a contiguous sparse scan system that piecewise adapts scan paths to specimens as they are scanned. Sampling directions for scan segments are chosen by a recurrent neural network based on previously observed scan segments. The recurrent neural network is trained by reinforcement learning to cooperate with a feedforward convolutional neural network that completes the sparse scans. This paper presents our learning policy, experiments, and example partial scans, and discusses future research directions. Source code, pretrained models, and training data is openly accessible at https://github.com/Jeffrey-Ede/adaptive-scans",
+      "categories": [
+        "cs.LG",
+        "cs.CV",
+        "eess.IV",
+        "stat.ML"
+      ],
+      "datestamp": "2021-03-12",
+      "doi": "",
+      "authors": [
+        "Jeffrey M. Ede"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8124116634252924,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8124116634252924,
+      "dates": {
+        "first_available": {
+          "value": "2020-04-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2020-04-06",
+      "relevance_score": 0.8124,
+      "match_quality": "good",
+      "citation_count": 24,
+      "url": "https://arxiv.org/abs/2004.02786"
+    },
+    {
+      "id": "2603.16549v2",
+      "base_id": "2603.16549",
+      "title": "Bridging the Simulation-to-Reality Gap in Electron Microscope Calibration via VAE-EM Estimation",
+      "abstract": "Electron microscopy has enabled many scientific breakthroughs across multiple fields. A key challenge is the tuning of microscope parameters based on images to overcome optical aberrations that deteriorate image quality. This calibration problem is challenging due to the high-dimensional and noisy nature of the diagnostic images, and the fact that optimal parameters cannot be identified from a single image. We tackle the calibration problem for Scanning Transmission Electron Microscopes (STEM) by employing variational autoencoders (VAEs), trained on simulated data, to learn low-dimensional representations of images, whereas most existing methods extract only scalar values. We then simultaneously estimate the model that maps calibration parameters to encoded representations and the optimal calibration parameters using an expectation maximization (EM) approach. This joint estimation explicitly addresses the simulation-to-reality gap inherent in data-driven methods that train on simulated data from a digital twin. We leverage the known symmetry property of the optical system to establish global identifiability of the joint estimation problem, ensuring that a unique optimum exists. We demonstrate that our approach is substantially faster and more consistent than existing methods on a real STEM, achieving a 2x reduction in estimation error while requiring fewer observations. This represents a notable advance in automated STEM calibration and demonstrates the potential of VAEs for information compression in images. Beyond microscopy, the VAE-EM framework applies to inverse problems where simulated training data introduces a reality gap and where non-injective mappings would otherwise prevent unique solutions.",
+      "categories": [
+        "cs.CV",
+        "cs.LG"
+      ],
+      "datestamp": "2026-03-20",
+      "doi": "",
+      "authors": [
+        "Jilles S. van Hulst",
+        "W.P.M.H. Heemels",
+        "Duarte J. Antunes"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8084646084453835,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8084646084453835,
+      "dates": {
+        "first_available": {
+          "value": "2026-03-17",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-03-17",
+      "relevance_score": 0.8085,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/2603.16549"
+    },
+    {
+      "id": "2209.12686v1",
+      "base_id": "2209.12686",
+      "title": "Ronchigram Simulation and Training through Ronchigram.com",
+      "abstract": "This article introduces a training simulator for electron beam alignment using Ronchigrams. The interactive web application, www.ronchigram.com, is an advanced educational tool aimed at making scanning transmission electron microscopy (STEM) more accessible and open. For experienced microscopists, the tool offers on-hand quantification of simulated Ronchigrams and their resolution limits.",
+      "categories": [
+        "physics.ins-det",
+        "physics.data-an"
+      ],
+      "datestamp": "2022-09-27",
+      "doi": "10.1017/S1551929522001043",
+      "authors": [
+        "Suk Hyun Sung",
+        "Noah Schnitzer",
+        "William Millsaps",
+        "Lena F. Kourkoutis",
+        "Robert Hovden"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8028432924800061,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8028432924800061,
+      "dates": {
+        "first_available": {
+          "value": "2022-09-22",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-09-22",
+      "relevance_score": 0.8028,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2209.12686"
+    },
+    {
+      "id": "2107.04457v2",
+      "base_id": "2107.04457",
+      "title": "Aligning an optical interferometer with beam divergence control and continuous action space",
+      "abstract": "Reinforcement learning is finding its way to real-world problem application, transferring from simulated environments to physical setups. In this work, we implement vision-based alignment of an optical Mach-Zehnder interferometer with a confocal telescope in one arm, which controls the diameter and divergence of the corresponding beam. We use a continuous action space; exponential scaling enables us to handle actions within a range of over two orders of magnitude. Our agent trains only in a simulated environment with domain randomizations. In an experimental evaluation, the agent significantly outperforms an existing solution and a human expert.",
+      "categories": [
+        "cs.RO",
+        "cs.AI",
+        "cs.LG",
+        "physics.optics"
+      ],
+      "datestamp": "2021-11-17",
+      "doi": "",
+      "authors": [
+        "Stepan Makarenko",
+        "Dmitry Sorokin",
+        "Alexander Ulanov",
+        "A. I. Lvovsky"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.802067493686103,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.802067493686103,
+      "dates": {
+        "first_available": {
+          "value": "2021-07-09",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-07-09",
+      "relevance_score": 0.8021,
+      "match_quality": "good",
+      "citation_count": 7,
+      "url": "https://arxiv.org/abs/2107.04457"
+    }
+  ],
+  "_meta": {
+    "request_id": "b8dd076ce2634ab081f0ad6b85e0359e",
+    "tool": "semantic_search_papers",
+    "duration_ms": 774,
+    "server_version": "0.12.6",
+    "db_duration_ms": 773
+  }
+}

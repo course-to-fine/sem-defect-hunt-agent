@@ -1,0 +1,121 @@
+{
+  "paper_id": "2101.02746",
+  "openalex_work_id": "https://openalex.org/W3089964256",
+  "total_citing_papers": 10,
+  "results": [
+    {
+      "openalex_work_id": "https://openalex.org/W4396854066",
+      "title": "A comprehensive survey on deep active learning in medical image analysis",
+      "authors": [
+        "Haoran Wang",
+        "Qiuye Jin",
+        "Shiman Li",
+        "Siyu Liu",
+        "Manning Wang",
+        "Zhijian Song"
+      ],
+      "publication_year": 2023,
+      "cited_by_count": 225,
+      "in_corpus": true,
+      "valency_paper_id": "2310.14230v3"
+    },
+    {
+      "openalex_work_id": "https://openalex.org/W3018990562",
+      "title": "Deep learning-based point-scanning super-resolution imaging",
+      "authors": [
+        "Linjing Fang",
+        "G\u00fcl\u00e7in Pekkurnaz",
+        "Jeremy Howard",
+        "Cara R. Schiavon",
+        "Seungyoon B. Yu",
+        "Melissa Wu",
+        "Kyle Kastner",
+        "Zijun Lin",
+        "Sammy Weiser Novak",
+        "Kristen M. Harris",
+        "Fred Monroe",
+        "Alaa Abdel Latif",
+        "Lyndsey M. Kirk",
+        "John M. Mendenhall",
+        "Tong Zhang",
+        "Zhao Zhang",
+        "Yoshiyuki Kubota",
+        "Uri Manor"
+      ],
+      "publication_year": 2021,
+      "cited_by_count": 214,
+      "in_corpus": false,
+      "valency_paper_id": null
+    },
+    {
+      "openalex_work_id": "https://openalex.org/W4403706588",
+      "title": "Adaptive Compressed Sensing with Diffusion-Based Posterior Sampling",
+      "authors": [
+        "Noam Elata",
+        "Tomer Michaeli",
+        "Michael Elad"
+      ],
+      "publication_year": 2024,
+      "cited_by_count": 27,
+      "in_corpus": true,
+      "valency_paper_id": "2407.08256v1"
+    },
+    {
+      "openalex_work_id": "https://openalex.org/W7117474182",
+      "title": "SmartEM: machine learning-guided electron microscopy",
+      "authors": [
+        "Yaron Meirovitch",
+        "Pavel Potocek",
+        "Daniel Raimund Berger",
+        "Neha Karlupia",
+        "Jordan Matelsky",
+        "Vladislav Susoy",
+        "Ishaan Singh Chandok",
+        "Maurice Peemen",
+        "Aravinthan D. T. Samuel",
+        "Richard Lee Schalek",
+        "Jeff William Lichtman",
+        "Caitlyn A. Bishop",
+        "Remco H.M. Schoenmakers",
+        "Thomas L. Athey",
+        "Daniel Xenes",
+        "Shashata Sawmya",
+        "Brock A. Wester",
+        "Core Francisco Park",
+        "Yuelong Wu",
+        "Lu Mi"
+      ],
+      "publication_year": 2025,
+      "cited_by_count": 22,
+      "in_corpus": false,
+      "valency_paper_id": null,
+      "total_authors": 23,
+      "authors_truncated": true
+    },
+    {
+      "openalex_work_id": "https://openalex.org/W4390244837",
+      "title": "Morphomics via Next-generation Electron Microscopy",
+      "authors": [
+        "Raku Son",
+        "Kenji Yamazawa",
+        "Akiko Oguchi",
+        "Mitsuo Suga",
+        "Masaru Tamura",
+        "Yasuhiro Murakawa",
+        "Satoshi Kume"
+      ],
+      "publication_year": 2021,
+      "cited_by_count": 15,
+      "in_corpus": true,
+      "valency_paper_id": "2111.14373v1"
+    }
+  ],
+  "warnings": [],
+  "_meta": {
+    "request_id": "9aeb307779524fa991c303590f141078",
+    "tool": "get_citing_papers",
+    "duration_ms": 122,
+    "server_version": "0.12.6",
+    "db_duration_ms": 122
+  }
+}

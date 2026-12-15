@@ -1,0 +1,311 @@
+{
+  "query": "scanning electron microscopy BM3D non-local means denoising metrology",
+  "query_type": "semantic",
+  "confidence": "ambiguous_match",
+  "top_similarity": 0.8047,
+  "spread": 0.0077,
+  "count": 8,
+  "warnings": [
+    "Multiple similar results - top match may not be definitive",
+    "75% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "1810.09739v1",
+      "base_id": "1810.09739",
+      "title": "Bayesian Deconvolution of Scanning Electron Microscopy Images Using Point-spread Function Estimation and Non-local Regularization",
+      "abstract": "Microscopy is one of the most essential imaging techniques in life sciences. High-quality images are required in order to solve (potentially life-saving) biomedical research problems. Many microscopy techniques do not achieve sufficient resolution for these purposes, being limited by physical diffraction and hardware deficiencies. Electron microscopy addresses optical diffraction by measuring emitted or transmitted electrons instead of photons, yielding nanometer resolution. Despite pushing back the diffraction limit, blur should still be taken into account because of practical hardware imperfections and remaining electron diffraction. Deconvolution algorithms can remove some of the blur in post-processing but they depend on knowledge of the point-spread function (PSF) and should accurately regularize noise. Any errors in the estimated PSF or noise model will reduce their effectiveness. This paper proposes a new procedure to estimate the lateral component of the point spread function of a 3D scanning electron microscope more accurately. We also propose a Bayesian maximum a posteriori deconvolution algorithm with a non-local image prior which employs this PSF estimate and previously developed noise statistics. We demonstrate visual quality improvements and show that applying our method improves the quality of subsequent segmentation steps.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2018-10-24",
+      "doi": "",
+      "authors": [
+        "Joris Roels",
+        "Jan Aelterman",
+        "Jonas De Vylder",
+        "Hiep Luong",
+        "Yvan Saeys",
+        "Wilfried Philips"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8047198038117532,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8047198038117532,
+      "dates": {
+        "first_available": {
+          "value": "2018-10-23",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2018-10-23",
+      "relevance_score": 0.8047,
+      "match_quality": "good",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/1810.09739"
+    },
+    {
+      "id": "2208.14256v3",
+      "base_id": "2208.14256",
+      "title": "Denoising Particle Beam Micrographs with Plug-and-Play Methods",
+      "abstract": "In a particle beam microscope, a raster-scanned focused beam of particles interacts with a sample to generate a secondary electron (SE) signal pixel by pixel. Conventionally formed micrographs are noisy because of limitations on acquisition time and dose. Recent work has shown that estimation methods applicable to a time-resolved measurement paradigm can greatly reduce noise, but these methods apply pixel by pixel without exploiting image structure. Raw SE count data can be modeled with a compound Poisson (Neyman Type A) likelihood, which implies data variance that is signal-dependent and greater than the variation in the underlying particle-sample interaction. These statistical properties make methods that assume additive white Gaussian noise ineffective. This paper introduces methods for particle beam micrograph denoising that use the plug-and-play framework to exploit image structure while being applicable to the unusual data likelihoods of this modality. Approximations of the data likelihood that vary in accuracy and computational complexity are combined with denoising by total variation regularization, BM3D, and DnCNN. Methods are provided for both conventional and time-resolved measurements, assuming SE counts are available. In simulations representative of helium ion microscopy and scanning electron microscopy, significant improvements in root mean-squared error (RMSE), structural similarity index measure (SSIM), and qualitative appearance are obtained. Average reductions in RMSE are by factors ranging from 2.24 to 4.11.",
+      "categories": [
+        "physics.med-ph"
+      ],
+      "datestamp": "2023-08-15",
+      "doi": "10.1109/TCI.2023.3282042",
+      "authors": [
+        "Minxu Peng",
+        "Ruangrawee Kitichotkul",
+        "Sheila W. Seidel",
+        "Christopher Yu",
+        "Vivek K Goyal"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8018108363864834,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8018108363864834,
+      "dates": {
+        "first_available": {
+          "value": "2022-08-30",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-08-30",
+      "relevance_score": 0.8018,
+      "match_quality": "good",
+      "citation_count": 5,
+      "url": "https://arxiv.org/abs/2208.14256"
+    },
+    {
+      "id": "2410.23390v1",
+      "base_id": "2410.23390",
+      "title": "Redundant Cross-Correlation for Drift Correction in SEM Nanoparticle Imaging",
+      "abstract": "Scanning Electron Microscopy (SEM) is a widely used tool for nanoparticle characterization, but long-term directional drift can compromise image quality. We present a novel algorithm for post-imaging drift correction in SEM nanoparticle imaging. Our approach combines multiple rapidly acquired, noisy images to produce a single high-quality overlay through redundant cross-correlation, preventing drift-induced distortions. The preservation of critical geometrical properties and accurate imaging of surface features were verified using Atomic Force Microscopy. On platinum nanoparticles with diameters of 300 to 1000 nm, significant improvements in the mean-based signal-to-noise ratio (SNR) were achieved, increasing from 4.4 dB in single images to 11.3 dB when overlaying five images. This method offers a valuable tool for enhancing SEM image quality in nanoparticle research and metrology, particularly in settings without specialized hardware-based drift correction.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.ins-det"
+      ],
+      "datestamp": "2024-11-01",
+      "doi": "",
+      "authors": [
+        "Iago Bischoff Montenegro",
+        "Konrad Prikoszovich",
+        "Subin Lee",
+        "Kilian Quiring",
+        "Jonathan Zimmerman",
+        "Christoph Kirchlechner"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.794597302976665,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.794597302976665,
+      "dates": {
+        "first_available": {
+          "value": "2024-10-30",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2024-10-30",
+      "relevance_score": 0.7946,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2410.23390"
+    },
+    {
+      "id": "2002.00638v1",
+      "base_id": "2002.00638",
+      "title": "Image denoising with less artefacts: Novel non-linear filtering on fast patch reorderings",
+      "abstract": "Leading denoising methods such as 3D block matching (BM3D) are patch-based. However, they can suffer from frequency domain artefacts and require to specify explicit noise models. We present a patch-based method that avoids these drawbacks. It combines a simple and fast patch reordering with a non-linear smoothing. The smoothing rewards both patch and pixel similarities in a multiplicative way. We perform experiments on real world images with additive white Gaussian noise (AWGN), and on electron microscopy data with a more general additive noise model. Our filter outperforms BM3D in 77% of the experiments, with improvements of up to 29% with respect to the mean squared error.",
+      "categories": [
+        "eess.IV",
+        "eess.SP"
+      ],
+      "datestamp": "2020-02-04",
+      "doi": "",
+      "authors": [
+        "Kireeti Bodduna",
+        "Joachim Weickert"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7924358655708094,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7924358655708094,
+      "dates": {
+        "first_available": {
+          "value": "2020-02-03",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2020-02-03",
+      "relevance_score": 0.7924,
+      "match_quality": "good",
+      "citation_count": 2,
+      "url": "https://arxiv.org/abs/2002.00638"
+    },
+    {
+      "id": "2508.09942v2",
+      "base_id": "2508.09942",
+      "title": "Beam Cross Sections Create Mixtures: Improving Feature Localization in Secondary Electron Imaging",
+      "abstract": "Secondary electron (SE) imaging techniques, such as scanning electron microscopy and helium ion microscopy (HIM), use electrons emitted by a sample in response to a focused beam of charged particles incident at a grid of raster scan positions. Spot size -- the diameter of the incident beam's spatial profile -- is one of the limiting factors for resolution, along with various sources of noise in the SE signal. The effect of the beam spatial profile is commonly understood as convolutional. We show that under a simple and plausible physical abstraction for the beam, though convolution describes the mean of the SE counts, the full distribution of SE counts is a mixture. We demonstrate that this more detailed modeling can enable resolution improvements over conventional estimators through a stylized application inspired by semiconductor inspection: localizing the edge in a two-valued sample. We derive Fisher information about edge location in conventional and time-resolved measurements (TRM) and also derive the maximum likelihood estimate (MLE) from the latter. Empirically, the MLE computed from TRM is approximately efficient except at very low beam diameter, so Fisher information comparisons are predictive of performance and can be used to optimize the beam diameter relative to the raster scan spacing. Monte Carlo simulations provide an example of the MLE giving a 5-fold reduction in root mean-squared error (RMSE) of edge localization as compared to conventional interpolation-based estimation. The RMSE is substantially below both the beam diameter and the raster scan spacing and thus sub-pixel localization is demonstrated. Applied to three real HIM datasets, the average RMSE reduction factor is 5.4.",
+      "categories": [
+        "eess.SP",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2026-03-12",
+      "doi": "",
+      "authors": [
+        "Vaibhav Choudhary",
+        "Akshay Agarwal",
+        "Vivek K Goyal"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7916908740343919,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7916908740343919,
+      "dates": {
+        "first_available": {
+          "value": "2025-08-13",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-08-13",
+      "relevance_score": 0.7917,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/2508.09942"
+    },
+    {
+      "id": "2609.34622v1",
+      "base_id": "2609.34622",
+      "title": "BMND: Direct Poisson Denoising by N-Dimensional Block Matching and Collaborative Filtering",
+      "abstract": "Poisson denoising of scientific data requires methods that account for signal-dependent noise while accommodating different data dimensionalities and preserving quantitative intensity information. We present BMND, a dimension-independent extension of block matching and collaborative filtering for Gaussian and Poisson observations. Building on the two-stage structure of BM3D and BM4D, BMND processes Poisson data directly, without a variance-stabilizing transform, by combining noise-aware patch matching with propagation of signal-dependent noise variances through collaborative filtering and aggregation. A dimension-independent reference-patch traversal scheme supports arrays with an arbitrary number of axes. An optional aggregation-aware mass conservation preserves the observed total intensity after weighted overlap-add. We evaluate the framework on one-dimensional physiological signals, two-dimensional images, and three-dimensional volumes, using controlled noise experiments and measured fluorescence microscopy acquisitions. The experiments demonstrate improved reconstruction quality from noise-aware matching and Wiener filtering, while low-count phantom experiments show reduced denoising-induced intensity loss through mass conservation. The framework provides a unified, non-learning-based approach to denoising across arbitrary data dimensions and is released as an open-source library.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2026-09-29",
+      "doi": "",
+      "authors": [
+        "Christof Duhme",
+        "Lars Schiefelbein",
+        "Florian Buther",
+        "Xiaoyi Jiang"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7889165428519793,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7889165428519793,
+      "dates": {
+        "first_available": {
+          "value": "2026-09-28",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-09-28",
+      "relevance_score": 0.7889,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2609.34622"
+    },
+    {
+      "id": "2310.14815v1",
+      "base_id": "2310.14815",
+      "title": "Deep learning denoiser assisted roughness measurements extraction from thin resists with low Signal-to-Noise Ratio(SNR) SEM images: analysis with SMILE",
+      "abstract": "The technological advance of High Numerical Aperture Extreme Ultraviolet Lithography (High NA EUVL) has opened the gates to extensive researches on thinner photoresists (below 30nm), necessary for the industrial implementation of High NA EUVL. Consequently, images from Scanning Electron Microscopy (SEM) suffer from reduced imaging contrast and low Signal-to-Noise Ratio (SNR), impacting the measurement of unbiased Line Edge Roughness (uLER) and Line Width Roughness (uLWR). Thus, the aim of this work is to enhance the SNR of SEM images by using a Deep Learning denoiser and enable robust roughness extraction of the thin resist. For this study, we acquired SEM images of Line-Space (L/S) patterns with a Chemically Amplified Resist (CAR) with different thicknesses (15nm, 20nm, 25nm, 30nm), underlayers (Spin-On-Glass-SOG, Organic Underlayer-OUL) and frames of averaging (4, 8, 16, 32, and 64 Fr). After denoising, a systematic analysis has been carried out on both noisy and denoised images using an open-source metrology software, SMILE 2.3.2, for investigating mean CD, SNR improvement factor, biased and unbiased LWR/LER Power Spectral Density (PSD). Denoised images with lower number of frames present unaltered Critical Dimensions (CDs), enhanced SNR (especially for low number of integration frames), and accurate measurements of uLER and uLWR, with the same accuracy as for noisy images with a consistent higher number of frames. Therefore, images with a small number of integration frames and with SNR < 2 can be successfully denoised, and advantageously used in improving metrology throughput while maintaining reliable roughness measurements for the thin resist.",
+      "categories": [
+        "cs.CV",
+        "eess.IV"
+      ],
+      "datestamp": "2023-10-24",
+      "doi": "",
+      "authors": [
+        "Sara Sacchi",
+        "Bappaditya Dey",
+        "Iacopo Mochi",
+        "Sandip Halder",
+        "Philippe Leray"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7879789866848211,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7879789866848211,
+      "dates": {
+        "first_available": {
+          "value": "2023-10-23",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-10-23",
+      "relevance_score": 0.788,
+      "match_quality": "good",
+      "citation_count": 5,
+      "url": "https://arxiv.org/abs/2310.14815"
+    },
+    {
+      "id": "1709.02235v1",
+      "base_id": "1709.02235",
+      "title": "Sparsity-Based Super Resolution for SEM Images",
+      "abstract": "The scanning electron microscope (SEM) produces an image of a sample by scanning it with a focused beam of electrons. The electrons interact with the atoms in the sample, which emit secondary electrons that contain information about the surface topography and composition. The sample is scanned by the electron beam point by point, until an image of the surface is formed. Since its invention in 1942, SEMs have become paramount in the discovery and understanding of the nanometer world, and today it is extensively used for both research and in industry. In principle, SEMs can achieve resolution better than one nanometer. However, for many applications, working at sub-nanometer resolution implies an exceedingly large number of scanning points. For exactly this reason, the SEM diagnostics of microelectronic chips is performed either at high resolution (HR) over a small area or at low resolution (LR) while capturing a larger portion of the chip. Here, we employ sparse coding and dictionary learning to algorithmically enhance LR SEM images of microelectronic chips up to the level of the HR images acquired by slow SEM scans, while considerably reducing the noise. Our methodology consists of two steps: an offline stage of learning a joint dictionary from a sequence of LR and HR images of the same region in the chip, followed by a fast-online super-resolution step where the resolution of a new LR image is enhanced. We provide several examples with typical chips used in the microelectronics industry, as well as a statistical study on arbitrary images with characteristic structural features. Conceptually, our method works well when the images have similar characteristics. This work demonstrates that employing sparsity concepts can greatly improve the performance of SEM, thereby considerably increasing the scanning throughput without compromising on analysis quality and resolution.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2017-09-08",
+      "doi": "10.1021/acs.nanolett.7b02091",
+      "authors": [
+        "Shahar Tsiper",
+        "Or Dicker",
+        "Idan Kaizerman",
+        "Zeev Zohar",
+        "Mordechai Segev",
+        "Yonina C. Eldar"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7870112361913808,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7870112361913808,
+      "dates": {
+        "first_available": {
+          "value": "2017-08-29",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2017-08-29",
+      "relevance_score": 0.787,
+      "match_quality": "good",
+      "citation_count": 32,
+      "url": "https://arxiv.org/abs/1709.02235"
+    }
+  ],
+  "_meta": {
+    "request_id": "8565df77756d43279917a4d26adf3b9f",
+    "tool": "semantic_search_papers",
+    "duration_ms": 666,
+    "server_version": "0.12.6",
+    "db_duration_ms": 665
+  }
+}

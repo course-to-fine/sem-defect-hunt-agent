@@ -1,0 +1,243 @@
+{
+  "query": "Deep Learning Based Defect Detection Classification SEM Images survey 2024",
+  "query_type": "semantic",
+  "confidence": "good_match",
+  "top_similarity": 0.8711,
+  "spread": 0.0108,
+  "count": 6,
+  "warnings": [],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2409.06833v2",
+      "base_id": "2409.06833",
+      "title": "Scanning Electron Microscopy-based Automatic Defect Inspection for Semiconductor Manufacturing: A Systematic Review",
+      "abstract": "In this review, automatic defect inspection algorithms that analyze Scanning Electron Microscopy (SEM) images for Semiconductor Manufacturing (SM) are identified, categorized, and discussed. This is a topic of critical importance for the SM industry as the continuous shrinking of device patterns has led to increasing defectivity and a greater prevalence of higher-resolution imaging tools such as SEM. Among others, these aspects threaten to increase costs due to increased inspection time-to-solution and decreased yield. Relevant research papers were systematically identified in four popular publication databases in January 2024. A total of 103 papers were selected after screening for novel contributions relating to automatic SEM image analysis algorithms for semiconductor defect inspection. These papers were then categorized based on the inspection tasks they addressed, their evaluation metrics, and the type of algorithms used. A notable finding from this categorization is that reference-based defect detection algorithms were the most popular algorithm type until 2020 when Deep Learning (DL)-based inspection algorithms became more popular, especially for defect classification. Furthermore, four broader research questions were discussed to come to the following conclusions: (i) the key components of inspection algorithms are set up, pre-processing, feature extraction, and final prediction; (ii) the maturity of the manufacturing process affects the data availability and required sensitivity of inspection algorithms; (iii) key challenges for these algorithms relate to the desiderata of minimizing time-to-solution which pushes for high imaging throughput, reducing manual input during algorithm setup, and higher processing throughput; and (iv) three promising directions for future work are suggested based on gaps in the reviewed literature that address key remaining limitations.",
+      "categories": [
+        "eess.IV"
+      ],
+      "datestamp": "2025-06-02",
+      "doi": "10.1117/1.JMM.24.2.020901",
+      "authors": [
+        "Enrique Dehaerne",
+        "Bappaditya Dey",
+        "Victor Blanco",
+        "Jesse Davis"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.871123758310204,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.871123758310204,
+      "dates": {
+        "first_available": {
+          "value": "2024-09-10",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2024-09-10",
+      "relevance_score": 0.8711,
+      "match_quality": "high",
+      "citation_count": 42,
+      "url": "https://arxiv.org/abs/2409.06833"
+    },
+    {
+      "id": "2308.08376v2",
+      "base_id": "2308.08376",
+      "title": "Automated Semiconductor Defect Inspection in Scanning Electron Microscope Images: a Systematic Review",
+      "abstract": "A growing need exists for efficient and accurate methods for detecting defects in semiconductor materials and devices. These defects can have a detrimental impact on the efficiency of the manufacturing process, because they cause critical failures and wafer-yield limitations. As nodes and patterns get smaller, even high-resolution imaging techniques such as Scanning Electron Microscopy (SEM) produce noisy images due to operating close to sensitivity levels and due to varying physical properties of different underlayers or resist materials. This inherent noise is one of the main challenges for defect inspection. One promising approach is the use of machine learning algorithms, which can be trained to accurately classify and locate defects in semiconductor samples. Recently, convolutional neural networks have proved to be particularly useful in this regard. This systematic review provides a comprehensive overview of the state of automated semiconductor defect inspection on SEM images, including the most recent innovations and developments. 38 publications were selected on this topic, indexed in IEEE Xplore and SPIE databases. For each of these, the application, methodology, dataset, results, limitations and future work were summarized. A comprehensive overview and analysis of their methods is provided. Finally, promising avenues for future work in the field of SEM-based defect inspection are suggested.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2023-08-21",
+      "doi": "",
+      "authors": [
+        "Thibault Lechien",
+        "Enrique Dehaerne",
+        "Bappaditya Dey",
+        "Victor Blanco",
+        "Sandip Halder",
+        "Stefan De Gendt",
+        "Wannes Meert"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8690870501152045,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8690870501152045,
+      "dates": {
+        "first_available": {
+          "value": "2023-08-16",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-08-16",
+      "relevance_score": 0.8691,
+      "match_quality": "high",
+      "citation_count": 26,
+      "url": "https://arxiv.org/abs/2308.08376"
+    },
+    {
+      "id": "2502.14884v1",
+      "base_id": "2502.14884",
+      "title": "SEM-CLIP: Precise Few-Shot Learning for Nanoscale Defect Detection in Scanning Electron Microscope Image",
+      "abstract": "In the field of integrated circuit manufacturing, the detection and classification of nanoscale wafer defects are critical for subsequent root cause analysis and yield enhancement. The complex background patterns observed in scanning electron microscope (SEM) images and the diverse textures of the defects pose significant challenges. Traditional methods usually suffer from insufficient data, labels, and poor transferability. In this paper, we propose a novel few-shot learning approach, SEM-CLIP, for accurate defect classification and segmentation. SEM-CLIP customizes the Contrastive Language-Image Pretraining (CLIP) model to better focus on defect areas and minimize background distractions, thereby enhancing segmentation accuracy. We employ text prompts enriched with domain knowledge as prior information to assist in precise analysis. Additionally, our approach incorporates feature engineering with textual guidance to categorize defects more effectively. SEM-CLIP requires little annotated data, substantially reducing labor demands in the semiconductor industry. Extensive experimental validation demonstrates that our model achieves impressive classification and segmentation results under few-shot learning scenarios.",
+      "categories": [
+        "cs.CV",
+        "cs.LG"
+      ],
+      "datestamp": "2025-02-24",
+      "doi": "10.1145/3676536.3676752",
+      "authors": [
+        "Qian Jin",
+        "Yuqi Jiang",
+        "Xudong Lu",
+        "Yumeng Liu",
+        "Yining Chen",
+        "Dawei Gao",
+        "Qi Sun",
+        "Cheng Zhuo"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8563042400200553,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8563042400200553,
+      "dates": {
+        "first_available": {
+          "value": "2025-02-15",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-02-15",
+      "relevance_score": 0.8563,
+      "match_quality": "high",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/2502.14884"
+    },
+    {
+      "id": "2307.08693v2",
+      "base_id": "2307.08693",
+      "title": "SEMI-DiffusionInst: A Diffusion Model Based Approach for Semiconductor Defect Classification and Segmentation",
+      "abstract": "With continuous progression of Moore's Law, integrated circuit (IC) device complexity is also increasing. Scanning Electron Microscope (SEM) image based extensive defect inspection and accurate metrology extraction are two main challenges in advanced node (2 nm and beyond) technology. Deep learning (DL) algorithm based computer vision approaches gained popularity in semiconductor defect inspection over last few years. In this research work, a new semiconductor defect inspection framework \"SEMI-DiffusionInst\" is investigated and compared to previous frameworks. To the best of the authors' knowledge, this work is the first demonstration to accurately detect and precisely segment semiconductor defect patterns by using a diffusion model. Different feature extractor networks as backbones and data sampling strategies are investigated towards achieving a balanced trade-off between precision and computing efficiency. Our proposed approach outperforms previous work on overall mAP and performs comparatively better or as per for almost all defect classes (per class APs). The bounding box and segmentation mAPs achieved by the proposed SEMI-DiffusionInst model are improved by 3.83% and 2.10%, respectively. Among individual defect types, precision on line collapse and thin bridge defects are improved approximately 15\\% on detection task for both defect types. It has also been shown that by tuning inference hyperparameters, inference time can be improved significantly without compromising model precision. Finally, certain limitations and future work strategy to overcome them are discussed.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2023-08-17",
+      "doi": "",
+      "authors": [
+        "Vic De Ridder",
+        "Bappaditya Dey",
+        "Sandip Halder",
+        "Bartel Van Waeyenberge"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8552891321381242,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8552891321381242,
+      "dates": {
+        "first_available": {
+          "value": "2023-07-17",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-07-17",
+      "relevance_score": 0.8553,
+      "match_quality": "high",
+      "citation_count": 20,
+      "url": "https://arxiv.org/abs/2307.08693"
+    },
+    {
+      "id": "2206.13505v1",
+      "base_id": "2206.13505",
+      "title": "Deep Learning-Based Defect Classification and Detection in SEM Images",
+      "abstract": "This proposes a novel ensemble deep learning-based model to accurately classify, detect and localize different defect categories for aggressive pitches and thin resists (High NA applications).In particular, we train RetinaNet models using different ResNet, VGGNet architectures as backbone and present the comparison between the accuracies of these models and their performance analysis on SEM images with different types of defect patterns such as bridge, break and line collapses. Finally, we propose a preference-based ensemble strategy to combine the output predictions from different models in order to achieve better performance on classification and detection of defects. As CDSEM images inherently contain a significant level of noise, detailed feature information is often shadowed by noise. For certain resist profiles, the challenge is also to differentiate between a microbridge, footing, break, and zones of probable breaks. Therefore, we have applied an unsupervised machine learning model to denoise the SEM images to remove the False-Positive defects and optimize the effect of stochastic noise on structured pixels for better metrology and enhanced defect inspection. We repeated the defect inspection step with the same trained model and performed a comparative analysis for \"robustness\" and \"accuracy\" metric with conventional approach for both noisy/denoised image pair. The proposed ensemble method demonstrates improvement of the average precision metric (mAP) of the most difficult defect classes. In this work we have developed a novel robust supervised deep learning training scheme to accurately classify as well as localize different defect types in SEM images with high degree of accuracy. Our proposed approach demonstrates its effectiveness both quantitatively and qualitatively.",
+      "categories": [
+        "eess.IV",
+        "cs.CV",
+        "cs.LG"
+      ],
+      "datestamp": "2022-06-29",
+      "doi": "10.1117/12.2622550",
+      "authors": [
+        "Bappaditya Deya",
+        "Dipam Goswamif",
+        "Sandip Haldera",
+        "Kasem Khalilb",
+        "Philippe Leraya",
+        "Magdy A. Bayoumi"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8500093997945471,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8500093997945471,
+      "dates": {
+        "first_available": {
+          "value": "2022-06-20",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-06-20",
+      "relevance_score": 0.85,
+      "match_quality": "high",
+      "citation_count": 55,
+      "url": "https://arxiv.org/abs/2206.13505"
+    },
+    {
+      "id": "2308.07180v2",
+      "base_id": "2308.07180",
+      "title": "SEMI-CenterNet: A Machine Learning Facilitated Approach for Semiconductor Defect Inspection",
+      "abstract": "Continual shrinking of pattern dimensions in the semiconductor domain is making it increasingly difficult to inspect defects due to factors such as the presence of stochastic noise and the dynamic behavior of defect patterns and types. Conventional rule-based methods and non-parametric supervised machine learning algorithms like KNN mostly fail at the requirements of semiconductor defect inspection at these advanced nodes. Deep Learning (DL)-based methods have gained popularity in the semiconductor defect inspection domain because they have been proven robust towards these challenging scenarios. In this research work, we have presented an automated DL-based approach for efficient localization and classification of defects in SEM images. We have proposed SEMI-CenterNet (SEMI-CN), a customized CN architecture trained on SEM images of semiconductor wafer defects. The use of the proposed CN approach allows improved computational efficiency compared to previously studied DL models. SEMI-CN gets trained to output the center, class, size, and offset of a defect instance. This is different from the approach of most object detection models that use anchors for bounding box prediction. Previous methods predict redundant bounding boxes, most of which are discarded in postprocessing. CN mitigates this by only predicting boxes for likely defect center points. We train SEMI-CN on two datasets and benchmark two ResNet backbones for the framework. Initially, ResNet models pretrained on the COCO dataset undergo training using two datasets separately. Primarily, SEMI-CN shows significant improvement in inference time against previous research works. Finally, transfer learning (using weights of custom SEM dataset) is applied from ADI dataset to AEI dataset and vice-versa, which reduces the required training time for both backbones to reach the best mAP against conventional training method.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2023-08-16",
+      "doi": "",
+      "authors": [
+        "Vic De Ridder",
+        "Bappaditya Dey",
+        "Enrique Dehaerne",
+        "Sandip Halder",
+        "Stefan De Gendt",
+        "Bartel Van Waeyenberge"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.848566319261734,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.848566319261734,
+      "dates": {
+        "first_available": {
+          "value": "2023-08-14",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-08-14",
+      "relevance_score": 0.8486,
+      "match_quality": "good",
+      "citation_count": 10,
+      "url": "https://arxiv.org/abs/2308.07180"
+    }
+  ],
+  "_meta": {
+    "request_id": "937a363e795b48fdafd1831a8ed72468",
+    "tool": "semantic_search_papers",
+    "duration_ms": 615,
+    "server_version": "0.12.6",
+    "db_duration_ms": 612
+  }
+}

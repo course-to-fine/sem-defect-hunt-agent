@@ -1,0 +1,309 @@
+{
+  "query": "scanning electron microscopy low kV accelerating voltage imaging semiconductor",
+  "query_type": "semantic",
+  "confidence": "ambiguous_match",
+  "top_similarity": 0.7947,
+  "spread": 0.0119,
+  "count": 8,
+  "warnings": [
+    "Multiple similar results - top match may not be definitive",
+    "62% of results lack DOI. Use filter_papers_with_doi to restrict to papers with DOI identifiers."
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2304.12999v1",
+      "base_id": "2304.12999",
+      "title": "Imaging mechanism and contrast separation in low-voltage scanning electron microscopy imaging of carbon nanotube arrays on SiO2/Si substrate",
+      "abstract": "Polymer-sorted high-density carbon nanotube (CNT) arrays have shown great potential to extend the silicon-based Moore's law. Imaging the CNT arrays on insulators like SiO2/Si using low-voltage scanning electron microscopy (LVSEM) to acquire array information like the alignment, density, and distribution of residual polymers is necessary. Such a task remains challenging due to the nanoscale CNT body (1-2 nm in diameter), nanoscale tube-to-tube separation (1-10 nm), the broadening of the apparent diameter, and the complex image contrast caused by the insulating substrate and polymer residues. In this study, the imaging mechanism for this system is investigated. Two methods are developed to separate the three dominant contrasts, i.e. topographic contrast, charge contrast, and material contrast, by selecting the take-off angle and energy of the emitted electrons as enabled by changing the working distance or the deceleration voltage. The contrast formation and separation mechanism is further confirmed by the dynamic contrast evolution due to the electron-beam-induced deposition of amorphous carbon. The contrast separation method is further applied to an individual CNT, reducing its apparent diameter from 36 nm to 6 nm. This result hints at the potential for LVSEM to count the density exceeding 150 CNTs/um of CNT arrays. Finally, a comparative study of LVSEM and transmission electron microscopy confirms the failure of LVSEM to resolve CNTs in a bundle. The results suggest that the density of CNT arrays may be underestimated in reported SEM data. The proposed method can serve as a useful tool for further study and application of arrayed CNTs.",
+      "categories": [
+        "physics.app-ph",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2023-06-06",
+      "doi": "10.1016/j.carbon.2023.118175",
+      "authors": [
+        "Boxiang Zhang",
+        "Zhiyong Zhang",
+        "Chuanhong Jin"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7947070664242198,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7947070664242198,
+      "dates": {
+        "first_available": {
+          "value": "2023-04-25",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-04-25",
+      "relevance_score": 0.7947,
+      "match_quality": "good",
+      "citation_count": 16,
+      "url": "https://arxiv.org/abs/2304.12999"
+    },
+    {
+      "id": "2212.02964v1",
+      "base_id": "2212.02964",
+      "title": "A Retrofittable Photoelectron Gun Proposal for Improved Low Voltage Imaging",
+      "abstract": "Low voltage scanning electron microscopy is a powerful tool for examining surface features and imaging beam sensitive materials. Improving resolution during low voltage imaging is then an important area of development. Decreasing the effect of chromatic aberration is one solution to improving the resolution and can be achieved by reducing the energy spread of the electron source. Our approach involves retrofitting a light source onto a thermionic Lanthanum Hexaboride (LaB6) electron gun as a cost-effective low energy spread photoelectron emitter. The energy spread of the emitter's photoelectrons is predicted to be between 0.11-0.38eV depending on the photon energy of the UV light source. Proof of principle images have been recorded using this retrofitted photoelectron gun and an analysis of its performance is presented.",
+      "categories": [
+        "physics.ins-det"
+      ],
+      "datestamp": "2022-12-07",
+      "doi": "",
+      "authors": [
+        "Frances Quigley",
+        "Clive Downing",
+        "Cormac McGuinness",
+        "Lewys Jones"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7914048783009565,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7914048783009565,
+      "dates": {
+        "first_available": {
+          "value": "2022-12-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-12-06",
+      "relevance_score": 0.7914,
+      "match_quality": "good",
+      "citation_count": 3,
+      "url": "https://arxiv.org/abs/2212.02964"
+    },
+    {
+      "id": "2111.01862v1",
+      "base_id": "2111.01862",
+      "title": "Secondary Electron Count Imaging in SEM",
+      "abstract": "Scanning electron microscopy (SEM) is a versatile technique used to image samples at the nanoscale. Conventional imaging by this technique relies on finding the average intensity of the signal generated on a detector by secondary electrons (SEs) emitted from the sample and is subject to noise due to variations in the voltage signal from the detector. This noise can result in degradation of the SEM image quality for a given imaging dose. SE count imaging, which uses the direct count of SEs detected from the sample instead of the average signal intensity, would overcome this limitation and lead to improvement in SEM image quality. In this paper, we implement an SE count imaging scheme by synchronously outcoupling the detector and beam scan signals from the microscope and using custom code to count detected SEs. We demonstrate a ~30% increase in the image signal-to-noise-ratio due to SE counting compared to conventional imaging. The only external hardware requirement for this imaging scheme is an oscilloscope fast enough to accurately sample the detector signal for SE counting, making the scheme easily implementable on any SEM.",
+      "categories": [
+        "physics.ins-det",
+        "physics.app-ph",
+        "quant-ph"
+      ],
+      "datestamp": "2021-11-04",
+      "doi": "",
+      "authors": [
+        "Akshay Agarwal",
+        "John Simonaitis",
+        "Vivek K. Goyal",
+        "Karl K. Berggren"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7774626492398757,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7774626492398757,
+      "dates": {
+        "first_available": {
+          "value": "2021-11-02",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-11-02",
+      "relevance_score": 0.7775,
+      "match_quality": "good",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/2111.01862"
+    },
+    {
+      "id": "2501.06375v1",
+      "base_id": "2501.06375",
+      "title": "Resolving the Electron Plume within a Scanning Electron Microscope",
+      "abstract": "Scanning electron microscopy (SEM), a century-old technique, is today a ubiquitous method of imaging the surface of nanostructures. However, most SEM detectors simply count the number of secondary electrons from a material of interest, and thereby overlook the rich material information contained within them. Here, by simple modifications to a standard SEM tool, we resolve the momentum and energy information of secondary electrons by directly imaging the electron plume generated by the electron beam of the SEM. Leveraging these spectroscopic imaging capabilities, our technique is able to image lateral electric fields across a prototypical silicon p-n junctions and to distinguish differently doped regions, even when buried beyond depths typically accessible by SEM. Intriguingly, the sub-surface sensitivity of this technique reveals unexpectedly strong surface band bending within nominally passivated semiconductor structures, providing useful insights for complex layered component designs, in which interfacial dynamics dictate device operation. These capabilities for non-invasive, multi-modal probing of complicated electronic components are crucial in today's electronic manufacturing but is largely inaccessible even with sophisticated techniques. These results show that seemingly simple SEM can be extended to probe complex and useful material properties.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.app-ph"
+      ],
+      "datestamp": "2025-01-14",
+      "doi": "10.1021/acsnano.4c10527",
+      "authors": [
+        "Francis M. Alcorn",
+        "Christopher Perez",
+        "Eric J. Smoll",
+        "Lauren Hoang",
+        "Frederick Nitta",
+        "Andrew J. Mannix",
+        "A. Alec Talin",
+        "Craig Y. Nakakura",
+        "David W. Chandler",
+        "Suhas Kumar"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7769386213599552,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7769386213599552,
+      "dates": {
+        "first_available": {
+          "value": "2025-01-10",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-01-10",
+      "relevance_score": 0.7769,
+      "match_quality": "good",
+      "citation_count": 6,
+      "url": "https://arxiv.org/abs/2501.06375"
+    },
+    {
+      "id": "cond-mat/0408146v1",
+      "base_id": "cond-mat/0408146",
+      "title": "Mapping the potential within a nanoscale undoped GaAs region using a scanning electron microscope",
+      "abstract": "  Semiconductor dopant profiling using secondary electron imaging in a scanning electron microscope (SEM) has been developed in recent years. In this paper, we show that the mechanism behind it also allows mapping of the electric potential of undoped regions. By using an unbiased GaAs/AlGaAs heterostructure, this article demonstrates the direct observation of the electrostatic potential variation inside a 90nm wide undoped GaAs channel surrounded by ionized dopants. The secondary electron emission intensities are compared with two-dimensional numerical solutions of the electric potential.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2009-11-10",
+      "doi": "10.1063/1.1689755",
+      "authors": [
+        "B. Kaestner",
+        "C. Rodenburg",
+        "C. J. Humphreys"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7734171392113005,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7734171392113005,
+      "dates": {
+        "first_available": {
+          "value": "2004-08-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2004-08-06",
+      "relevance_score": 0.7734,
+      "match_quality": "good",
+      "citation_count": 25,
+      "url": "https://arxiv.org/abs/cond-mat/0408146"
+    },
+    {
+      "id": "1604.04407v1",
+      "base_id": "1604.04407",
+      "title": "An Anomalous Contrast of Insulators in Scanning Electron Microscope: The Split Image",
+      "abstract": "A novel phenomenon of anomalous contrast in scanning electron microscope when the instrument is used to observe an insulator specimen with a wolfram probe, we called double imaging, is reported in this article. We give a detail analysis of this phenomenon in its occurrence, and discuss the influence of the added probe to internal electric field which lead to the occurrence of double imaging.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2016-04-18",
+      "doi": "",
+      "authors": [
+        "Lilin Xie",
+        "Xiaona Zhang"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7716651526518009,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7716651526518009,
+      "dates": {
+        "first_available": {
+          "value": "2016-04-15",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2016-04-15",
+      "relevance_score": 0.7717,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/1604.04407"
+    },
+    {
+      "id": "1604.01426v1",
+      "base_id": "1604.01426",
+      "title": "UV-photoelectric effect for augmented contrast and resolution in electron microscopy",
+      "abstract": "A new tool providing material contrast control in scanning electron microscopy (SEM) is demonstrated. The approach is based on deep-UV illumination during SEM imaging and delivers a novel material based contrast as well as higher resolution due to the photoelectric effect. Electrons liberated from illuminated sample surface contribute to the imaging which can be carried out at a faster acquisition rate, provide material selective contrast, reduce distortions caused by surface charging, and can substitute metal coating in SEM. These features provide high fidelity SEM imaging and are expected to significantly improve the performance of electron beam instruments as well as to open new opportunities for imaging and characterization of materials at the nanoscale.",
+      "categories": [
+        "physics.ins-det",
+        "cond-mat.mtrl-sci",
+        "physics.optics"
+      ],
+      "datestamp": "2016-04-07",
+      "doi": "",
+      "authors": [
+        "Gediminas Seniutinas",
+        "Armandas Balcytis",
+        "Saulius Juodkazis"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7699224193195314,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7699224193195314,
+      "dates": {
+        "first_available": {
+          "value": "2016-04-04",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2016-04-04",
+      "relevance_score": 0.7699,
+      "match_quality": "good",
+      "citation_count": 9,
+      "url": "https://arxiv.org/abs/1604.01426"
+    },
+    {
+      "id": "0905.0016v1",
+      "base_id": "0905.0016",
+      "title": "Characterizing Voltage Contrast in Photoelectron Emission Microscopy",
+      "abstract": "  A non-destructive technique for obtaining voltage contrast information with photoelectron emission microscopy (PEEM) is described. Samples consisting of electrically isolated metal lines were used to quantify voltage contrast in PEEM. The voltage contrast behavior is characterized by comparing measured voltage contrast with calculated voltage contrast from two electrostatic models. Measured voltage contrast was found to agree closely with the calculated voltage contrast, demonstrating that voltage contrast in PEEM can be used to probe local voltage information in microelectronic devices in a non-intrusive fashion.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2009-05-04",
+      "doi": "",
+      "authors": [
+        "Vinod K. Sangwan",
+        "Vincent W. Ballarotto",
+        "Karen Siegrist",
+        "Ellen D. Williams"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7651162683922037,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7651162683922037,
+      "dates": {
+        "first_available": {
+          "value": "2009-04-30",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2009-04-30",
+      "relevance_score": 0.7651,
+      "match_quality": "good",
+      "citation_count": 4,
+      "url": "https://arxiv.org/abs/0905.0016"
+    }
+  ],
+  "_meta": {
+    "request_id": "f7660cae9ae14ac08e340db1227fb741",
+    "tool": "semantic_search_papers",
+    "duration_ms": 815,
+    "server_version": "0.12.6",
+    "db_duration_ms": 815
+  }
+}

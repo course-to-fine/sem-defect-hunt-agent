@@ -1,0 +1,87 @@
+# SEM Defect Hunt Agent
+
+Agent for [3.2 Universal SEM Defect Hunt](https://virtual-sem-hackathon.bracara-photonics.com/guide?competition=sem-defect-hunt) on the INL / Bracara Virtual SEM.
+
+Practice challenges until freeze; scored challenges are **one-shot** per task per operator. Do not burn the leaderboard early. Phase/status SoT: [docs/campaigns/milestones.md](docs/campaigns/milestones.md). Modes glossary: [playing-field.md](docs/research/playing-field.md#modes-and-budgets-glossary).
+
+## Research SoT (read before more agent code)
+
+| Doc | Role |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Agent map, hard rules, env, full SoT table |
+| [docs/campaigns/virtual-sem.md](docs/campaigns/virtual-sem.md) | Campaign brief, links |
+| [docs/campaigns/milestones.md](docs/campaigns/milestones.md) | Clock + phases (status SoT) |
+| [docs/campaigns/mlm3-hackathon.md](docs/campaigns/mlm3-hackathon.md) | Official MLM3 timeline + deliverables |
+| [docs/campaigns/challenges/index.md](docs/campaigns/challenges/index.md) | Practice briefings index; scored twins frozen |
+| [CLAUDE.md](CLAUDE.md) | Claude Code polish handoff |
+| [docs/research/virtual-sem-instrument.md](docs/research/virtual-sem-instrument.md) | Twin is / is not |
+| [docs/research/playing-field.md](docs/research/playing-field.md) | Contest rules, budgets, tasks |
+| [docs/research/twin-api.md](docs/research/twin-api.md) | Official twin HTTP/WS digest |
+| [docs/research/sem-operator-controls.md](docs/research/sem-operator-controls.md) | Operator knobs → twin controls |
+| [docs/research/decision-cards/](docs/research/decision-cards/) | Pipeline choice honesty |
+| [docs/research/valency-literature.md](docs/research/valency-literature.md) | Method claim ledger |
+| [docs/research/submission-claims.md](docs/research/submission-claims.md) | MLM3 honesty |
+| [docs/submission.md](docs/submission.md) | Operator deliverables checklist |
+
+## Setup (`uv`)
+
+Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.10. Package name `sem-hunt`; import `sem_hunt`.
+
+```bash
+uv sync --group dev
+uv run pytest
+uv run python -m sem_hunt.practice --dry-run --task try-hunt-particle-find
+# console scripts also: sem-hunt-practice, sem-hunt-validate
+```
+
+Live twin — Phase 1 sandbox validate is **done** (see milestones). Re-check without starting a challenge:
+
+```bash
+uv sync --group dev --group live
+# SEMTWIN_KEY in local .env only
+uv run python -m sem_hunt.practice --ping
+uv run python -m sem_hunt.validate --trace traces/phase1-sandbox-particle-frame.jsonl
+# Multi-frame denoise (sandbox only); keep stacks short vs 600 s scored-challenge clock
+uv run python -m sem_hunt.validate --frames 8 --combine median \
+  --save-frame traces/sandbox-stack.png
+uv run pytest -m live
+```
+
+Live practice challenge (Phase 2+, after human OK on sandbox review):
+
+```bash
+uv run python -m sem_hunt.practice --live --task try-hunt-particle-find
+```
+
+Vendored wheel: [`vendor/semtwin-0.3.0-py3-none-any.whl`](vendor/) (CECILL-B; see `vendor/NOTICE`).
+
+### Invite + `SEMTWIN_KEY`
+
+1. Email Diogo Aguiam (`diogo.aguiam@inl.int`) or Boris Slautin (`bslauti1@utk.edu`) for an invite.
+2. Register at [Bracara remote](https://virtual-sem-hackathon.bracara-photonics.com/?remote); save the key **locally only**.
+3. Put `SEMTWIN_URL` / `SEMTWIN_KEY` in `.env` (gitignored).
+
+Never commit `.env`, keys, invite/team codes, or anything under `.local/`. Do not `git add -f` those paths.
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| `src/sem_hunt/practice.py` | Practice-challenge / dry-run / ping CLI |
+| `src/sem_hunt/validate.py` | Phase 1 sandbox API validation CLI |
+| `src/sem_hunt/tasks.py` | Nine-task table + scored-id helper |
+| `src/sem_hunt/budget.py` | Practice 1200/420/3; scored 600/150/1; reserve submit |
+| `src/sem_hunt/session.py` | `SemSession` protocol |
+| `src/sem_hunt/types.py` | Shared types |
+| `src/sem_hunt/trace.py` | JSONL action logging |
+| `src/sem_hunt/imaging.py` | Frame stack / denoise helpers |
+| `src/sem_hunt/backends/fake.py` | Deterministic Fake SEM |
+| `src/sem_hunt/backends/twin.py` | Thin `semtwin` wrapper (sandbox + challenge) |
+| `src/sem_hunt/focus.py` / `policy.py` | Focus + explore policies |
+| `src/sem_hunt/agent.py` | Scripted hunt loop (logs every action) |
+
+## Rules (3.2)
+
+- Practice challenges: `try-hunt-*`; restarts OK; 0 points; 1200 s / 420 actions / 3 attempts.
+- Scored challenges: drop `try-`; **one** answer per task; 600 s wall-clock / 150 actions (reserve 1 for submit); ≥15 px centered.
+- Max team score 9,000. Full detail: [playing-field.md](docs/research/playing-field.md).
