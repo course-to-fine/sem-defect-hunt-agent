@@ -15,7 +15,7 @@ Status SoT for agents: tick boxes here as phases complete. Campaign thesis/links
 | **0b** Dry-run particle-find | FakeSEM E2E + public ping — see [phase0b-dry-run-review.md](phase0b-dry-run-review.md) | **done** (precursor) |
 | **1** Live sandbox API validation | Key + sandbox instrument control; no challenge start — see [phase1-sandbox-review.md](phase1-sandbox-review.md) | **done** — HARD STOP / await human OK for Phase 2 |
 | — | **Human review pause** | done (Phase 2 go 2026-12-15) |
-| **2** `try-hunt-particle-find` live practice | First live practice-challenge burn | **current** — restarted sample; 2 attempts left |
+| **2** `try-hunt-particle-find` live practice | First live practice-challenge burn | **current** — 3rd restart sample; 3 attempts left; a4–a6 no submit |
 | **3** Generalize practice | More practice challenges (`try-hunt-*`); better focus/policy | gated |
 | **4** Freeze + scored challenges | Nine scored challenges (`hunt-*`) | gated (late hours) |
 | **5** MLM3 packaging | Video + summary + public code | after demo exists |
@@ -63,8 +63,8 @@ Exit: authenticated sandbox session can set / wait / acquire / close; [`phase1-s
 ## Phase 2 — gated (live practice challenge: particle-find)
 
 - [x] Human OK after Phase 1 sandbox review (2026-12-15; operator go → staged-vision practice path)
-- [ ] Live Bracara practice challenge on **`try-hunt-particle-find`** (log [attempt-ledger.md](challenges/attempt-ledger.md)) — sample 1: 2 wrong + `budget-time`; **restart** → sample 2: attempt 1 wrong (`not at the target`); follow-up deep `--grid-half 1` **refused submit** (sharp gate / past hard actions); run **open**, **2 attempts left**
-- [x] Trace under `traces/` (`phase2-live-particle-find*.jsonl`, incl. `…-a3`, `…-a3-submit`)
+- [ ] Live Bracara practice challenge on **`try-hunt-particle-find`** (log [attempt-ledger.md](challenges/attempt-ledger.md)) — samples 1–2 spent; sample 3 a4/a5 no coarse; sample 4 (3rd `--restart`, a6): weak-consensus refuse on small hits; run **open**, **3 attempts left**, session `QGJ44iLLv-uQTHmx1Ya6pw` — locate still unsolved
+- [x] Trace under `traces/` (`phase2-live-particle-find*.jsonl`, incl. `…-a3`…`…-a6`)
 
 ## Phase 3 — gated (generalize practice challenges)
 

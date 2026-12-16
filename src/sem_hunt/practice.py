@@ -125,6 +125,11 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     p.add_argument(
+        "--no-burn",
+        action="store_true",
+        help="Deep profile: skip burn_to_target SNR pad (save wall for locate).",
+    )
+    p.add_argument(
         "--quiet",
         action="store_true",
         help="Do not echo trace lines to stdout.",
@@ -174,6 +179,7 @@ def main(argv: list[str] | None = None) -> int:
         "refine_mag": args.refine_mag,
         "grid_half": args.grid_half,
         "profile": args.profile,
+        "burn_to_target": False if args.no_burn else None,
     }
 
     if args.live:
@@ -217,6 +223,7 @@ def _staged_config(
     profile: str = "default",
     use_phase2_prior: bool = True,
     twin_state: dict | None = None,
+    burn_to_target: bool | None = None,
 ) -> StagedHuntConfig:
     if profile == "deep":
         cfg = deep_hunt_config(
@@ -244,6 +251,8 @@ def _staged_config(
         cfg.refine_mag = float(refine_mag)
     if grid_half is not None:
         cfg.grid_half = int(grid_half)
+    if burn_to_target is not None:
+        cfg.burn_to_target = bool(burn_to_target)
     return cfg
 
 
@@ -258,6 +267,7 @@ def _run_dry(
     refine_mag: float | None = None,
     grid_half: int | None = None,
     profile: str = "default",
+    burn_to_target: bool | None = None,
 ) -> int:
     session = FakeSEMSession(task_id, particle_xy=_PLANT_XY)
     result: dict = {}
@@ -280,6 +290,7 @@ def _run_dry(
                     grid_half=dry_grid,
                     profile=profile,
                     use_phase2_prior=False,
+                    burn_to_target=burn_to_target,
                 ),
                 vision=mock_planted_vision(_PLANT_XY),
                 logger=logger,
@@ -323,6 +334,7 @@ def _run_live(
     grid_half: int | None = None,
     profile: str = "default",
     restart: bool = False,
+    burn_to_target: bool | None = None,
 ) -> int:
     from sem_hunt.backends.twin import SemTwinSession
 
@@ -366,6 +378,7 @@ def _run_live(
                     profile=profile,
                     use_phase2_prior=use_prior,
                     twin_state=dict(twin_state) if twin_state else None,
+                    burn_to_target=burn_to_target,
                 ),
                 vision=live_claude_vision(model=model),
                 logger=logger,

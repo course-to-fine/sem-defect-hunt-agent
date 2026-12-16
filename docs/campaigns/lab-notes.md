@@ -135,6 +135,78 @@ Light chronological log of sandbox experiments. Hard numbers stay in the decisio
 
 **Does not claim.** Twin-graded locate or that coarse hits were real particles.
 
+## 2026-12-15 — Pre-attempt harden + lean sandbox
+
+**Question.** Do strong coarse consensus + mid-miss early abort + stricter geometry filter cut wall waste before the next practice try?
+
+**Setup.** Twin preflight on open `try-hunt-particle-find`: wall $\approx 3423\,\mathrm{s}$, actions $387$ → **RESTART** required. Code: `require_strong_consensus`, mid-miss skip refine, compact-morphology geometry keep, deep `grid_half=1` / `min_confidence=0.55`. Sandbox lean `--master-seed 21` then `22`.
+
+**Artifacts.** `traces/adversity-try-hunt-particle-find-20261216T022750Z/` (seed 21), `…T022916Z/` (seed 22). Writeup updated: [phase2-particle-find-sandbox-validation.md](phase2-particle-find-sandbox-validation.md).
+
+**Result.** Both seeds `early_abort=weak_consensus`, no slew, $\approx 13$ actions. Mid-miss path covered by pytest. **GO-with-veto** for live `--restart` only; positive particle corroboration still unproven.
+
+**Does not claim.** That the next restarted sample will yield strong consensus or a correct locate.
+
+## 2026-12-15 — Complete-practice retune + a5/a6
+
+**Question.** After lowering deep `min_confidence` to $0.35$ and adding singleton-large slew exception, can we submit a corroborated particle on the open try (or a restarted sample)?
+
+**Setup.** Code retune + `--no-burn`. a5: resume sample 3. a6: `--restart` (sample 3 had two empty coarses; wall ~714 s).
+
+**Artifacts.** `traces/phase2-live-particle-find-a5/`, `…-a6/` (+ jsonl).
+
+**Result.** a5: nine coarse raw frames with zero detections (`no vision hits on coarse grid`). The a5 trace total is ~83 s (prior 21 s + session ~62 s); a ~714 s wall at restart is not in that trace. a6: two hits kept (conf 0.55 / $5.5\,\mathrm{px}$ and conf 0.35 / $6\,\mathrm{px}$) → `early_abort=weak_consensus`, no submit. Session `QGJ44iLLv-uQTHmx1Ya6pw` still open, 3 attempts left, `tries=4`, actions 12. Burn was ~68 s; a later server read shows wall $\approx 493\,\mathrm{s}$. **Phase 2 particle practice not closed.**
+
+**Does not claim.** A solved locate.
+
+## 2026-12-15 — Live a4 restart (lean deep, no submit)
+
+**Question.** On a fresh sample after hard-budget exhaustion, does lean deep with strong-consensus / conf filters avoid a bad submit?
+
+**Setup.** `practice --live --restart --profile deep --grid-half 1`. Session `_kiJJ9n-ed61t173Rbx3_g`.
+
+**Artifacts.** `traces/phase2-live-particle-find-a4.jsonl` + out-dir (coarse PNGs only).
+
+**Result.** No submit. One raw coarse hit (conf $0.15$, radius $3\,\mathrm{px}$) dropped by `min_confidence=0.55`; `n_hits=0` after filter; error `no vision hits on coarse grid`. ~12 actions / ~68 s wall; `attempts_used=0`. Run left open with full attempt budget.
+
+**Does not claim.** That the large particle is absent from this sample — only that the lean coarse pass did not keep a high-confidence candidate.
+
+## 2026-12-15 — Agentic sandbox validate loop (particle-find)
+
+**Question.** Can we replace human PNG-veto gates with a machine scorer and an improve-until-pass agent loop?
+
+**Setup.** New skill [sem-particle-find-sandbox](../../.cursor/skills/sem-particle-find-sandbox/SKILL.md); CLI `sem_hunt.sandbox_validate_particle`. Deep: `allow_singleton_large=False`; particle-find cue allows comb-resident contaminants. Caps: 5 code iters / 5 campaigns.
+
+**Artifacts.** Scorer + skill; validation note updated to machine GO/NO-GO.
+
+**Result.** Policy landed. Baseline campaign `…T030843Z` scores NO-GO; loop continued until scorer **GO** (see next note).
+
+**Does not claim.** That the next campaign will GO, or twin-graded locate quality.
+
+## 2026-12-16 — Particle-find sandbox validate GO
+
+**Question.** After filter / refine-mag / scorer fixes, does any adversity trial show mid+refine hits with `gate_ok` and a non-blank mid FOV?
+
+**Setup.** Live sandbox adversity, `mems`, staged-vision deep, `--master-seed 100`, `--trials 4`, propose-only. Levers in the loop: elongated-noncompact + frame-edge geometry filter; `refine_mag=1000`; scorer 16-bit PNG std (was false-blank via `convert("L")`); persist `gate_ok` on `result.json`; `mid_min_std` abort.
+
+**Artifacts.** `traces/adversity-try-hunt-particle-find-20261216T055137Z/` (trial-000 positive). Writeup: [phase2-particle-find-sandbox-validation.md](phase2-particle-find-sandbox-validation.md).
+
+**Result.** Scorer **GO** (`n_positive=1`). Trial-000: non-null answer, `gate_ok`, mid+refine hits, mid std $\approx 35$ DN on the 8-bit scale. Sandbox has no twin truth — GO is corroborating locate path only.
+
+**Does not claim.** Practice `correct` or a scored `hunt-particle-find` result.
+
+## 2026-12-15 — Coverage sandbox campaign (particle-find deep)
+
+**Question.** With deep defaults at mag $100$ / `grid_half=2`, coarse radius floor $8$, and singleton-large $\geq 8\,\mathrm{px}$, does any of six adversity seeds reach mid+refine with a particle-like `gate_ok`?
+
+**Setup.** Live sandbox adversity, `mems`, `--master-seed 30`, `--trials 6`, staged-vision deep, submit=False. Model `claude-sonnet-5-5`.
+
+**Artifacts.** `traces/adversity-try-hunt-particle-find-20261216T030843Z/` (+ `campaign_report.md`). Writeup: [phase2-particle-find-sandbox-validation.md](phase2-particle-find-sandbox-validation.md).
+
+**Result.** All six trials `ok=false`, `early_abort=mid_miss` after `singleton_large` slew. Trial 0 start frame shows a comb contaminant by eye; coarse ranked a different surface singleton and mid FOVs were empty. **NO-GO** for live submit until ranking/cue or consensus policy improves and a positive mid+refine path is shown.
+
+**Does not claim.** Twin-graded locate quality or that the comb blob is the scored “large loose particle.”
+
 ## 2026-12-15 — Vision token probe (Claude)
 
 **Question.** What does one wellformed Anthropic defect-ID call cost in tokens, and which model to use for image tasks.

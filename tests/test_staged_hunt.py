@@ -75,17 +75,26 @@ def test_deep_hunt_config_defaults():
     cfg = deep_hunt_config(task_id="try-hunt-particle-find")
     assert cfg.profile == "deep"
     assert cfg.manual_focus is True
+    assert cfg.coarse_mag == 100.0
     assert cfg.grid_half == 2
+    assert cfg.min_radius_px == 8.0
+    assert cfg.min_confidence == 0.35
     assert cfg.require_refine_hit is True
+    assert cfg.require_strong_consensus is True
+    assert cfg.allow_singleton_large is True
+    assert cfg.singleton_size_ratio == 1.0
+    assert cfg.mid_mag == 400.0
+    assert cfg.refine_mag == 1000.0
+    assert cfg.max_radius_px == 80.0
+    assert cfg.consensus_um == 25.0
     assert cfg.reject_geometry is True
     assert cfg.governor is not None
 
 
 def test_deep_refuse_submit_without_refine_hit(tmp_path: Path):
-    """When vision returns no hits after coarse, require_refine_hit blocks submit."""
+    """Mid miss early-aborts: no refine stage, submit refused."""
     from sem_hunt.budget_governor import make_governor
     from sem_hunt.staged_hunt import deep_hunt_config
-    from sem_hunt.vision_detect import VisionHit
     from sem_hunt.vision_prompts import LocatePromptSpec
 
     plant = (12e-6, -35e-6)
@@ -98,7 +107,7 @@ def test_deep_refuse_submit_without_refine_hit(tmp_path: Path):
 
     def vision_empty_after_coarse(gray, spec: LocatePromptSpec, readouts):
         calls["n"] += 1
-        # First few calls (coarse cells) return a hit; later mid/refine empty.
+        # First few calls (coarse cells) return a hit; later mid empty.
         if calls["n"] <= 9:
             return mock_planted_vision(plant)(gray, spec, readouts)
         raw = '{"detections":[]}'
@@ -111,6 +120,8 @@ def test_deep_refuse_submit_without_refine_hit(tmp_path: Path):
         burn_to_target=False,
         dual_detector_confirm=False,
         manual_focus=False,
+        # FakeSEM plant is visible in one cell only at step_hfw=0.75.
+        require_strong_consensus=False,
         governor=make_governor(use_phase2_prior=False),
         out_dir=tmp_path / "refuse_staged",
     )
@@ -123,7 +134,155 @@ def test_deep_refuse_submit_without_refine_hit(tmp_path: Path):
     )
     session.close()
     assert result["submitted"] is False
-    assert result.get("error") or (result.get("sharp") or {}).get("gate_ok") is False
+    assert result["answer"] is None
+    sharp = result.get("sharp") or {}
+    assert sharp.get("gate_ok") is False
+    assert sharp.get("early_abort") == "mid_miss"
+    stage_names = [s["name"] for s in result["stages"]]
+    assert "refine" not in stage_names
+    assert "focus_retry" not in stage_names
+
+
+def test_deep_weak_consensus_skips_slew(tmp_path: Path):
+    """Scattered small coarse hits → early_abort weak_consensus, no slew."""
+    from sem_hunt.budget_governor import make_governor
+    from sem_hunt.staged_hunt import deep_hunt_config
+    from sem_hunt.vision_detect import VisionHit
+    from sem_hunt.vision_prompts import LocatePromptSpec
+
+    plant = (12e-6, -35e-6)
+    session = FakeSEMSession(task="try-hunt-particle-find", particle_xy=plant)
+    session.set(tilt=0.0, rot=0.0, srot=0.0, focus=0.0112, wd=0.0112)
+    session.set(stageX=plant[0], stageY=plant[1])
+    log = TraceLogger(tmp_path / "weak.jsonl", also_stdout=False)
+    calls = {"n": 0}
+
+    def vision_scattered(gray, spec: LocatePromptSpec, readouts):
+        import json
+
+        calls["n"] += 1
+        # Distinct pixel per call → distinct stage; small radius → not singleton-large.
+        u = 10.0 + 40.0 * (calls["n"] % 7)
+        v = 10.0 + 30.0 * (calls["n"] % 5)
+        hit = VisionHit(
+            u=u,
+            v=v,
+            radius_px=5.0,  # below singleton floor (8); radius filter off in this test
+            label="loose particle",
+            confidence=0.4,
+            note="Compact oval bead",
+        )
+        raw = json.dumps({"detections": [hit.as_dict()]})
+        return [hit], {"input_tokens": 0, "output_tokens": 0}, raw
+
+    cfg = deep_hunt_config(
+        task_id="try-hunt-particle-find",
+        grid_half=1,
+        refine_stack_frames=2,
+        burn_to_target=False,
+        dual_detector_confirm=False,
+        manual_focus=False,
+        min_radius_px=0.0,  # isolate consensus gate from radius filter
+        governor=make_governor(use_phase2_prior=False),
+        out_dir=tmp_path / "weak_staged",
+    )
+    result = run_staged_hunt(
+        session,
+        config=cfg,
+        vision=vision_scattered,
+        logger=log,
+        submit=False,
+    )
+    session.close()
+    assert result["answer"] is None
+    sharp = result.get("sharp") or {}
+    assert sharp.get("early_abort") == "weak_consensus"
+    assert sharp.get("gate_ok") is False
+    stage_names = [s["name"] for s in result["stages"]]
+    assert "slew" not in stage_names
+    assert "mid_refine" not in stage_names
+    assert "refine" not in stage_names
+
+
+def test_deep_singleton_large_allows_slew(tmp_path: Path):
+    """One large coarse hit with weak consensus still slews (singleton-large)."""
+    from sem_hunt.budget_governor import make_governor
+    from sem_hunt.staged_hunt import deep_hunt_config
+    from sem_hunt.vision_detect import VisionHit
+    from sem_hunt.vision_prompts import LocatePromptSpec
+
+    plant = (12e-6, -35e-6)
+    session = FakeSEMSession(task="try-hunt-particle-find", particle_xy=plant)
+    session.set(tilt=0.0, rot=0.0, srot=0.0, focus=0.0112, wd=0.0112)
+    session.set(stageX=plant[0], stageY=plant[1])
+    log = TraceLogger(tmp_path / "singleton.jsonl", also_stdout=False)
+    calls = {"n": 0}
+
+    def vision_one_large(gray, spec: LocatePromptSpec, readouts):
+        import json
+
+        calls["n"] += 1
+        # Only centre-ish cell returns a large hit; others empty → weak consensus.
+        if calls["n"] != 5:
+            return [], {"input_tokens": 0, "output_tokens": 0}, '{"detections":[]}'
+        h, w = int(gray.shape[0]), int(gray.shape[1])
+        hit = VisionHit(
+            u=w / 2.0,
+            v=h / 2.0,
+            radius_px=16.0,
+            label="loose particle",
+            confidence=0.7,
+            note="Compact oval bead",
+        )
+        return [hit], {"input_tokens": 0, "output_tokens": 0}, json.dumps(
+            {"detections": [hit.as_dict()]}
+        )
+
+    cfg = deep_hunt_config(
+        task_id="try-hunt-particle-find",
+        grid_half=1,
+        refine_stack_frames=2,
+        burn_to_target=False,
+        dual_detector_confirm=False,
+        manual_focus=False,
+        allow_singleton_large=True,  # deep default is False; exercise the exception
+        governor=make_governor(use_phase2_prior=False),
+        out_dir=tmp_path / "singleton_staged",
+    )
+    result = run_staged_hunt(
+        session,
+        config=cfg,
+        vision=vision_one_large,
+        logger=log,
+        submit=False,
+    )
+    session.close()
+    stage_names = [s["name"] for s in result["stages"]]
+    assert "slew" in stage_names
+    sharp = result.get("sharp") or {}
+    assert sharp.get("early_abort") != "weak_consensus"
+
+
+def test_deep_max_radius_filter_drops_fov_blob(tmp_path: Path):
+    """FOV-wide radius hits are dropped by max_radius_px before ranking."""
+    from sem_hunt.staged_hunt import StagedHuntConfig, _apply_hit_filters
+
+    cfg = StagedHuntConfig(max_radius_px=80.0, min_radius_px=8.0, min_confidence=0.0)
+    hits = [
+        {"radius_px": 300.0, "confidence": 0.9, "label": "loose particle", "note": "bead"},
+        {"radius_px": 12.0, "confidence": 0.6, "label": "loose particle", "note": "bead"},
+    ]
+    kept = _apply_hit_filters(hits, cfg=cfg, pixel=1e-7, apply_max_radius=True)
+    assert len(kept) == 1
+    assert kept[0]["radius_px"] == 12.0
+    # Mid/refine must not apply the coarse max-radius cap.
+    mid = _apply_hit_filters(
+        [{"radius_px": 85.0, "confidence": 0.6, "label": "loose particle", "note": "bead"}],
+        cfg=cfg,
+        pixel=1e-7,
+        apply_max_radius=False,
+    )
+    assert len(mid) == 1
 
 
 def test_staged_hunt_deep_dry_proposes(tmp_path: Path):
@@ -141,6 +300,7 @@ def test_staged_hunt_deep_dry_proposes(tmp_path: Path):
         refine_stack_frames=2,
         burn_to_target=False,
         dual_detector_confirm=False,
+        require_strong_consensus=False,
         governor=make_governor(use_phase2_prior=False),
         out_dir=tmp_path / "deep_staged",
     )

@@ -47,12 +47,14 @@ _GAP_PARTICLE_CUE = (
 )
 
 _PARTICLE_FIND_CUE = (
-    "Locate the centre of the large loose particle on the sample. Prefer an "
-    "isolated compact foreign body (bead, oval blob, debris) sitting on or "
-    "above the patterned surface — clearly larger than dust speckles. "
-    "Reject die geometry: pad corners, L-junctions, track edges, etched "
-    "windows, finger tips, and bright rectilinear borders. Do not report an "
-    "edge or corner as the particle. Report the particle centre only."
+    "Locate the centre of the large loose particle on the sample. Prefer the "
+    "largest compact foreign body (bead, oval blob, debris) — including when it "
+    "sits on MEMS comb fingers, pads, or other patterned structure. Size beats "
+    "isolation: a bigger contaminant on the comb beats smaller dust on bare die. "
+    "Reject die geometry alone: pad corners, L-junctions, track edges, etched "
+    "windows, bare finger tips, and bright rectilinear borders with no foreign "
+    "blob. Do not report an edge or corner as the particle. Report the particle "
+    "centre only."
 )
 
 _CUE_BY_VARIANT: Mapping[str, str] = {

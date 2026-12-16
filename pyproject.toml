@@ -40,6 +40,8 @@ sem-hunt-survey-mosaic-presets = "sem_hunt.survey_mosaic_presets:main"
 sem-hunt-survey-campaign = "sem_hunt.survey_campaign:main"
 sem-hunt-sandbox-adversity = "sem_hunt.sandbox_adversity:main"
 sem-hunt-vision-detect = "sem_hunt.vision_detect:main"
+sem-hunt-challenge-status = "sem_hunt.challenge_status:main"
+sem-hunt-operator-status = "sem_hunt.operator_status:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sem_hunt"]

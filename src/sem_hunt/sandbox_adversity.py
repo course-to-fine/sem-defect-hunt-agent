@@ -135,7 +135,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--grid-half",
         type=int,
         default=None,
-        help="Coarse grid half-width (staged-vision; default 1, or 3 for --profile deep).",
+        help="Coarse grid half-width (staged-vision; default 2 for deep, else 1).",
     )
     p.add_argument(
         "--stack-frames",
@@ -185,7 +185,8 @@ def main(argv: list[str] | None = None) -> int:
 
     grid_half = args.grid_half
     if grid_half is None:
-        grid_half = 3 if args.profile == "deep" else 1
+        # Deep: $5\times5$ coverage; other profiles stay lean $3\times3$.
+        grid_half = 2 if str(args.profile) == "deep" else 1
 
     if args.estimate_only:
         est = estimate_vision_hunt(
@@ -447,6 +448,7 @@ def run_trial(
             actual_actions=session.actions_used,
             actual_instrument_s=session.time_s_used,
         ).as_dict()
+        sharp = hunt.get("sharp") if isinstance(hunt.get("sharp"), dict) else {}
         result = {
             "trial_dir": str(trial_dir),
             "task": task_id,
@@ -458,6 +460,8 @@ def run_trial(
             "answer": hunt.get("answer"),
             "proposals": hunt.get("proposals", [hunt.get("answer")] if hunt.get("answer") else []),
             "note": hunt.get("note") or hunt.get("error"),
+            "gate_ok": sharp.get("gate_ok"),
+            "sharp": sharp,
             "actions_used": session.actions_used,
             "instrument_s_used": session.time_s_used,
             "wall_s": wall_s,

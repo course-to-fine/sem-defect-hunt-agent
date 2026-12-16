@@ -38,7 +38,13 @@ uv run python -m sem_hunt.practice --dry-run --task try-hunt-particle-find
 # locate (dry-run mock, live Messages API):
 # uv run python -m sem_hunt.practice --dry-run --engine vision --task try-hunt-particle-find
 # console scripts also: sem-hunt-practice, sem-hunt-validate, sem-hunt-survey,
-#   sem-hunt-sandbox-adversity
+#   sem-hunt-sandbox-adversity, sem-hunt-challenge-status
+```
+
+Read-only challenge status (leaderboard row, attempts left, open session). Does not start a run. Needs `uv sync --group live` and `SEMTWIN_KEY`.
+
+```bash
+uv run python -m sem_hunt.challenge_status
 ```
 
 Sandbox adversity rehearsal (challenge-like start; no `Client.start` / submit). Default engine: staged-vision (recover → Claude locate → pixel→stage → propose). Details: [`docs/campaigns/sandbox-adversity.md`](docs/campaigns/sandbox-adversity.md).

@@ -15,6 +15,8 @@ Clock: [milestones.md](../../../docs/campaigns/milestones.md).
 
 Never `Start` scored `hunt-*`. Never log API keys.
 
+Before burning live particle-find after a sandbox NO-GO, run the agentic sandbox loop in [sem-particle-find-sandbox](../sem-particle-find-sandbox/SKILL.md) until `sandbox_validate_particle` returns **GO** (machine criteria — not a human PNG veto).
+
 ## Resume vs restart
 
 | | Resume (default) | Restart (`--restart`) |
@@ -40,6 +42,8 @@ uv run python -m sem_hunt.practice --live --task try-hunt-particle-find --restar
 ```
 
 Check remaining budget before a long deep sweep: twin `state.run.time_used` / `wall_used` / `actions_used`.
+
+While the burn is in flight, post phase, progress, ETA, and result with [sem-operator-status](../sem-operator-status/SKILL.md).
 
 ## Engines
 

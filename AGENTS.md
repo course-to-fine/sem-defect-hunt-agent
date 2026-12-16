@@ -72,3 +72,6 @@ This repository is **sem-defect-hunt-agent**: Bracara Virtual SEM Defect Hunt (3
 | [sem-vision-prompt](.cursor/skills/sem-vision-prompt/SKILL.md) | Versioned locate prompt contract + task cues; shared by staged-vision and VisionHunt; pixel axes SoT |
 | [sem-campaign-report](.cursor/skills/sem-campaign-report/SKILL.md) | Markdown campaign reports (survey + adversity + phase1 sandbox); replaces review.html |
 | [sem-practice-burn](.cursor/skills/sem-practice-burn/SKILL.md) | Live `try-hunt-*` resume/restart, deep governor, sharp gate / ledger; `--engine vision` is frame-by-frame Claude; never scored `hunt-*` |
+| [sem-particle-find-sandbox](.cursor/skills/sem-particle-find-sandbox/SKILL.md) | Agentic improve-until-pass for particle-find sandbox (machine GO/NO-GO; no human PNG veto gate); never challenge start / scored `hunt-*` |
+| [sem-challenge-status](.cursor/skills/sem-challenge-status/SKILL.md) | Read-only leaderboard + challenge list + `scores/me` for every `try-hunt-*` / `hunt-*`; never starts a run |
+| [sem-operator-status](.cursor/skills/sem-operator-status/SKILL.md) | Live phase, progress, ETA, and result lines for sandbox and practice runs; read-only, never starts a run |

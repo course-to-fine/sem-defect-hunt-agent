@@ -4,9 +4,9 @@ Date: 2026-12-15. Practice only (0 points). Scored `hunt-particle-find` stays fr
 
 Ledger: [attempt-ledger.md](challenges/attempt-ledger.md). Clock: [milestones.md](milestones.md). Briefing: [try-hunt-particle-find.md](challenges/try-hunt-particle-find.md).
 
-**Identity-gate sandbox follow-up:** [phase2-particle-find-sandbox-validation.md](phase2-particle-find-sandbox-validation.md) — **CONDITIONAL GO** (refuse path pass; particle corroboration not shown on that seed).
+**Identity-gate sandbox follow-up:** [phase2-particle-find-sandbox-validation.md](phase2-particle-find-sandbox-validation.md) — **GO-with-veto**.
 
-**Server now (post deep submit on restarted sample):** status `open`, session `T7pad5atLWCJ8QZUqG0-Ng`, **2 attempts left**, score $0$, tries $= 2$ (one restart already used).
+**Server check (after a6):** status `open`, session `QGJ44iLLv-uQTHmx1Ya6pw`, **3 attempts left**, `attempts_used=0`, `tries=4`, actions 12. Wall is $\approx 493\,\mathrm{s}$, not the ~68 s a6 burn — the open run’s clock kept going. a4–a6: **no submit**. Locate still open. Ledger: [attempt-ledger.md](challenges/attempt-ledger.md).
 
 ## Verdict
 
@@ -56,7 +56,7 @@ Representative frames (gitignored):
 2. **No refine corroboration gate** — empty or low-conf refine must **block submit**, not fall back blindly.
 3. **No multi-cell consensus** — single best coarse cell is enough to slew; need ≥2 neighbouring cells or a mid-mag re-detect on the same feature.
 4. **Wall clock is the scarce resource** — long Claude grids burn $t$ without improving identity. Next run should spend wall on **fewer, better** vision calls + human-in-the-loop veto if needed, not max grid by default.
-5. **Attempts left = 2 on an open sample** — one more bad geometry submit wastes a scarce attempt; optimize **before** resume.
+5. **Current try has 3 attempts left** (a6 restart) and wall already $\approx 493\,\mathrm{s}$. A bad geometry submit still wastes a scarce attempt; do not resume from the stale “2 attempts left” figure.
 
 ## Optimize the next run (concrete)
 

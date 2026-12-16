@@ -163,6 +163,7 @@ High-level: `semtwin.Client` / `Session` (`start`, `set`, `wait`, `act`, `acquir
 | Phase 1 sandbox validate | `python -m sem_hunt.validate` |
 | Live practice challenge (Phase 2+) | `python -m sem_hunt.practice --live --task try-hunt-particle-find` |
 | Live pytest | `pytest -m live` (skips without `SEMTWIN_KEY`) |
+| Challenge status (no start) | `python -m sem_hunt.challenge_status` |
 
 Locate engines (Claude on a live run; planted mock on dry-run): `--engine staged-vision` (default) or `--engine vision` (`VisionHuntPolicy`). [sandbox-adversity.md](../campaigns/sandbox-adversity.md).
 
