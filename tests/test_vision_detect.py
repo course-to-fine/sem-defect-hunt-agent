@@ -15,7 +15,10 @@ from sem_hunt.vision_detect import (
     VisionHit,
     add_usage,
     build_vision_prompts,
+    downscale_rgb8,
+    falsecolor_etd_bse,
     load_challenge_briefing,
+    locate_views,
     main,
     package_tile_rgb8,
     parse_anthropic_key_from_keys_md,
@@ -28,6 +31,7 @@ from sem_hunt.vision_detect import (
     scale_hits_to_full,
     usage_from_message,
 )
+from sem_hunt.vision_prompts import LocatePromptSpec
 
 
 def test_load_challenge_briefing_particle_find():
@@ -67,11 +71,27 @@ def test_parse_vision_json_plain_and_fenced():
     hits = parse_vision_json(plain)
     assert len(hits) == 1
     assert hits[0].u == 10 and hits[0].v == 20
+    assert hits[0].keep is None
+    assert hits[0].object_class == ""
 
     fenced = "```json\n" + plain + "\n```\nThanks."
     hits2 = parse_vision_json(fenced)
     assert len(hits2) == 1
     assert hits2[0].label == "bead"
+
+
+def test_parse_vision_json_structured_v2():
+    raw = (
+        '{"detections":[{"u":1,"v":2,"radius_px":8,"label":"bead","confidence":0.8,'
+        '"object_class":"particle","morphology":"compact","on_geometry":true,"keep":true,'
+        '"note":"ok"}]}'
+    )
+    hits = parse_vision_json(raw)
+    assert len(hits) == 1
+    assert hits[0].object_class == "particle"
+    assert hits[0].morphology == "compact"
+    assert hits[0].on_geometry is True
+    assert hits[0].keep is True
 
 
 def test_parse_vision_json_empty():
@@ -94,10 +114,24 @@ def test_pixel_to_stage_centre_and_left():
 
 
 def test_scale_hits_to_full():
-    hits = [VisionHit(u=100, v=50, radius_px=10, label="bead", confidence=0.8)]
+    hits = [
+        VisionHit(
+            u=100,
+            v=50,
+            radius_px=10,
+            label="bead",
+            confidence=0.8,
+            object_class="particle",
+            morphology="compact",
+            on_geometry=False,
+            keep=True,
+        )
+    ]
     scaled = scale_hits_to_full(hits, scale_u=2.0, scale_v=2.0)
     assert scaled[0].u == 200 and scaled[0].v == 100
     assert scaled[0].radius_px == 20
+    assert scaled[0].object_class == "particle"
+    assert scaled[0].keep is True
 
 
 def test_package_tile_downscale():
@@ -333,6 +367,70 @@ def test_cli_dual_etd_bse_dry_run(tmp_path: Path):
     )
     probe = json.loads((out / "probe.json").read_text(encoding="utf-8"))
     assert probe["prepared"] is True
+
+
+def test_falsecolor_channels_and_shape_refuse():
+    etd = np.array([[0, 10], [20, 100]], dtype=np.uint8)
+    bse = np.array([[100, 0], [0, 50]], dtype=np.uint8)
+    rgb = falsecolor_etd_bse(etd, bse)
+    assert rgb.shape == (2, 2, 3)
+    assert int(rgb[..., 2].sum()) == 0
+    assert int(rgb[1, 1, 0]) >= int(rgb[0, 0, 0])
+    assert int(rgb[0, 0, 1]) >= int(rgb[0, 1, 1])
+    with pytest.raises(ValueError, match="shapes differ"):
+        falsecolor_etd_bse(etd, bse[:1])
+
+
+def test_downscale_rgb8_keeps_channels():
+    rgb = np.zeros((2000, 1000, 3), dtype=np.uint8)
+    rgb[..., 0] = 200
+    rgb[..., 1] = 10
+    view, meta = downscale_rgb8(rgb, max_edge=100)
+    assert max(view.shape[:2]) <= 100
+    assert float(view[..., 0].mean()) > float(view[..., 1].mean())
+    assert int(view[..., 2].max()) == 0
+    assert meta["scale_u"] > 1
+
+
+def test_locate_views_falsecolor_is_not_restretched(monkeypatch):
+    import base64
+    import io
+
+    seen: dict[str, object] = {}
+
+    def _fake(**kwargs):
+        seen["images"] = kwargs["images"]
+        seen["user"] = kwargs["user"]
+        return '{"detections":[]}', {"input_tokens": 1, "output_tokens": 1}
+
+    monkeypatch.setattr("sem_hunt.vision_detect.call_anthropic_vision", _fake)
+    rgb = np.zeros((8, 8, 3), dtype=np.uint8)
+    rgb[..., 0] = 255
+    rgb[..., 1] = 10
+    hits, usage, _raw = locate_views(
+        [("", rgb)],
+        LocatePromptSpec(
+            task_id="try-hunt-particle-find",
+            detectors=("etd", "bse"),
+            fusion="falsecolor",
+            width_px=8,
+            height_px=8,
+        ),
+        model="claude-sonnet-5-5",
+        api_key="sk-test",
+    )
+    assert hits == []
+    assert usage["input_tokens"] == 1
+    user = str(seen["user"])
+    assert "red = ETD" in user
+    assert "aligned views" not in user.lower()
+    images = seen["images"]
+    assert isinstance(images, list) and len(images) == 1
+    blob = base64.standard_b64decode(images[0][1])
+    sent = np.asarray(Image.open(io.BytesIO(blob)))
+    assert float(sent[..., 0].mean()) > 200
+    assert float(sent[..., 1].mean()) < 30
+    assert int(sent[..., 2].max()) == 0
 
 
 @pytest.mark.vision

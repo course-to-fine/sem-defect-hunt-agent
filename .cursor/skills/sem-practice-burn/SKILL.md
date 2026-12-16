@@ -49,7 +49,7 @@ While the burn is in flight, post phase, progress, ETA, and result with [sem-ope
 
 Default `--engine staged-vision` is the path in the commands above (recover, median stack, Claude locate, deep profile, sharp gate).
 
-`--engine vision` is `VisionHuntPolicy`: Claude locate on each acquired frame (`locate-prompt-v1`), mag ladder $150 / 400 / 1200$, no stack and no sharp gate. Dry-run uses `mock_planted_vision` (no API key). It replaces the retired brightness `BlobHuntPolicy`. Do not use it as the Phase 2 deep burn.
+`--engine vision` is `VisionHuntPolicy`: Claude locate on each acquired frame (`locate-prompt-v2`), mag ladder $150 / 400 / 1200$, no stack and no sharp gate. Dry-run uses `mock_planted_vision` (no API key). It replaces the retired brightness `BlobHuntPolicy`. Do not use it as the Phase 2 deep burn.
 
 ## Deep profile + governor
 

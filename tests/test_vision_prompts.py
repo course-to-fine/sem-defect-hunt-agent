@@ -1,14 +1,16 @@
-"""Locate prompt contract (locate-prompt-v1) golden checks."""
+"""Locate prompt contract (locate-prompt-v2) golden checks."""
 
 from __future__ import annotations
 
 from sem_hunt.vision_prompts import (
+    CLASSIFICATION_CONTRACT,
     COORDINATE_CONTRACT,
     JSON_DETECTION_SCHEMA,
     LOCATE_PROMPT_VERSION,
     LocatePromptSpec,
     build_locate_prompts,
     build_locate_prompts_from_tile_meta,
+    build_vision_retry_notes,
     cue_for_task,
 )
 from sem_hunt.vision_detect import build_vision_prompts
@@ -28,9 +30,13 @@ def test_locate_prompt_version_and_contract():
         )
     )
     assert bundle.version == LOCATE_PROMPT_VERSION
+    assert LOCATE_PROMPT_VERSION == "locate-prompt-v2"
     assert LOCATE_PROMPT_VERSION in bundle.system
     assert COORDINATE_CONTRACT in bundle.user
+    assert CLASSIFICATION_CONTRACT in bundle.user
     assert JSON_DETECTION_SCHEMA in bundle.user
+    assert "object_class" in bundle.user
+    assert '"keep"' in bundle.user or "keep" in bundle.user
     assert "1024" in bundle.user and "768" in bundle.user
     assert "finger" in bundle.cue.lower() or "gap" in bundle.cue.lower()
     assert "untilted" in bundle.user.lower() or "tilt=rot=srot=0" in bundle.user
@@ -57,6 +63,9 @@ def test_gap_cue_and_generic_cue():
     particle = cue_for_task("try-hunt-particle-find").lower()
     assert "loose particle" in particle or "large" in particle
     assert "corner" in particle or "reject" in particle
+    assert "keep=true" in particle or "keep=false" in particle
+    gap = cue_for_task("try-hunt-gap-particle").lower()
+    assert "keep=true" in gap or "keep=false" in gap
 
 
 def test_wrapper_build_vision_prompts_still_json():
@@ -82,3 +91,68 @@ def test_from_tile_meta_adapter():
     assert bundle.meta["width_px"] == 80
     assert bundle.meta["height_px"] == 64
     assert "BSE" in bundle.user
+
+
+def test_vision_retry_notes_in_user_prompt():
+    notes = build_vision_retry_notes(
+        [
+            {
+                "u": 12.0,
+                "v": 34.0,
+                "object_class": "geometry",
+                "morphology": "elongated",
+                "keep": False,
+                "filtered": "keep_false",
+                "note": "finger tip",
+            }
+        ],
+        task_id="try-hunt-particle-find",
+    )
+    assert "RETRY (same frame)" in notes
+    assert "finger tip" in notes
+    bundle = build_locate_prompts(
+        LocatePromptSpec(
+            task_id="try-hunt-particle-find",
+            width_px=64,
+            height_px=64,
+            extra_notes=notes,
+        )
+    )
+    assert "RETRY (same frame)" in bundle.user
+    assert "keep_false" in bundle.user
+
+
+def test_falsecolor_view_line_keeps_contract_version():
+    bundle = build_locate_prompts(
+        LocatePromptSpec(
+            task_id="try-hunt-particle-find",
+            width_px=64,
+            height_px=48,
+            detectors=("etd", "bse"),
+            fusion="falsecolor",
+        )
+    )
+    assert bundle.version == "locate-prompt-v2"
+    assert LOCATE_PROMPT_VERSION in bundle.system
+    assert "red = ETD" in bundle.user
+    assert "green = BSE" in bundle.user
+    assert "blue = 0" in bundle.user
+    assert "Coordinates are on this image grid" in bundle.user
+    assert "aligned views" not in bundle.user.lower()
+    assert "first (primary)" not in bundle.user
+    assert bundle.meta["fusion"] == "falsecolor"
+    assert COORDINATE_CONTRACT in bundle.user
+
+
+def test_dual_png_view_line_unchanged_without_fusion():
+    bundle = build_locate_prompts(
+        LocatePromptSpec(
+            task_id="try-hunt-particle-find",
+            width_px=64,
+            height_px=48,
+            detectors=("ETD", "BSE"),
+        )
+    )
+    assert "aligned views in order" in bundle.user
+    assert bundle.meta["fusion"] == ""
+    assert "red = ETD" not in bundle.user

@@ -23,7 +23,9 @@ Never invent tilt-corrected pixel→stage maps. Recovery must set `tilt=rot=srot
 
 Do **not** use this skill for median stacking, dual ETD/BSE CLI recipes, or model listing — that is anthropic-vision-defect.
 
-## Locked contract (`locate-prompt-v1`)
+## Locked contract (`locate-prompt-v2`)
+
+Bump `LOCATE_PROMPT_VERSION` when changing axes, twin map, JSON fields, or classification enums.
 
 Every locate prompt must include:
 
@@ -31,10 +33,13 @@ Every locate prompt must include:
 2. **Centre** — `u_c = width/2`, `v_c = height/2`.
 3. **Twin map** — image left/top ↔ higher stage $X$/$Y$:  
    $x = x_0 - (u-u_c)\cdot\mathrm{pixel}$, $y = y_0 - (v-v_c)\cdot\mathrm{pixel}$.
-4. **JSON only** — `detections[]` with `u`, `v`, `radius_px`, `label`, `confidence`, `note`.
-5. **Version stamp** — `LOCATE_PROMPT_VERSION` in system text and trace meta.
+4. **JSON only** — `detections[]` with `u`, `v`, `radius_px`, `object_class`, `morphology`, `on_geometry`, `keep`, `label`, `confidence`, `note`.
+5. **Classification** — `object_class` ∈ {particle, gap_particle, geometry, elongated, other}; `morphology` ∈ {compact, elongated, unknown}; `keep` true only for the task-cue target.
+6. **Version stamp** — `LOCATE_PROMPT_VERSION` in system text and trace meta.
 
-Constants: `COORDINATE_CONTRACT`, `JSON_DETECTION_SCHEMA`, `LOCATE_PROMPT_VERSION` in `vision_prompts.py`. Unit tests assert these substrings — bump the version string when the contract changes.
+Constants: `COORDINATE_CONTRACT`, `CLASSIFICATION_CONTRACT`, `JSON_DETECTION_SCHEMA`, `LOCATE_PROMPT_VERSION` in `vision_prompts.py`. Unit tests assert these substrings — bump the version string when the contract changes.
+
+Identity filtering uses structured fields first (`filter_identity_hits`); free-text regex is legacy fallback only. Deep mid/refine may also call a Haiku text judge on top-N survivors (see `vision_judge.py`).
 
 ## How to add a task cue
 

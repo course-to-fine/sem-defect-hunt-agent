@@ -74,14 +74,14 @@ All current active Claude API models report `capabilities.image_input.supported`
 
 ## Hunt wiring
 
-Locate hunts call `live_claude_vision` (`staged_hunt.py`), which uses `call_anthropic_vision` and the locate-prompt contract. They do not start a challenge. Prompt wording stays in [sem-vision-prompt](../sem-vision-prompt/SKILL.md).
+Locate hunts call `live_claude_vision` (`staged_hunt.py`), which uses `call_anthropic_vision` and the locate-prompt contract. They do not start a challenge. Prompt wording stays in [sem-vision-prompt](../sem-vision-prompt/SKILL.md). Deep mid/refine may also call a text-only Haiku judge (`vision_judge.py`) on top-N candidates after structured identity filtering — no image in that call.
 
 | Engine | Prep | Command |
 | --- | --- | --- |
 | `staged-vision` (default) | Median stack, then Claude | `sem_hunt.practice` / `sandbox_adversity` |
 | `vision` (`VisionHuntPolicy`) | Current acquire; no stack | `--engine vision` |
 
-Dry-run passes `mock_planted_vision` and does not spend API tokens. Live default model is `claude-sonnet-5-5` (`--model`).
+Dry-run passes `mock_planted_vision` and does not spend API tokens (judge skipped for mock). Live default model is `claude-sonnet-5-5` (`--model`).
 
 ## CLI recipes
 

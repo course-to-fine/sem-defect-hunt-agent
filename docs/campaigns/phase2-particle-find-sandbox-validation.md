@@ -60,6 +60,22 @@ uv run python -m sem_hunt.practice --live --task try-hunt-particle-find \
 
 Ledger: [attempt-ledger.md](challenges/attempt-ledger.md). One submit max. Twin grade is the only true accept.
 
+## Handoff — next step (2026-12-16; move to other server)
+
+**Stop here.** Development continues on another host. Do not open scored `hunt-*`.
+
+**Landed this session**
+
+- `vision_retry_max=1` on deep (same-frame identity re-ask) in [`staged_hunt.py`](../../src/sem_hunt/staged_hunt.py) + [`build_vision_retry_notes`](../../src/sem_hunt/vision_prompts.py); unit + forced live smoke OK
+- Sandbox `…T110044Z` (master-seed 110): scorer **GO** ($n_{\text{positive}}=1$)
+- Practice **a12** (`traces/phase2-live-particle-find-a12/`): try 7 session `8tVFDBbOXz6-2CM4Ux3Wrw` still **open**, **3 attempts left**, ~72 act / ~397 s used — **no submit**; `early_abort=mid_miss` after singleton slew ($r=28$, conf 0.3); mid saw pad-corner FP, retry empty
+
+**Next lever (one change)**
+
+Wrong coarse ranking / singleton target — not more retries. Diagnose a12 coarse winners vs mid PNG, then adjust cue / prefer-largest / singleton floor / consensus. Re-sandbox until GO holds with fewer refine-empty trials; resume a12 or `--restart` only after mid+refine keep a particle. Still one submit max on live.
+
+**Bring / sync:** git tree (incl. uncommitted `vision_retry` if not pushed), `.env` / `.local/keys.md` (never commit), and traces above if useful for diagnosis.
+
 ## Explicitly out of scope
 
 - Human PNG veto as a required validation gate

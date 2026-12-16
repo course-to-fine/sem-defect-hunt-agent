@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from sem_hunt.vision_filter import (
+    allowlist_for_task,
     cluster_consensus,
     filter_geometry_hits,
+    filter_identity_hits,
     hit_rank_physical,
     is_elongated_noncompact,
     is_geometry_hit,
@@ -126,6 +128,39 @@ def test_elongated_diagonal_comb_rejected():
     assert filter_geometry_hits([hit]) == []
 
 
+def test_finger_tip_fp_rejected():
+    """a9b: large blob at bottom of vertical finger-like lines must not slew."""
+    from sem_hunt.vision_filter import is_finger_tip_fp
+
+    hit = {
+        "label": "loose particle",
+        "note": (
+            "Largest compact bright textured blob, at the bottom of the "
+            "vertical finger-like lines inside the raised region."
+        ),
+        "confidence": 0.35,
+        "radius_px": 55.0,
+    }
+    assert is_finger_tip_fp(hit) is True
+    assert filter_geometry_hits([hit]) == []
+
+
+def test_compact_bead_away_from_fingers_kept():
+    from sem_hunt.vision_filter import is_finger_tip_fp
+
+    hit = {
+        "label": "loose particle",
+        "note": (
+            "Small bright compact blob inside the upper-right die region, "
+            "away from the rectilinear borders and comb fingers."
+        ),
+        "confidence": 0.35,
+        "radius_px": 4.0,
+    }
+    assert is_finger_tip_fp(hit) is False
+    assert len(filter_geometry_hits([hit])) == 1
+
+
 def test_empty_note_allowed():
     hit = {"label": "x", "note": "", "confidence": 0.5, "radius_px": 10.0}
     assert is_geometry_hit(hit) is False
@@ -183,3 +218,82 @@ def test_cluster_consensus():
     assert strong2 is True
     assert len(cluster2) == 2
     assert best2["stage_x"] == a["stage_x"]
+
+
+def test_allowlist_for_task():
+    assert "particle" in allowlist_for_task("try-hunt-particle-find")
+    assert "gap_particle" in allowlist_for_task("try-hunt-gap-particle")
+    assert "particle" in allowlist_for_task("try-hunt-gap-particle")
+
+
+def test_filter_identity_structured_keep_false():
+    hit = {
+        "label": "corner",
+        "note": "anything",
+        "object_class": "geometry",
+        "morphology": "unknown",
+        "keep": False,
+        "confidence": 0.9,
+        "radius_px": 40.0,
+    }
+    assert filter_identity_hits([hit], task_id="try-hunt-particle-find") == []
+
+
+def test_filter_identity_structured_wrong_class():
+    hit = {
+        "label": "fiber",
+        "note": "",
+        "object_class": "elongated",
+        "morphology": "elongated",
+        "keep": True,
+        "confidence": 0.8,
+        "radius_px": 50.0,
+    }
+    out = filter_identity_hits([hit], task_id="try-hunt-particle-find")
+    assert out == []
+
+
+def test_filter_identity_structured_particle_kept():
+    hit = {
+        "label": "bead",
+        "note": "compact on comb",
+        "object_class": "particle",
+        "morphology": "compact",
+        "on_geometry": True,
+        "keep": True,
+        "confidence": 0.7,
+        "radius_px": 20.0,
+    }
+    kept = filter_identity_hits([hit], task_id="try-hunt-particle-find")
+    assert len(kept) == 1
+
+
+def test_filter_identity_elongated_morphology_dropped():
+    hit = {
+        "label": "debris",
+        "note": "",
+        "object_class": "particle",
+        "morphology": "elongated",
+        "keep": True,
+        "confidence": 0.6,
+        "radius_px": 30.0,
+    }
+    assert filter_identity_hits([hit], task_id="try-hunt-particle-find") == []
+
+
+def test_filter_identity_missing_enums_uses_regex():
+    """Legacy prose hits without keep/object_class still use regex."""
+    corner = {
+        "label": "feature",
+        "note": "Bright pad corner with L-junction",
+        "confidence": 0.9,
+        "radius_px": 40.0,
+    }
+    bead = {
+        "label": "loose particle",
+        "note": "Compact oval bead on the surface",
+        "confidence": 0.8,
+        "radius_px": 20.0,
+    }
+    assert filter_identity_hits([corner], task_id="try-hunt-particle-find") == []
+    assert len(filter_identity_hits([bead], task_id="try-hunt-particle-find")) == 1

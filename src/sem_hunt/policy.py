@@ -108,7 +108,7 @@ class VisionHuntPolicy:
     """Claude locate: coarse survey → slew → finer mag → submit.
 
     ``vision`` is a ``VisionFn`` (``live_claude_vision`` on the twin, or
-    ``mock_planted_vision`` in FakeSEM dry-run). Hits use locate-prompt-v1
+    ``mock_planted_vision`` in FakeSEM dry-run). Hits use locate-prompt-v2
     and untilted ``hit_to_stage`` (image left/top ↔ +stage X/Y). Pixel→stage
     is refused until tilt, rotation, and scan rotation are zero.
     """

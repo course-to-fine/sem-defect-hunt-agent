@@ -23,7 +23,7 @@ from sem_hunt.recovery import recover_pose
 from sem_hunt.trace import TraceLogger
 from sem_hunt.vision_filter import (
     cluster_consensus,
-    filter_geometry_hits,
+    filter_identity_hits,
     hit_rank_physical,
     is_singleton_large,
     is_unique_largest,
@@ -36,10 +36,17 @@ from sem_hunt.vision_detect import (
     rgb8_to_png_b64,
     scale_hits_to_full,
 )
+from sem_hunt.vision_judge import (
+    DEFAULT_JUDGE_MODEL,
+    apply_judge_filter,
+    judge_hits,
+)
 from sem_hunt.vision_prompts import (
     LOCATE_PROMPT_VERSION,
     LocatePromptSpec,
     build_locate_prompts,
+    build_vision_retry_notes,
+    cue_for_task,
 )
 
 DEFAULT_COARSE_MAG = 600.0
@@ -117,6 +124,12 @@ class StagedHuntConfig:
     dual_detector_confirm: bool = False
     # Abort mid when FOV is blank — vision otherwise hallucinates beads (seed100).
     mid_min_std: float = 5.0
+    # Text-only Haiku judge on mid/refine top-N (when reject_geometry / deep).
+    judge_top_n: int = 3
+    judge_model: str = DEFAULT_JUDGE_MODEL
+    judge_enabled: bool | None = None  # None → follow reject_geometry
+    # Same-frame Claude re-ask when identity filter empties a non-empty raw list.
+    vision_retry_max: int = 0
 
 
 def deep_hunt_config(**overrides: Any) -> StagedHuntConfig:
@@ -139,9 +152,12 @@ def deep_hunt_config(**overrides: Any) -> StagedHuntConfig:
         manual_focus=True,
         prefer_largest=True,
         burn_to_target=True,
-        min_radius_px=8.0,
+        # Coarse at mag 100: a ~5 µm bead is only ~4 px (a9). Keep px floor low;
+        # singleton_large still requires ≥8 px so a8-style dust cannot slew alone.
+        min_radius_px=4.0,
         max_radius_px=80.0,
-        min_confidence=0.35,
+        # Noisy/defocused coarse often reports the large particle at 0.25–0.30.
+        min_confidence=0.25,
         min_extent_px=15.0,
         sharp_ratio=1.15,
         reject_geometry=True,
@@ -154,6 +170,8 @@ def deep_hunt_config(**overrides: Any) -> StagedHuntConfig:
         singleton_size_ratio=1.0,
         consensus_um=25.0,
         dual_detector_confirm=True,
+        # One same-frame identity re-ask before slew / mid_miss (API cost only).
+        vision_retry_max=1,
         governor=make_governor(use_phase2_prior=True),
     )
     base.update(overrides)
@@ -172,6 +190,101 @@ def _extent_px(conv: Mapping[str, Any]) -> float:
     return 2.0 * float(conv.get("radius_px") or 0.0)
 
 
+def _annotate_conv_from_hit(conv: dict[str, Any], hit: VisionHit) -> None:
+    """Copy locate-v2 classification fields from a VisionHit onto a stage conv."""
+    conv["confidence"] = hit.confidence
+    conv["label"] = hit.label
+    conv["note"] = hit.note
+    conv["radius_px"] = hit.radius_px
+    conv["object_class"] = hit.object_class
+    conv["morphology"] = hit.morphology
+    conv["on_geometry"] = hit.on_geometry
+    conv["keep"] = hit.keep
+
+
+def _judge_enabled(cfg: StagedHuntConfig) -> bool:
+    if cfg.judge_enabled is not None:
+        return bool(cfg.judge_enabled)
+    return bool(cfg.reject_geometry)
+
+
+def _apply_text_judge(
+    hits: Sequence[Mapping[str, Any]],
+    *,
+    cfg: StagedHuntConfig,
+    log: TraceLogger,
+    session: _HuntSession,
+    phase: str,
+    out_dir: Path | None,
+    usage_total: dict[str, int],
+    vision: VisionFn | None,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Judge top-N mid/refine survivors; skip for mock / judge disabled."""
+    if not _judge_enabled(cfg) or cfg.judge_top_n <= 0 or not hits:
+        return [dict(h) for h in hits], usage_total
+    # Dry-run mock path: no API spend.
+    if vision is not None and getattr(vision, "is_mock_vision", False):
+        return [dict(h) for h in hits], usage_total
+
+    ranked = sorted(
+        (dict(h) for h in hits),
+        key=lambda h: hit_rank_physical(h, prefer_largest=cfg.prefer_largest),
+        reverse=True,
+    )
+    top_n = ranked[: int(cfg.judge_top_n)]
+    rest = ranked[int(cfg.judge_top_n) :]
+    try:
+        judged, meta = judge_hits(
+            top_n,
+            task_id=cfg.task_id,
+            cue=cue_for_task(cfg.task_id),
+            model=str(cfg.judge_model or DEFAULT_JUDGE_MODEL),
+        )
+    except RuntimeError as exc:
+        # Missing API key / package: keep enum-filtered hits, log soft fail.
+        log.event(
+            "vision_judge",
+            {"phase": phase, "error": str(exc), "skipped": True},
+            actions_used=session.actions_used,
+            time_s_used=session.time_s_used,
+        )
+        return [dict(h) for h in hits], usage_total
+
+    usage_total = add_usage(usage_total, dict(meta.get("usage") or {}))
+    kept = apply_judge_filter(judged)
+    log.event(
+        "vision_judge",
+        {
+            "phase": phase,
+            "n_in": len(top_n),
+            "n_keep": len(kept),
+            "usage": meta.get("usage"),
+            "decisions": meta.get("decisions"),
+            "model": meta.get("model"),
+        },
+        actions_used=session.actions_used,
+        time_s_used=session.time_s_used,
+    )
+    if out_dir is not None:
+        (out_dir / f"{phase}_judge.json").write_text(
+            json.dumps(
+                {
+                    "phase": phase,
+                    "raw": meta.get("raw"),
+                    "usage": meta.get("usage"),
+                    "decisions": meta.get("decisions"),
+                    "hits_in": top_n,
+                    "hits_out": kept,
+                },
+                indent=2,
+                default=str,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+    return kept + rest, usage_total
+
+
 def _apply_hit_filters(
     hits: Sequence[Mapping[str, Any]],
     *,
@@ -186,7 +299,9 @@ def _apply_hit_filters(
             d["pixel"] = float(pixel)
         enriched.append(d)
     if cfg.reject_geometry:
-        enriched = filter_geometry_hits(enriched, reject_geometry=True)
+        enriched = filter_identity_hits(
+            enriched, task_id=cfg.task_id, reject_geometry=True
+        )
     if cfg.min_confidence > 0:
         kept: list[dict[str, Any]] = []
         for d in enriched:
@@ -216,6 +331,205 @@ def _apply_hit_filters(
             kept_m.append(d)
         enriched = kept_m
     return enriched
+
+
+def _hits_to_stage_convs(
+    hits: Sequence[VisionHit],
+    *,
+    stage_x: float,
+    stage_y: float,
+    pixel: float,
+    width: int,
+    height: int,
+    pose: Mapping[str, Any],
+    extra: Mapping[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Convert vision hits to stage-annotated conversion dicts."""
+    out: list[dict[str, Any]] = []
+    for hit in hits:
+        conv = hit_to_stage(
+            hit.u,
+            hit.v,
+            stage_x=stage_x,
+            stage_y=stage_y,
+            pixel=pixel,
+            width=width,
+            height=height,
+            pose=pose,
+        )
+        _annotate_conv_from_hit(conv, hit)
+        conv["u"] = hit.u
+        conv["v"] = hit.v
+        conv["pixel"] = pixel
+        if extra:
+            conv.update(dict(extra))
+        out.append(conv)
+    return out
+
+
+def _locate_filtered_with_retry(
+    *,
+    gray: np.ndarray,
+    spec: LocatePromptSpec,
+    readouts: Mapping[str, Any],
+    vision: VisionFn,
+    cfg: StagedHuntConfig,
+    log: TraceLogger,
+    session: _HuntSession,
+    phase: str,
+    stage_x: float,
+    stage_y: float,
+    pixel: float,
+    width: int,
+    height: int,
+    pose: Mapping[str, Any],
+    apply_max_radius: bool = False,
+    conv_extra: Mapping[str, Any] | None = None,
+    out_path: Path | None = None,
+    usage_total: dict[str, int],
+    event_extra: Mapping[str, Any] | None = None,
+) -> tuple[
+    list[VisionHit],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    dict[str, int],
+    str,
+    dict[str, Any],
+]:
+    """Vision → stage convert → identity filter; one same-frame retry if emptied.
+
+    Returns ``(hits, filtered, raw_convs, usage_total, raw, meta)``.
+
+    Retry triggers only when the first pass produced raw hits but filters kept
+    none, and ``cfg.vision_retry_max >= 1``. Re-asks on the same PNG with critique
+    notes — no instrument actions.
+    """
+    retries_used = 0
+    critique = ""
+    work_spec = spec
+    hits: list[VisionHit] = []
+    usage: dict[str, int] = {}
+    raw = ""
+    raw_convs: list[dict[str, Any]] = []
+    filtered: list[dict[str, Any]] = []
+
+    max_passes = 1 + max(0, int(cfg.vision_retry_max))
+    for attempt in range(max_passes):
+        hits, usage, raw = vision(gray, work_spec, readouts)
+        usage_total = add_usage(usage_total, usage)
+        raw_convs = _hits_to_stage_convs(
+            hits,
+            stage_x=stage_x,
+            stage_y=stage_y,
+            pixel=pixel,
+            width=width,
+            height=height,
+            pose=pose,
+            extra=conv_extra,
+        )
+        filtered = _apply_hit_filters(
+            raw_convs, cfg=cfg, pixel=pixel, apply_max_radius=apply_max_radius
+        )
+        event_name = phase if attempt == 0 else f"{phase}_retry"
+        payload: dict[str, Any] = {
+            "n_hits": len(hits),
+            "n_kept": len(filtered),
+            "usage": usage,
+            "prompt_version": LOCATE_PROMPT_VERSION,
+            "attempt": attempt,
+            "retries_used": retries_used,
+        }
+        if event_extra:
+            payload.update(dict(event_extra))
+        if attempt > 0:
+            payload["critique_chars"] = len(critique)
+        log.event(
+            event_name,
+            payload,
+            actions_used=session.actions_used,
+            time_s_used=session.time_s_used,
+        )
+        if out_path is not None:
+            suffix = "" if attempt == 0 else f"_retry{attempt}"
+            path = out_path
+            if attempt > 0:
+                path = out_path.with_name(
+                    f"{out_path.stem}{suffix}{out_path.suffix}"
+                )
+            path.write_text(
+                json.dumps(
+                    {
+                        "raw": raw,
+                        "usage": usage,
+                        "hits": [h.as_dict() for h in hits],
+                        "n_kept": len(filtered),
+                        "attempt": attempt,
+                        "critique": critique or None,
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+        if filtered or not hits or attempt + 1 >= max_passes:
+            break
+        # Same-frame identity re-ask (filter copies drop reason tags).
+        kept_uv = {
+            (round(float(c.get("u") or 0.0), 2), round(float(c.get("v") or 0.0), 2))
+            for c in filtered
+        }
+        rejected: list[dict[str, Any]] = []
+        for c in raw_convs:
+            key = (
+                round(float(c.get("u") or 0.0), 2),
+                round(float(c.get("v") or 0.0), 2),
+            )
+            if key in kept_uv:
+                continue
+            d = dict(c)
+            if d.get("keep") is False:
+                d["filtered"] = "keep_false"
+            elif str(d.get("object_class") or "").lower() in {
+                "geometry",
+                "elongated",
+                "other",
+            }:
+                d["filtered"] = "object_class"
+            elif str(d.get("morphology") or "").lower() == "elongated":
+                d["filtered"] = "elongated"
+            else:
+                d["filtered"] = "filtered"
+            rejected.append(d)
+        if not rejected:
+            rejected = [dict(c) for c in raw_convs]
+        critique = build_vision_retry_notes(rejected, task_id=cfg.task_id)
+        base_notes = (spec.extra_notes or "").strip()
+        work_spec = LocatePromptSpec(
+            task_id=spec.task_id,
+            cue_variant=spec.cue_variant,
+            briefing=spec.briefing,
+            width_px=spec.width_px,
+            height_px=spec.height_px,
+            detectors=spec.detectors,
+            mag=spec.mag,
+            hfw_m=spec.hfw_m,
+            pixel_m=spec.pixel_m,
+            stage_x_m=spec.stage_x_m,
+            stage_y_m=spec.stage_y_m,
+            fusion=spec.fusion,
+            extra_notes=(
+                f"{base_notes}\n{critique}".strip() if base_notes else critique
+            ),
+        )
+        retries_used += 1
+
+    meta = {
+        "retries_used": retries_used,
+        "n_raw": len(hits),
+        "n_kept": len(filtered),
+        "critique": critique or None,
+    }
+    return hits, filtered, raw_convs, usage_total, raw, meta
 
 
 @dataclass
@@ -299,10 +613,15 @@ def mock_planted_vision(
             label="planted",
             confidence=0.99,
             note="mock_planted_vision",
+            object_class="particle",
+            morphology="compact",
+            on_geometry=False,
+            keep=True,
         )
         raw = json.dumps({"detections": [hit.as_dict()]})
         return [hit], {"input_tokens": 0, "output_tokens": 0}, raw
 
+    _fn.is_mock_vision = True  # type: ignore[attr-defined]
     return _fn
 
 
@@ -331,6 +650,7 @@ def live_claude_vision(*, model: str = DEFAULT_MODEL, api_key: str | None = None
             stage_x_m=spec.stage_x_m,
             stage_y_m=spec.stage_y_m,
             extra_notes=spec.extra_notes,
+            fusion=spec.fusion,
         )
         bundle = build_locate_prompts(spec_view)
         b64 = rgb8_to_png_b64(rgb)
@@ -493,50 +813,33 @@ def run_staged_hunt(
             stage_x_m=float(ro.get("stageX", gx)),
             stage_y_m=float(ro.get("stageY", gy)),
         )
-        hits, usage, raw = vision(gray, spec, ro)
-        usage_total = add_usage(usage_total, usage)
-        log.event(
-            "vision_coarse",
-            {
-                "cell": i,
-                "stage": [gx, gy],
-                "n_hits": len(hits),
-                "usage": usage,
-                "prompt_version": LOCATE_PROMPT_VERSION,
-            },
-            actions_used=session.actions_used,
-            time_s_used=session.time_s_used,
-        )
-        if out_dir is not None:
-            (out_dir / f"coarse_{i:02d}_raw.json").write_text(
-                json.dumps({"raw": raw, "usage": usage, "hits": [h.as_dict() for h in hits]}, indent=2)
-                + "\n",
-                encoding="utf-8",
-            )
-        raw_convs: list[dict[str, Any]] = []
-        for hit in hits:
-            conv = hit_to_stage(
-                hit.u,
-                hit.v,
+        _hits, filtered, raw_convs, usage_total, _raw, _retry = (
+            _locate_filtered_with_retry(
+                gray=gray,
+                spec=spec,
+                readouts=ro,
+                vision=vision,
+                cfg=cfg,
+                log=log,
+                session=session,
+                phase="vision_coarse",
                 stage_x=float(ro.get("stageX", gx)),
                 stage_y=float(ro.get("stageY", gy)),
                 pixel=pixel,
                 width=w,
                 height=h,
                 pose=session.get_controls(),
+                apply_max_radius=True,
+                conv_extra={
+                    "prompt_version": LOCATE_PROMPT_VERSION,
+                    "cell": i,
+                },
+                out_path=(out_dir / f"coarse_{i:02d}_raw.json") if out_dir else None,
+                usage_total=usage_total,
+                event_extra={"cell": i, "stage": [gx, gy]},
             )
-            conv["confidence"] = hit.confidence
-            conv["label"] = hit.label
-            conv["note"] = hit.note
-            conv["radius_px"] = hit.radius_px
-            conv["pixel"] = pixel
-            conv["prompt_version"] = LOCATE_PROMPT_VERSION
-            conv["cell"] = i
-            conversions.append(conv)
-            raw_convs.append(conv)
-        filtered = _apply_hit_filters(
-            raw_convs, cfg=cfg, pixel=pixel, apply_max_radius=True
         )
+        conversions.extend(raw_convs)
         coarse_hits.extend(filtered)
 
     weak_consensus = False
@@ -585,12 +888,14 @@ def run_staged_hunt(
             best,
             size_ratio=float(cfg.singleton_size_ratio),
         )
+        _floor = float(cfg.min_radius_px) if float(cfg.min_radius_px) > 0 else 8.0
         large_ok = best is not None and is_singleton_large(
             best,
             min_conf=float(cfg.min_confidence),
             min_radius_px=12.0,
-            min_radius_m=5e-6,
-            min_radius_px_floor=max(8.0, float(cfg.min_radius_px)),
+            # Mag-100 ~5 µm beads are ≈4 px; mid_miss still blocks bad slews.
+            min_radius_m=4e-6,
+            min_radius_px_floor=_floor,
         )
         if cfg.allow_singleton_large and unique_ok and large_ok:
             log.event(
@@ -709,52 +1014,39 @@ def run_staged_hunt(
                     stage_x_m=float(ro.get("stageX", best["stage_x"])),
                     stage_y_m=float(ro.get("stageY", best["stage_y"])),
                 )
-                hits, usage, raw = vision(gray, spec, ro)
-                usage_total = add_usage(usage_total, usage)
-                log.event(
-                    "vision_mid",
-                    {
-                        "n_hits": len(hits),
-                        "usage": usage,
-                        "prompt_version": LOCATE_PROMPT_VERSION,
-                    },
-                    actions_used=session.actions_used,
-                    time_s_used=session.time_s_used,
-                )
-                if out_dir is not None:
-                    (out_dir / "mid_refine_raw.json").write_text(
-                        json.dumps(
-                            {
-                                "raw": raw,
-                                "usage": usage,
-                                "hits": [h.as_dict() for h in hits],
-                            },
-                            indent=2,
-                        )
-                        + "\n",
-                        encoding="utf-8",
-                    )
-                mid_convs: list[dict[str, Any]] = []
-                for hit in hits:
-                    conv = hit_to_stage(
-                        hit.u,
-                        hit.v,
+                _hits, mid_filtered, mid_raw, usage_total, _raw, mid_retry = (
+                    _locate_filtered_with_retry(
+                        gray=gray,
+                        spec=spec,
+                        readouts=ro,
+                        vision=vision,
+                        cfg=cfg,
+                        log=log,
+                        session=session,
+                        phase="vision_mid",
                         stage_x=float(ro.get("stageX", best["stage_x"])),
                         stage_y=float(ro.get("stageY", best["stage_y"])),
                         pixel=pixel,
                         width=w,
                         height=h,
                         pose=session.get_controls(),
+                        conv_extra={"phase": "mid"},
+                        out_path=(out_dir / "mid_refine_raw.json") if out_dir else None,
+                        usage_total=usage_total,
                     )
-                    conv["confidence"] = hit.confidence
-                    conv["label"] = hit.label
-                    conv["note"] = hit.note
-                    conv["radius_px"] = hit.radius_px
-                    conv["pixel"] = pixel
-                    conv["phase"] = "mid"
-                    conversions.append(conv)
-                    mid_convs.append(conv)
-                mid_filtered = _apply_hit_filters(mid_convs, cfg=cfg, pixel=pixel)
+                )
+                m.notes["vision_retry"] = mid_retry
+                conversions.extend(mid_raw)
+                mid_filtered, usage_total = _apply_text_judge(
+                    mid_filtered,
+                    cfg=cfg,
+                    log=log,
+                    session=session,
+                    phase="mid",
+                    out_dir=out_dir,
+                    usage_total=usage_total,
+                    vision=vision,
+                )
                 mid_best, _, _ = cluster_consensus(
                     mid_filtered, consensus_um=float(cfg.consensus_um)
                 )
@@ -784,53 +1076,44 @@ def run_staged_hunt(
                         stage_x_m=float(ro_b.get("stageX", best["stage_x"])),
                         stage_y_m=float(ro_b.get("stageY", best["stage_y"])),
                     )
-                    hits_b, usage_b, raw_b = vision(gray_b, spec_b, ro_b)
-                    usage_total = add_usage(usage_total, usage_b)
-                    log.event(
-                        "vision_mid_dual",
-                        {
-                            "detector": alt,
-                            "n_hits": len(hits_b),
-                            "usage": usage_b,
-                            "prompt_version": LOCATE_PROMPT_VERSION,
-                        },
-                        actions_used=session.actions_used,
-                        time_s_used=session.time_s_used,
-                    )
-                    if out_dir is not None:
-                        (out_dir / f"mid_refine_{alt}_raw.json").write_text(
-                            json.dumps(
-                                {
-                                    "raw": raw_b,
-                                    "usage": usage_b,
-                                    "hits": [hh.as_dict() for hh in hits_b],
-                                },
-                                indent=2,
-                            )
-                            + "\n",
-                            encoding="utf-8",
-                        )
-                    dual_convs: list[dict[str, Any]] = []
-                    for hit in hits_b:
-                        conv = hit_to_stage(
-                            hit.u,
-                            hit.v,
+                    _hits_b, dual_f, dual_raw, usage_total, _raw_b, dual_retry = (
+                        _locate_filtered_with_retry(
+                            gray=gray_b,
+                            spec=spec_b,
+                            readouts=ro_b,
+                            vision=vision,
+                            cfg=cfg,
+                            log=log,
+                            session=session,
+                            phase="vision_mid_dual",
                             stage_x=float(ro_b.get("stageX", best["stage_x"])),
                             stage_y=float(ro_b.get("stageY", best["stage_y"])),
                             pixel=pix_b,
                             width=wb,
                             height=hb,
                             pose=session.get_controls(),
+                            conv_extra={"phase": f"mid_{alt}"},
+                            out_path=(
+                                (out_dir / f"mid_refine_{alt}_raw.json")
+                                if out_dir
+                                else None
+                            ),
+                            usage_total=usage_total,
+                            event_extra={"detector": alt},
                         )
-                        conv["confidence"] = hit.confidence
-                        conv["label"] = hit.label
-                        conv["note"] = hit.note
-                        conv["radius_px"] = hit.radius_px
-                        conv["pixel"] = pix_b
-                        conv["phase"] = f"mid_{alt}"
-                        conversions.append(conv)
-                        dual_convs.append(conv)
-                    dual_f = _apply_hit_filters(dual_convs, cfg=cfg, pixel=pix_b)
+                    )
+                    m.notes["vision_retry_dual"] = dual_retry
+                    conversions.extend(dual_raw)
+                    dual_f, usage_total = _apply_text_judge(
+                        dual_f,
+                        cfg=cfg,
+                        log=log,
+                        session=session,
+                        phase=f"mid_{alt}",
+                        out_dir=out_dir,
+                        usage_total=usage_total,
+                        vision=vision,
+                    )
                     dual_best, _, _ = cluster_consensus(
                         dual_f, consensus_um=float(cfg.consensus_um)
                     )
@@ -950,55 +1233,43 @@ def run_staged_hunt(
                 stage_x_m=float(ro.get("stageX", best["stage_x"])),
                 stage_y_m=float(ro.get("stageY", best["stage_y"])),
             )
-            hits, usage, raw = vision(gray, spec, ro)
-            usage_total = add_usage(usage_total, usage)
-            log.event(
-                "vision_refine",
-                {
-                    "n_hits": len(hits),
-                    "usage": usage,
-                    "prompt_version": LOCATE_PROMPT_VERSION,
-                    "sharp_laplacian": sharp_score,
-                },
-                actions_used=session.actions_used,
-                time_s_used=session.time_s_used,
-            )
-            if out_dir is not None:
-                (out_dir / "refine_raw.json").write_text(
-                    json.dumps(
-                        {
-                            "raw": raw,
-                            "usage": usage,
-                            "hits": [hh.as_dict() for hh in hits],
-                            "sharp_laplacian": sharp_score,
-                        },
-                        indent=2,
-                    )
-                    + "\n",
-                    encoding="utf-8",
-                )
-            refine_convs: list[dict[str, Any]] = []
-            for hit in hits:
-                conv = hit_to_stage(
-                    hit.u,
-                    hit.v,
+            _hits, refine_filtered, refine_raw, usage_total, _raw, refine_retry = (
+                _locate_filtered_with_retry(
+                    gray=gray,
+                    spec=spec,
+                    readouts=ro,
+                    vision=vision,
+                    cfg=cfg,
+                    log=log,
+                    session=session,
+                    phase="vision_refine",
                     stage_x=float(ro.get("stageX", best["stage_x"])),
                     stage_y=float(ro.get("stageY", best["stage_y"])),
                     pixel=pixel,
                     width=w,
                     height=h,
                     pose=session.get_controls(),
+                    conv_extra={
+                        "prompt_version": LOCATE_PROMPT_VERSION,
+                        "phase": "refine",
+                    },
+                    out_path=(out_dir / "refine_raw.json") if out_dir else None,
+                    usage_total=usage_total,
+                    event_extra={"sharp_laplacian": sharp_score},
                 )
-                conv["confidence"] = hit.confidence
-                conv["label"] = hit.label
-                conv["note"] = hit.note
-                conv["radius_px"] = hit.radius_px
-                conv["pixel"] = pixel
-                conv["prompt_version"] = LOCATE_PROMPT_VERSION
-                conv["phase"] = "refine"
-                conversions.append(conv)
-                refine_convs.append(conv)
-            refine_filtered = _apply_hit_filters(refine_convs, cfg=cfg, pixel=pixel)
+            )
+            m.notes["vision_retry"] = refine_retry
+            conversions.extend(refine_raw)
+            refine_filtered, usage_total = _apply_text_judge(
+                refine_filtered,
+                cfg=cfg,
+                log=log,
+                session=session,
+                phase="refine",
+                out_dir=out_dir,
+                usage_total=usage_total,
+                vision=vision,
+            )
             refine_best, _, _ = cluster_consensus(
                 refine_filtered, consensus_um=float(cfg.consensus_um)
             )

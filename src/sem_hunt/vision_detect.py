@@ -145,6 +145,41 @@ def add_usage(a: dict[str, int], b: dict[str, int]) -> dict[str, int]:
     return merged
 
 
+_OBJECT_CLASSES = frozenset(
+    {"particle", "gap_particle", "geometry", "elongated", "other"}
+)
+_MORPHOLOGIES = frozenset({"compact", "elongated", "unknown"})
+
+
+def _normalize_object_class(value: Any) -> str:
+    text = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
+    if text in _OBJECT_CLASSES:
+        return text
+    return ""
+
+
+def _normalize_morphology(value: Any) -> str:
+    text = str(value or "").strip().lower()
+    if text in _MORPHOLOGIES:
+        return text
+    return ""
+
+
+def _normalize_optional_bool(value: Any) -> bool | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text in {"true", "yes", "1"}:
+        return True
+    if text in {"false", "no", "0"}:
+        return False
+    return None
+
+
 @dataclass(frozen=True)
 class VisionHit:
     """One model-reported contaminant in original image pixels."""
@@ -155,6 +190,10 @@ class VisionHit:
     label: str
     confidence: float
     note: str = ""
+    object_class: str = ""
+    morphology: str = ""
+    on_geometry: bool | None = None
+    keep: bool | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -205,7 +244,7 @@ def build_vision_prompts(
 ) -> tuple[str, str]:
     """Return (system, user) prompts requesting JSON-only detections.
 
-    Delegates to ``sem_hunt.vision_prompts`` (locate-prompt-v1 contract).
+    Delegates to ``sem_hunt.vision_prompts`` (locate-prompt-v2 contract).
     """
     from sem_hunt.vision_prompts import build_locate_prompts_from_tile_meta
 
@@ -332,6 +371,10 @@ def parse_vision_json(text: str) -> list[VisionHit]:
                     label=str(it.get("label") or "contaminant"),
                     confidence=float(it.get("confidence") or 0.5),
                     note=str(it.get("note") or "")[:200],
+                    object_class=_normalize_object_class(it.get("object_class")),
+                    morphology=_normalize_morphology(it.get("morphology")),
+                    on_geometry=_normalize_optional_bool(it.get("on_geometry")),
+                    keep=_normalize_optional_bool(it.get("keep")),
                 )
             )
         except (KeyError, TypeError, ValueError):
@@ -359,6 +402,10 @@ def scale_hits_to_full(
                 label=h.label,
                 confidence=h.confidence,
                 note=h.note,
+                object_class=h.object_class,
+                morphology=h.morphology,
+                on_geometry=h.on_geometry,
+                keep=h.keep,
             )
         )
     return out
@@ -388,17 +435,48 @@ def pixel_to_stage(
     )
 
 
-def package_tile_rgb8(
-    gray: np.ndarray,
+def falsecolor_etd_bse(etd: np.ndarray, bse: np.ndarray) -> np.ndarray:
+    """One RGB image on the ETD grid: R = ETD, G = BSE, B = 0.
+
+    Each channel uses the same 1–99.5 percentile stretch as ``gray_to_rgb8``.
+    Refuses unequal shapes so ``u``/``v`` stay on one pixel grid.
+    """
+    etd_g = _as_gray2d(etd)
+    bse_g = _as_gray2d(bse)
+    if etd_g.shape != bse_g.shape:
+        raise ValueError(
+            f"ETD and BSE shapes differ: {etd_g.shape} vs {bse_g.shape}"
+        )
+    red = gray_to_rgb8(etd_g)[..., 0]
+    green = gray_to_rgb8(bse_g)[..., 0]
+    blue = np.zeros_like(red)
+    return np.stack([red, green, blue], axis=-1)
+
+
+def _as_gray2d(image: np.ndarray) -> np.ndarray:
+    arr = np.asarray(image)
+    if arr.ndim == 3:
+        arr = arr[..., 0]
+    if arr.ndim != 2:
+        raise ValueError(f"expected a 2-D SEM frame, got shape {arr.shape}")
+    return arr
+
+
+def downscale_rgb8(
+    rgb: np.ndarray,
     *,
     max_edge: int = _DEFAULT_MAX_EDGE,
 ) -> tuple[np.ndarray, dict[str, Any]]:
-    """Stretch tile to uint8 RGB and optionally downscale for API cost.
+    """Downscale an existing uint8 RGB image. Does not restretch channels.
 
     Returns (rgb8, meta) where meta includes scale_u/scale_v to map view→full.
     """
-    full = gray_to_rgb8(gray)
-    h, w = full.shape[:2]
+    full = np.asarray(rgb)
+    if full.ndim != 3 or full.shape[2] != 3:
+        raise ValueError(f"downscale_rgb8 expects HxWx3, got {full.shape}")
+    if full.dtype != np.uint8:
+        full = np.clip(full, 0, 255).astype(np.uint8)
+    h, w = int(full.shape[0]), int(full.shape[1])
     meta: dict[str, Any] = {
         "full_width": w,
         "full_height": h,
@@ -422,6 +500,18 @@ def package_tile_rgb8(
         meta["scale_v"] = h / float(nh)
         return view, meta
     return full, meta
+
+
+def package_tile_rgb8(
+    gray: np.ndarray,
+    *,
+    max_edge: int = _DEFAULT_MAX_EDGE,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Stretch tile to uint8 RGB and optionally downscale for API cost.
+
+    Returns (rgb8, meta) where meta includes scale_u/scale_v to map view→full.
+    """
+    return downscale_rgb8(gray_to_rgb8(gray), max_edge=max_edge)
 
 
 def rgb8_to_png_b64(rgb: np.ndarray) -> str:
@@ -497,6 +587,80 @@ def call_anthropic_vision(
         if text:
             parts.append(str(text))
     return "\n".join(parts), usage_from_message(msg)
+
+
+def _package_view(
+    image: np.ndarray,
+    *,
+    max_edge: int,
+) -> tuple[np.ndarray, dict[str, Any]]:
+    """Gray frames are stretched; RGB frames are only downscaled."""
+    arr = np.asarray(image)
+    if arr.ndim == 2 or (arr.ndim == 3 and arr.shape[2] == 1):
+        gray = arr[..., 0] if arr.ndim == 3 else arr
+        return package_tile_rgb8(gray, max_edge=max_edge)
+    if arr.ndim == 3 and arr.shape[2] == 3:
+        return downscale_rgb8(arr, max_edge=max_edge)
+    raise ValueError(f"expected gray or RGB view, got shape {arr.shape}")
+
+
+def locate_views(
+    views: list[tuple[str, np.ndarray]],
+    spec: Any,
+    *,
+    model: str = _DEFAULT_MODEL,
+    api_key: str | None = None,
+    max_edge: int = _DEFAULT_MAX_EDGE,
+) -> tuple[list[VisionHit], dict[str, int], str]:
+    """One locate call. The first view is the coordinate grid.
+
+    A 2-D view is percentile-stretched to gray RGB. A 3-channel view is sent
+    as-is (false-color), without ``gray_to_rgb8``. Extra views are additional
+    labeled PNGs in the same Messages call (dual-PNG).
+    """
+    from sem_hunt.vision_prompts import LocatePromptSpec, build_locate_prompts
+
+    if not views:
+        raise ValueError("locate_views needs at least one image")
+    if not isinstance(spec, LocatePromptSpec):
+        raise TypeError("locate_views spec must be a LocatePromptSpec")
+
+    packaged: list[tuple[str, np.ndarray, dict[str, Any]]] = []
+    for label, image in views:
+        rgb, meta = _package_view(image, max_edge=max_edge)
+        packaged.append((label, rgb, meta))
+    primary_meta = packaged[0][2]
+    spec_view = LocatePromptSpec(
+        task_id=spec.task_id,
+        cue_variant=spec.cue_variant,
+        briefing=spec.briefing,
+        width_px=int(primary_meta["view_width"]),
+        height_px=int(primary_meta["view_height"]),
+        detectors=spec.detectors,
+        mag=spec.mag,
+        hfw_m=spec.hfw_m,
+        pixel_m=spec.pixel_m,
+        stage_x_m=spec.stage_x_m,
+        stage_y_m=spec.stage_y_m,
+        extra_notes=spec.extra_notes,
+        fusion=spec.fusion,
+    )
+    bundle = build_locate_prompts(spec_view)
+    images = [(label, rgb8_to_png_b64(rgb)) for label, rgb, _ in packaged]
+    text, usage = call_anthropic_vision(
+        system=bundle.system,
+        user=bundle.user,
+        images=images,
+        model=model,
+        api_key=api_key,
+    )
+    hits_view = parse_vision_json(text)
+    hits = scale_hits_to_full(
+        hits_view,
+        scale_u=float(primary_meta["scale_u"]),
+        scale_v=float(primary_meta["scale_v"]),
+    )
+    return hits, usage, text
 
 
 def _save_rgb(path: Path, rgb: np.ndarray) -> None:

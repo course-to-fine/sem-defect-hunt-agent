@@ -218,3 +218,27 @@ Light chronological log of sandbox experiments. Hard numbers stay in the decisio
 **Result.** Undenoised plumbing: ~2.3k total tokens (Sonnet 4.6). Prepared median stack on Sonnet 5.5: 2599 in / 413 out (3012 total), one low-confidence edge bead. Default for image defect-ID is `claude-sonnet-5-5` (`--list-models`).
 
 **Does not claim.** A calibrated detectability score or that either hit is a confirmed particle.
+
+## 2026-12-16 — False-color mid locate probe
+
+**Question.** On the same registered mid frames, does one false-color ETD+BSE image improve Sonnet locate versus ETD-only and versus two PNGs in one call?
+
+**Setup.** Offline replay, no instrument session. Model `claude-sonnet-5-5`, prompt `locate-prompt-v2`, one call per arm, no retry, no text judge. Identity filter plus deep floors ($r \ge 4\,\mathrm{px}$, confidence $\ge 0.25$). False-color is R = ETD, G = BSE, B = 0 on the ETD grid. Frozen pairs from `traces/adversity-try-hunt-particle-find-20261216T110044Z/`: anchors `trial-000-seed599831` and `trial-001-seed437939`; gain frame `trial-002-seed791655` (saved ETD `n_kept=0`, saved BSE `n_kept=1`). A win required a fused kept hit within $80\,\mathrm{px}$ of the ETD kept hit on both anchors, and a fused kept hit on the gain frame with both controls at zero.
+
+**Artifacts.** `traces/vision-fusion-probe-20261216T114039Z/` (`result.json`, per-arm JSON, `falsecolor.png`). Nine calls, 38541 in / 1923 out (40464 total).
+
+**Result.** **No win.** Both anchors: all three arms kept the same compact particle (trial-000 near $(u,v)=(738,385)$; trial-001 at $(298,527)$). Gain frame: ETD kept 0, false-color kept 0, dual-PNG kept 1 at $(247,287)$, $r=4\,\mathrm{px}$, confidence $0.55$. Mid-hunt stays single-gray ETD. No fused mid wiring and no sandbox campaign for this change.
+
+**Does not claim.** Twin-graded correctness, or that dual-PNG should replace the mid locate.
+
+## 2026-12-16 — Handoff: vision_retry landed; next = coarse ranking
+
+**Question.** After same-frame `vision_retry`, is live particle-find still blocked by mid_miss from a bad slew?
+
+**Setup.** Deep `vision_retry_max=1`. Sandbox master-seed 110 (`…T110044Z`). Practice a12 restart, grid_half=2, `--no-burn`.
+
+**Artifacts.** Handoff writeup: [phase2-particle-find-sandbox-validation.md](phase2-particle-find-sandbox-validation.md) § Handoff. Traces: `…T110044Z/`, `phase2-live-particle-find-a12/`. Ledger a12 row.
+
+**Result.** Sandbox GO; a12 no submit (`mid_miss`). Retry fires but does not fix wrong singleton slew. **Next on other server:** one ranking/cue/consensus lever, then sandbox, then resume/restart — no submit until mid+refine keep.
+
+**Does not claim.** That ranking alone yields practice `correct`.

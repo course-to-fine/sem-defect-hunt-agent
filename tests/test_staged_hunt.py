@@ -77,8 +77,8 @@ def test_deep_hunt_config_defaults():
     assert cfg.manual_focus is True
     assert cfg.coarse_mag == 100.0
     assert cfg.grid_half == 2
-    assert cfg.min_radius_px == 8.0
-    assert cfg.min_confidence == 0.35
+    assert cfg.min_radius_px == 4.0
+    assert cfg.min_confidence == 0.25
     assert cfg.require_refine_hit is True
     assert cfg.require_strong_consensus is True
     assert cfg.allow_singleton_large is True
@@ -88,7 +88,167 @@ def test_deep_hunt_config_defaults():
     assert cfg.max_radius_px == 80.0
     assert cfg.consensus_um == 25.0
     assert cfg.reject_geometry is True
+    assert cfg.judge_top_n == 3
+    assert cfg.judge_enabled is None  # follows reject_geometry
+    assert cfg.vision_retry_max == 1
     assert cfg.governor is not None
+
+
+def test_vision_retry_recovers_after_geometry_reject(tmp_path: Path):
+    """First pass keep=false → same-frame retry with critique → keep=true."""
+    from sem_hunt.staged_hunt import (
+        StagedHuntConfig,
+        _locate_filtered_with_retry,
+    )
+    from sem_hunt.vision_detect import VisionHit
+    from sem_hunt.vision_prompts import LocatePromptSpec
+
+    calls: list[str] = []
+
+    def vision_retry_once(gray, spec: LocatePromptSpec, readouts):
+        del gray, readouts
+        calls.append(spec.extra_notes or "")
+        if "RETRY (same frame)" in (spec.extra_notes or ""):
+            hit = VisionHit(
+                u=64.0,
+                v=64.0,
+                radius_px=12.0,
+                label="bead",
+                confidence=0.9,
+                note="compact foreign bead",
+                object_class="particle",
+                morphology="compact",
+                on_geometry=False,
+                keep=True,
+            )
+        else:
+            hit = VisionHit(
+                u=10.0,
+                v=10.0,
+                radius_px=40.0,
+                label="finger tip",
+                confidence=0.9,
+                note="bare finger tip",
+                object_class="geometry",
+                morphology="elongated",
+                on_geometry=True,
+                keep=False,
+            )
+        return [hit], {"input_tokens": 1, "output_tokens": 1}, "{}"
+
+    log = TraceLogger(tmp_path / "retry.jsonl", also_stdout=False)
+
+    class _Sess:
+        actions_used = 0
+        time_s_used = 0.0
+
+    gray = np.zeros((128, 128), dtype=np.uint16)
+    spec = LocatePromptSpec(
+        task_id="try-hunt-particle-find",
+        width_px=128,
+        height_px=128,
+        detectors=("etd",),
+        mag=100.0,
+        pixel_m=1e-6,
+        stage_x_m=0.0,
+        stage_y_m=0.0,
+    )
+    cfg = StagedHuntConfig(
+        task_id="try-hunt-particle-find",
+        reject_geometry=True,
+        vision_retry_max=1,
+        min_radius_px=4.0,
+        min_confidence=0.25,
+    )
+    hits, filtered, raw, usage, _raw, meta = _locate_filtered_with_retry(
+        gray=gray,
+        spec=spec,
+        readouts={"pixel": 1e-6, "stageX": 0.0, "stageY": 0.0},
+        vision=vision_retry_once,
+        cfg=cfg,
+        log=log,
+        session=_Sess(),  # type: ignore[arg-type]
+        phase="vision_coarse",
+        stage_x=0.0,
+        stage_y=0.0,
+        pixel=1e-6,
+        width=128,
+        height=128,
+        pose={"tilt": 0.0, "rot": 0.0, "srot": 0.0},
+        usage_total={},
+    )
+    assert len(calls) == 2
+    assert "RETRY (same frame)" in calls[1]
+    assert meta["retries_used"] == 1
+    assert len(filtered) == 1
+    assert filtered[0]["keep"] is True
+    assert filtered[0]["object_class"] == "particle"
+    assert usage.get("input_tokens", 0) >= 2
+    assert len(hits) == 1
+    assert len(raw) == 1
+    text = (tmp_path / "retry.jsonl").read_text(encoding="utf-8")
+    assert "vision_coarse_retry" in text
+
+
+def test_vision_retry_skipped_when_disabled(tmp_path: Path):
+    from sem_hunt.staged_hunt import StagedHuntConfig, _locate_filtered_with_retry
+    from sem_hunt.vision_detect import VisionHit
+    from sem_hunt.vision_prompts import LocatePromptSpec
+
+    calls = {"n": 0}
+
+    def vision_geo(gray, spec: LocatePromptSpec, readouts):
+        del gray, readouts, spec
+        calls["n"] += 1
+        hit = VisionHit(
+            u=10.0,
+            v=10.0,
+            radius_px=40.0,
+            label="pad corner",
+            confidence=0.9,
+            note="geometry",
+            object_class="geometry",
+            morphology="unknown",
+            on_geometry=True,
+            keep=False,
+        )
+        return [hit], {"input_tokens": 1, "output_tokens": 1}, "{}"
+
+    log = TraceLogger(tmp_path / "no_retry.jsonl", also_stdout=False)
+
+    class _Sess:
+        actions_used = 0
+        time_s_used = 0.0
+
+    gray = np.zeros((64, 64), dtype=np.uint16)
+    spec = LocatePromptSpec(task_id="try-hunt-particle-find", width_px=64, height_px=64)
+    cfg = StagedHuntConfig(
+        task_id="try-hunt-particle-find",
+        reject_geometry=True,
+        vision_retry_max=0,
+        min_radius_px=4.0,
+        min_confidence=0.25,
+    )
+    _hits, filtered, _raw, _usage, _txt, meta = _locate_filtered_with_retry(
+        gray=gray,
+        spec=spec,
+        readouts={"pixel": 1e-6, "stageX": 0.0, "stageY": 0.0},
+        vision=vision_geo,
+        cfg=cfg,
+        log=log,
+        session=_Sess(),  # type: ignore[arg-type]
+        phase="vision_mid",
+        stage_x=0.0,
+        stage_y=0.0,
+        pixel=1e-6,
+        width=64,
+        height=64,
+        pose={"tilt": 0.0, "rot": 0.0, "srot": 0.0},
+        usage_total={},
+    )
+    assert calls["n"] == 1
+    assert meta["retries_used"] == 0
+    assert filtered == []
 
 
 def test_deep_refuse_submit_without_refine_hit(tmp_path: Path):

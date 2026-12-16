@@ -19,7 +19,7 @@ Modes glossary: [playing-field.md](../research/playing-field.md#modes-and-budget
 ## Staged-vision pipeline
 
 1. **Recover** — `tilt=rot=srot=0`, `focus=wd` (batched); optional `beamShiftReset`. Pixel→stage is **refused** until untilted ([instrument-usage-guide.md](../research/instrument-usage-guide.md) §2.4).
-2. **Coarse** — mag ~600 ETD, $3\times3$ grid (`--grid-half 1`), DC-001 median stack, Claude locate with `locate-prompt-v1`.
+2. **Coarse** — mag ~600 ETD, $3\times3$ grid (`--grid-half 1`), DC-001 median stack, Claude locate with `locate-prompt-v2`.
 3. **Slew** — `pixel_to_stage` (guide sign) → `set(stageX, stageY)`.
 4. **Refine** — higher mag, stack, Claude again, slew to centre.
 5. **Propose** — log proposed $(x,y)$; never submit (sandbox only). Live practice uses the same engine via `sem_hunt.practice --live` with submit enabled — see [try-hunt-particle-find.md](challenges/try-hunt-particle-find.md).

@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
-LOCATE_PROMPT_VERSION = "locate-prompt-v1"
+LOCATE_PROMPT_VERSION = "locate-prompt-v2"
 
 # Fixed contract — tests assert these substrings stay stable.
 COORDINATE_CONTRACT = (
@@ -24,9 +24,23 @@ COORDINATE_CONTRACT = (
     "- radius_px is approximate half-width of the target in pixels."
 )
 
+CLASSIFICATION_CONTRACT = (
+    "Classification fields (required on every detection):\n"
+    "- object_class: one of particle | gap_particle | geometry | elongated | other.\n"
+    "- morphology: one of compact | elongated | unknown.\n"
+    "- on_geometry: true if the feature sits on pads/tracks/fingers/die structure.\n"
+    "- keep: true only if this detection matches the task cue target; "
+    "false for die geometry, bare finger tips, elongated comb/fiber mislabels, "
+    "or other non-targets for this cue.\n"
+    "- label/note: short free text (optional debug); do not rely on prose for keep."
+)
+
 JSON_DETECTION_SCHEMA = (
     "Return a JSON object only (no markdown fences, no prose):\n"
     '{"detections":[{"u":<float>,"v":<float>,"radius_px":<float>,'
+    '"object_class":<"particle"|"gap_particle"|"geometry"|"elongated"|"other">,'
+    '"morphology":<"compact"|"elongated"|"unknown">,'
+    '"on_geometry":<bool>,"keep":<bool>,'
     '"label":<string>,"confidence":<0..1>,"note":<string>}]}\n'
     'If none, return {"detections":[]}.'
 )
@@ -35,7 +49,8 @@ _GENERIC_CUE = (
     "Look for loose particles, beads, splatters, or other compact contaminants "
     "sitting on or above patterned MEMS / ASIC features. Ignore regular die "
     "geometry (pads, tracks, etched windows) unless something clearly foreign "
-    "is attached."
+    "is attached. Set keep=false for die geometry / finger tips / non-targets; "
+    "object_class=particle and morphology=compact when keeping a contaminant."
 )
 
 _GAP_PARTICLE_CUE = (
@@ -43,7 +58,9 @@ _GAP_PARTICLE_CUE = (
     "fingers. Prefer a compact foreign body sitting in the gap — not the "
     "electrode edges, finger tips, or regular etch scallops. Ignore dust far "
     "from finger gaps when a clearer in-gap candidate exists. Reject bright "
-    "pad corners, finger tips, and etch scallops that are not in a finger gap."
+    "pad corners, finger tips, and etch scallops that are not in a finger gap. "
+    "Set keep=true only for an in-gap foreign body (object_class=gap_particle "
+    "or particle, morphology=compact); keep=false for geometry and finger tips."
 )
 
 _PARTICLE_FIND_CUE = (
@@ -54,7 +71,9 @@ _PARTICLE_FIND_CUE = (
     "Reject die geometry alone: pad corners, L-junctions, track edges, etched "
     "windows, bare finger tips, and bright rectilinear borders with no foreign "
     "blob. Do not report an edge or corner as the particle. Report the particle "
-    "centre only."
+    "centre only. Set keep=true only for the compact foreign particle "
+    "(object_class=particle, morphology=compact); keep=false for geometry, "
+    "elongated comb/fiber, and bare finger tips."
 )
 
 _CUE_BY_VARIANT: Mapping[str, str] = {
@@ -83,6 +102,8 @@ class LocatePromptSpec:
     stage_x_m: float | None = None
     stage_y_m: float | None = None
     extra_notes: str = ""
+    # "" or "falsecolor". False-color is one RGB image on the ETD grid.
+    fusion: str = ""
 
     def resolved_cue(self) -> str:
         key = (self.cue_variant or self.task_id or "generic").strip()
@@ -118,11 +139,62 @@ def cue_for_task(task_id: str) -> str:
     return LocatePromptSpec(task_id=task_id).resolved_cue()
 
 
+def build_vision_retry_notes(
+    rejected: Sequence[Mapping[str, Any]],
+    *,
+    task_id: str = "generic",
+) -> str:
+    """Same-frame re-ask notes after identity filter emptied the hit list.
+
+    Appended to ``LocatePromptSpec.extra_notes`` for one bounded vision retry.
+    """
+    lines: list[str] = [
+        "RETRY (same frame): prior detections were rejected by the identity filter.",
+        "Do not re-report bare finger tips, pad corners, elongated comb/fiber, "
+        "or die geometry as keep=true.",
+        "Look again for a compact foreign particle "
+        "(object_class=particle or gap_particle as appropriate, "
+        "morphology=compact, keep=true).",
+    ]
+    cue_key = (task_id or "generic").strip()
+    if cue_key.startswith(("try-hunt-particle", "hunt-particle")) or cue_key in {
+        "particle_find",
+    }:
+        lines.append(
+            "Prefer the largest compact bead/blob even if it sits on comb fingers."
+        )
+    if rejected:
+        lines.append("Rejected detections (do not repeat these mistakes):")
+        for h in list(rejected)[:8]:
+            u = h.get("u", h.get("image_u"))
+            v = h.get("v", h.get("image_v"))
+            cls = h.get("object_class") or "?"
+            morph = h.get("morphology") or "?"
+            keep = h.get("keep")
+            reason = h.get("filtered") or "rejected"
+            note = str(h.get("note") or h.get("label") or "")[:80]
+            lines.append(
+                f"- (u,v)=({u},{v}) class={cls} morph={morph} keep={keep} "
+                f"reason={reason} note={note!r}"
+            )
+    return "\n".join(lines)
+
+
 def build_locate_prompts(spec: LocatePromptSpec) -> LocatePromptBundle:
     """Build system/user prompts with the locked coordinate contract."""
     cue = spec.resolved_cue()
     dets = [d.upper() for d in spec.detectors if d]
-    if len(dets) >= 2:
+    fusion = (spec.fusion or "").strip().lower()
+    if fusion not in ("", "falsecolor"):
+        raise ValueError(f"unknown fusion mode: {fusion}")
+    if fusion == "falsecolor":
+        view_line = (
+            "Single false-color image: red = ETD topography, "
+            "green = BSE Z contrast, blue = 0. "
+            "Coordinates are on this image grid.\n"
+        )
+        inspect = "Inspect one false-color SEM tile "
+    elif len(dets) >= 2:
         view_line = (
             f"You are given aligned views in order: {', '.join(dets)}. "
             "ETD emphasizes topography (particles, cracks, relief); "
@@ -144,6 +216,7 @@ def build_locate_prompts(spec: LocatePromptSpec) -> LocatePromptBundle:
         "for foreign contaminants (loose particles, beads, splatters) "
         "or the task-specific target described below. "
         "Do not invent regular die features as contaminants. "
+        "Fill object_class, morphology, on_geometry, and keep on every detection. "
         "Respond with JSON only — no markdown fences, no prose. "
         f"Prompt version: {LOCATE_PROMPT_VERSION}."
     )
@@ -191,6 +264,7 @@ def build_locate_prompts(spec: LocatePromptSpec) -> LocatePromptBundle:
         f"{geom_line}"
         f"{notes}"
         f"{COORDINATE_CONTRACT}\n\n"
+        f"{CLASSIFICATION_CONTRACT}\n\n"
         f"{JSON_DETECTION_SCHEMA}"
     )
 
@@ -205,6 +279,7 @@ def build_locate_prompts(spec: LocatePromptSpec) -> LocatePromptBundle:
         "pixel_m": spec.pixel_m,
         "stage_x_m": spec.stage_x_m,
         "stage_y_m": spec.stage_y_m,
+        "fusion": fusion,
         "prompt_version": LOCATE_PROMPT_VERSION,
     }
     return LocatePromptBundle(
@@ -230,6 +305,7 @@ def build_locate_prompts_from_tile_meta(
     w = int(meta.get("width") or meta.get("view_width") or (shape[1] if len(shape) > 1 else 0) or 0)
     h = int(meta.get("height") or meta.get("view_height") or (shape[0] if len(shape) > 0 else 0) or 0)
     dets = tuple(detectors or meta.get("detectors") or ())
+    fusion = str(meta.get("fusion") or "")
     return build_locate_prompts(
         LocatePromptSpec(
             task_id=task_id,
@@ -238,6 +314,7 @@ def build_locate_prompts_from_tile_meta(
             width_px=w,
             height_px=h,
             detectors=dets,
+            fusion=fusion,
             mag=_as_float(meta.get("mag")),
             hfw_m=_as_float(meta.get("hfw")),
             pixel_m=_as_float(meta.get("pixel")),

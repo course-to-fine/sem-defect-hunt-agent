@@ -5,6 +5,52 @@ from __future__ import annotations
 import re
 from typing import Any, Mapping, Sequence
 
+# Task → allowed object_class values for structured (locate-prompt-v2) hits.
+_ALLOWLIST_BY_TASK: Mapping[str, frozenset[str]] = {
+    "generic": frozenset({"particle"}),
+    "contaminant": frozenset({"particle"}),
+    "particle_find": frozenset({"particle"}),
+    "try-hunt-particle-find": frozenset({"particle"}),
+    "hunt-particle-find": frozenset({"particle"}),
+    "gap_particle": frozenset({"gap_particle", "particle"}),
+    "try-hunt-gap-particle": frozenset({"gap_particle", "particle"}),
+    "hunt-gap-particle": frozenset({"gap_particle", "particle"}),
+}
+
+# Tasks that require compact morphology when structured fields are present.
+_COMPACT_TASKS = frozenset(
+    {
+        "generic",
+        "contaminant",
+        "particle_find",
+        "try-hunt-particle-find",
+        "hunt-particle-find",
+        "gap_particle",
+        "try-hunt-gap-particle",
+        "hunt-gap-particle",
+    }
+)
+
+
+def allowlist_for_task(task_id: str) -> frozenset[str]:
+    """Return allowed ``object_class`` values for a locate task id."""
+    key = (task_id or "generic").strip()
+    if key in _ALLOWLIST_BY_TASK:
+        return _ALLOWLIST_BY_TASK[key]
+    if key.startswith("try-hunt-gap") or key.startswith("hunt-gap"):
+        return frozenset({"gap_particle", "particle"})
+    if key.startswith("try-hunt-particle") or key.startswith("hunt-particle"):
+        return frozenset({"particle"})
+    return frozenset({"particle"})
+
+
+def has_structured_identity(hit: Mapping[str, Any]) -> bool:
+    """True when locate-v2 classification fields are present on the hit."""
+    if hit.get("keep") is not None:
+        return True
+    cls = str(hit.get("object_class") or "").strip()
+    return bool(cls)
+
 _GEOMETRY_RE = re.compile(
     r"\b("
     r"corner|edge|pad|track|finger|die|window|etch|scallop|junction|"
@@ -56,6 +102,25 @@ _NONCOMPACT_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Coarse mag-100 often labels finger/track tips as large "particles" (a9b r=55).
+_FINGER_TIP_RE = re.compile(
+    r"\b("
+    r"(?:top|bottom|end|tip)\s+of\s+(?:a\s+|the\s+)?"
+    r"(?:faint\s+|bright\s+|thin\s+|vertical\s+)*"
+    r"(?:vertical\s+)?(?:line|finger|streak)"
+    r"|vertical\s+(?:bright\s+|faint\s+|thin\s+)*(?:line|finger|streak)"
+    r"|vertical\s+finger(?:-like)?(?:\s+lines?)?"
+    r"|finger(?:-like)?\s+lines?"
+    r"|finger\s+tip"
+    r")\b",
+    re.IGNORECASE,
+)
+
+_AWAY_FROM_GEO_RE = re.compile(
+    r"\baway\s+from\b.*\b(?:border|edge|finger|track|pad|geometry)\b",
+    re.IGNORECASE,
+)
+
 
 def _text_of(hit: Mapping[str, Any]) -> str:
     parts = [
@@ -75,6 +140,19 @@ def is_elongated_noncompact(hit: Mapping[str, Any]) -> bool:
     if _NONCOMPACT_CLAIM_RE.search(text):
         return True
     return not bool(_COMPACT_MORPH_RE.search(text))
+
+
+def is_finger_tip_fp(hit: Mapping[str, Any]) -> bool:
+    """True for coarse finger/track-tip FPs that outrank real beads under prefer_largest."""
+    text = _text_of(hit)
+    if not text.strip():
+        return False
+    if not _FINGER_TIP_RE.search(text):
+        return False
+    # Keep when the model explicitly places a compact bead away from geometry.
+    if _AWAY_FROM_GEO_RE.search(text) and _COMPACT_MORPH_RE.search(text):
+        return False
+    return True
 
 
 def is_geometry_hit(hit: Mapping[str, Any]) -> bool:
@@ -107,7 +185,7 @@ def is_particle_like(hit: Mapping[str, Any]) -> bool:
     if not text.strip():
         # Empty note: allow through size/conf gates later.
         return True
-    if is_geometry_hit(hit) or is_elongated_noncompact(hit):
+    if is_geometry_hit(hit) or is_elongated_noncompact(hit) or is_finger_tip_fp(hit):
         return False
     return bool(_PARTICLE_RE.search(text)) or not bool(_GEOMETRY_RE.search(text))
 
@@ -117,7 +195,11 @@ def filter_geometry_hits(
     *,
     reject_geometry: bool = True,
 ) -> list[dict[str, Any]]:
-    """Drop geometry / elongated-noncompact hits when ``reject_geometry`` is True."""
+    """Drop geometry / elongated / finger-tip FP hits when ``reject_geometry`` is True.
+
+    Legacy regex path used when structured classification fields are absent.
+    Prefer ``filter_identity_hits`` for locate-prompt-v2.
+    """
     out: list[dict[str, Any]] = []
     for h in hits:
         d = dict(h)
@@ -127,7 +209,79 @@ def filter_geometry_hits(
         if reject_geometry and is_elongated_noncompact(d):
             d["filtered"] = "elongated"
             continue
+        if reject_geometry and is_finger_tip_fp(d):
+            d["filtered"] = "finger_tip"
+            continue
         out.append(d)
+    return out
+
+
+def _reject_structured(
+    hit: Mapping[str, Any],
+    *,
+    allowlist: frozenset[str],
+    require_compact: bool,
+) -> str | None:
+    """Return a filter reason code, or None to keep."""
+    keep = hit.get("keep")
+    if keep is False:
+        return "keep_false"
+    cls = str(hit.get("object_class") or "").strip().lower()
+    if cls and cls not in allowlist:
+        return "object_class"
+    morph = str(hit.get("morphology") or "").strip().lower()
+    if require_compact and morph == "elongated":
+        return "elongated"
+    return None
+
+
+def filter_identity_hits(
+    hits: Sequence[Mapping[str, Any]],
+    *,
+    task_id: str = "generic",
+    reject_geometry: bool = True,
+    allowlist: frozenset[str] | None = None,
+    require_compact: bool | None = None,
+) -> list[dict[str, Any]]:
+    """Drop non-target hits via structured enums, with regex fallback.
+
+    When a hit carries ``keep`` and/or ``object_class`` (locate-prompt-v2),
+    decide from those fields. Otherwise fall back to
+    :func:`filter_geometry_hits` regex helpers.
+    """
+    if not reject_geometry:
+        return [dict(h) for h in hits]
+    key = (task_id or "generic").strip()
+    allowed = allowlist if allowlist is not None else allowlist_for_task(key)
+    if require_compact is not None:
+        compact = bool(require_compact)
+    else:
+        compact = key in _COMPACT_TASKS or key.startswith(("try-hunt-", "hunt-"))
+    out: list[dict[str, Any]] = []
+    for h in hits:
+        d = dict(h)
+        if has_structured_identity(d):
+            reason = _reject_structured(
+                d, allowlist=allowed, require_compact=compact
+            )
+            if reason is not None:
+                d["filtered"] = reason
+                continue
+            out.append(d)
+            continue
+        # Legacy free-text path.
+        legacy = filter_geometry_hits([d], reject_geometry=True)
+        if not legacy:
+            if is_geometry_hit(d):
+                d["filtered"] = "geometry"
+            elif is_elongated_noncompact(d):
+                d["filtered"] = "elongated"
+            elif is_finger_tip_fp(d):
+                d["filtered"] = "finger_tip"
+            else:
+                d["filtered"] = "geometry"
+            continue
+        out.append(legacy[0])
     return out
 
 
