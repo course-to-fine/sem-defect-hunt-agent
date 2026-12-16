@@ -1,0 +1,344 @@
+"""Unit tests for vision_detect (no live API unless marked vision)."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+from PIL import Image
+
+from sem_hunt.vision_detect import (
+    VisionHit,
+    add_usage,
+    build_vision_prompts,
+    load_challenge_briefing,
+    main,
+    package_tile_rgb8,
+    parse_anthropic_key_from_keys_md,
+    parse_vision_json,
+    pixel_to_stage,
+    prepare_gray_for_vision,
+    resolve_anthropic_api_key,
+    run_vision_detect,
+    run_vision_image_probe,
+    scale_hits_to_full,
+    usage_from_message,
+)
+
+
+def test_load_challenge_briefing_particle_find():
+    text = load_challenge_briefing("try-hunt-particle-find")
+    assert "Loose particle" in text or "particle" in text.lower()
+    assert "try-hunt-particle-find" in text or "stage" in text.lower()
+
+
+def test_load_challenge_generic():
+    text = load_challenge_briefing("generic")
+    assert "loose particle" in text.lower() or "bead" in text.lower()
+
+
+def test_build_vision_prompts_json_contract():
+    system, user = build_vision_prompts(
+        "Find the loose particle.",
+        tile_meta={"shape": [768, 1024]},
+    )
+    assert "JSON" in system or "JSON" in user
+    assert "detections" in user
+    assert "1024" in user and "768" in user
+    assert "u" in user and "v" in user
+
+
+def test_build_vision_prompts_dual_detectors():
+    _, user = build_vision_prompts(
+        "Find the particle.",
+        tile_meta={"shape": [64, 80]},
+        detectors=["ETD", "BSE"],
+    )
+    assert "ETD" in user and "BSE" in user
+    assert "topograph" in user.lower() or "Z" in user
+
+
+def test_parse_vision_json_plain_and_fenced():
+    plain = '{"detections":[{"u":10,"v":20,"radius_px":5,"label":"bead","confidence":0.9}]}'
+    hits = parse_vision_json(plain)
+    assert len(hits) == 1
+    assert hits[0].u == 10 and hits[0].v == 20
+
+    fenced = "```json\n" + plain + "\n```\nThanks."
+    hits2 = parse_vision_json(fenced)
+    assert len(hits2) == 1
+    assert hits2[0].label == "bead"
+
+
+def test_parse_vision_json_empty():
+    assert parse_vision_json('{"detections":[]}') == []
+    assert parse_vision_json("") == []
+
+
+def test_pixel_to_stage_centre_and_left():
+    # Centre pixel → stage centre.
+    sx, sy = pixel_to_stage(
+        512, 384, stage_x=1e-4, stage_y=-2e-4, pixel=1e-6, width=1024, height=768
+    )
+    assert abs(sx - 1e-4) < 1e-12
+    assert abs(sy - (-2e-4)) < 1e-12
+    # Image left (u=0) → +stage X relative to centre.
+    sx_l, _ = pixel_to_stage(
+        0, 384, stage_x=0.0, stage_y=0.0, pixel=1e-6, width=1024, height=768
+    )
+    assert sx_l > 0
+
+
+def test_scale_hits_to_full():
+    hits = [VisionHit(u=100, v=50, radius_px=10, label="bead", confidence=0.8)]
+    scaled = scale_hits_to_full(hits, scale_u=2.0, scale_v=2.0)
+    assert scaled[0].u == 200 and scaled[0].v == 100
+    assert scaled[0].radius_px == 20
+
+
+def test_package_tile_downscale():
+    gray = np.zeros((2000, 3000), dtype=np.uint16)
+    rgb, meta = package_tile_rgb8(gray, max_edge=512)
+    assert max(rgb.shape[0], rgb.shape[1]) == 512
+    assert meta["full_width"] == 3000
+    assert abs(meta["scale_u"] * meta["view_width"] - 3000) < 2
+
+
+def test_parse_anthropic_key_from_keys_md(tmp_path: Path):
+    path = tmp_path / "keys.md"
+    path.write_text(
+        "Team code:\nABC\n\nClaude API Key (dev):\nsk-ant-test-key-value\n",
+        encoding="utf-8",
+    )
+    assert parse_anthropic_key_from_keys_md(path) == "sk-ant-test-key-value"
+    assert parse_anthropic_key_from_keys_md(tmp_path / "missing.md") is None
+
+
+def test_resolve_anthropic_api_key_prefers_env(monkeypatch, tmp_path: Path):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "from-env")
+    keys = tmp_path / "keys.md"
+    keys.write_text("Claude API Key:\nsk-ant-from-file\n", encoding="utf-8")
+    assert resolve_anthropic_api_key(keys_md=keys, load_env=False) == "from-env"
+
+
+def test_resolve_anthropic_api_key_falls_back_to_keys_md(monkeypatch, tmp_path: Path):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    keys = tmp_path / "keys.md"
+    keys.write_text("Claude API Key:\nsk-ant-from-file\n", encoding="utf-8")
+    assert resolve_anthropic_api_key(keys_md=keys, load_env=False) == "sk-ant-from-file"
+
+
+def test_usage_from_message_and_add():
+    msg = SimpleNamespace(
+        usage=SimpleNamespace(
+            input_tokens=100,
+            output_tokens=20,
+            cache_read_input_tokens=5,
+        )
+    )
+    u = usage_from_message(msg)
+    assert u["input_tokens"] == 100
+    assert u["output_tokens"] == 20
+    assert u["total_tokens"] == 120
+    assert u["cache_read_input_tokens"] == 5
+    summed = add_usage(u, {"input_tokens": 10, "output_tokens": 1})
+    assert summed["input_tokens"] == 110
+    assert summed["total_tokens"] == 131
+
+
+def test_run_vision_detect_dry_run(tmp_path: Path):
+    # Minimal mosaic-like run dir.
+    tiles_dir = tmp_path / "tiles"
+    tiles_dir.mkdir()
+    img = np.full((64, 80), 20000, dtype=np.uint16)
+    Image.fromarray(img).save(tiles_dir / "t0000_hires.png")
+    map_data = {
+        "specimen": "mems",
+        "seed": 1,
+        "tiles": [
+            {
+                "index": 0,
+                "path": "tiles/t0000_hires.png",
+                "stage_x": 0.0,
+                "stage_y": 0.0,
+                "mag": 500,
+                "hfw": 2.54e-4,
+                "pixel": 2.54e-4 / 80,
+                "hv": 15000,
+                "detector": "etd",
+                "shape": [64, 80],
+                "phase": "hires",
+            }
+        ],
+        "candidates": [],
+        "notes": [],
+        "overview_meta": {
+            "mode": "stage_stitch",
+            "width": 80,
+            "height": 64,
+            "x_min": -1e-4,
+            "x_max": 1e-4,
+            "y_min": -8e-5,
+            "y_max": 8e-5,
+            "m_per_px": 2.5e-6,
+        },
+    }
+    (tmp_path / "map.json").write_text(json.dumps(map_data), encoding="utf-8")
+    # Tiny overview for mosaic paint.
+    Image.fromarray(np.full((64, 80), 18000, dtype=np.uint16)).save(tmp_path / "overview.png")
+
+    fake = [
+        VisionHit(u=40, v=32, radius_px=6, label="bead", confidence=0.95, note="test")
+    ]
+    summary = run_vision_detect(
+        tmp_path,
+        challenge_id="generic",
+        phase="hires",
+        max_tiles=4,
+        dry_run=True,
+        fake_hits=fake,
+        update_map=True,
+    )
+    assert summary["ok"]
+    assert summary["n_hits"] == 1
+    assert "usage" in summary
+    vision_dir = tmp_path / "vision"
+    assert (vision_dir / "candidates.json").is_file()
+    assert (vision_dir / "gallery.html").is_file()
+    assert (vision_dir / "t0000_highlight.png").is_file()
+    assert (vision_dir / "mosaic_highlight.png").is_file()
+    updated = json.loads((tmp_path / "map.json").read_text(encoding="utf-8"))
+    assert any(str(c.get("label", "")).startswith("vision:") for c in updated["candidates"])
+
+
+def test_run_vision_image_probe_dry_run(tmp_path: Path):
+    img_path = tmp_path / "frame.png"
+    Image.fromarray(np.full((48, 64), 12000, dtype=np.uint16)).save(img_path)
+    out = tmp_path / "probe"
+    fake = [VisionHit(u=10, v=12, radius_px=4, label="bead", confidence=0.8)]
+    summary = run_vision_image_probe(
+        img_path,
+        challenge_id="generic",
+        out_dir=out,
+        dry_run=True,
+        fake_hits=fake,
+        prepared=True,
+    )
+    assert summary["ok"]
+    assert summary["n_hits"] == 1
+    assert summary["usage"] == {}
+    assert summary["prepared"] is True
+    assert (out / "probe.json").is_file()
+    assert (out / "raw_response.json").is_file()
+    assert (out / "highlight.png").is_file()
+
+
+def test_run_vision_image_probe_dual_dry_run(tmp_path: Path):
+    etd = tmp_path / "etd.png"
+    bse = tmp_path / "bse.png"
+    Image.fromarray(np.full((32, 40), 10000, dtype=np.uint16)).save(etd)
+    Image.fromarray(np.full((32, 40), 11000, dtype=np.uint16)).save(bse)
+    out = tmp_path / "dual"
+    summary = run_vision_image_probe(
+        etd_path=etd,
+        bse_path=bse,
+        challenge_id="generic",
+        out_dir=out,
+        dry_run=True,
+        prepared=True,
+    )
+    assert summary["ok"]
+    assert "ETD" in summary["images"] and "BSE" in summary["images"]
+    gray = np.asarray(Image.open(etd))
+    _, meta = prepare_gray_for_vision(gray, max_edge=64)
+    assert meta["view_width"] <= 64
+
+
+def test_cli_dry_run(tmp_path: Path):
+    tiles_dir = tmp_path / "tiles"
+    tiles_dir.mkdir()
+    Image.fromarray(np.zeros((32, 32), dtype=np.uint16)).save(tiles_dir / "t.png")
+    (tmp_path / "map.json").write_text(
+        json.dumps(
+            {
+                "tiles": [
+                    {
+                        "index": 0,
+                        "path": "tiles/t.png",
+                        "stage_x": 0,
+                        "stage_y": 0,
+                        "mag": 500,
+                        "pixel": 1e-6,
+                        "shape": [32, 32],
+                        "phase": "hires",
+                    }
+                ],
+                "candidates": [],
+                "notes": [],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert main(["--from-map", str(tmp_path), "--challenge", "generic", "--dry-run"]) == 0
+
+
+def test_cli_image_dry_run(tmp_path: Path):
+    img = tmp_path / "f.png"
+    Image.fromarray(np.zeros((16, 16), dtype=np.uint16)).save(img)
+    out = tmp_path / "out"
+    assert (
+        main(
+            [
+                "--image",
+                str(img),
+                "--challenge",
+                "generic",
+                "--out-dir",
+                str(out),
+                "--dry-run",
+                "--prepared",
+            ]
+        )
+        == 0
+    )
+    assert (out / "probe.json").is_file()
+
+
+def test_cli_dual_etd_bse_dry_run(tmp_path: Path):
+    etd = tmp_path / "e.png"
+    bse = tmp_path / "b.png"
+    Image.fromarray(np.zeros((16, 16), dtype=np.uint16)).save(etd)
+    Image.fromarray(np.zeros((16, 16), dtype=np.uint16)).save(bse)
+    out = tmp_path / "dual-out"
+    assert (
+        main(
+            [
+                "--etd",
+                str(etd),
+                "--bse",
+                str(bse),
+                "--challenge",
+                "generic",
+                "--out-dir",
+                str(out),
+                "--dry-run",
+                "--prepared",
+            ]
+        )
+        == 0
+    )
+    probe = json.loads((out / "probe.json").read_text(encoding="utf-8"))
+    assert probe["prepared"] is True
+
+
+@pytest.mark.vision
+def test_live_anthropic_optional():
+    key = resolve_anthropic_api_key()
+    if not key:
+        pytest.skip("ANTHROPIC_API_KEY not set (.env or .local/keys.md)")
+    # Smoke only: resolve key without spending tokens in CI.
+    assert key.startswith("sk-")

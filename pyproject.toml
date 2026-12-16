@@ -21,6 +21,9 @@ dev = [
 live = [
   "semtwin",
 ]
+vision = [
+  "anthropic>=0.40",
+]
 
 [tool.uv.sources]
 semtwin = { path = "vendor/semtwin-0.3.0-py3-none-any.whl" }
@@ -31,6 +34,11 @@ sem-hunt-validate = "sem_hunt.validate:main"
 sem-hunt-survey = "sem_hunt.survey:main"
 sem-hunt-survey-review = "sem_hunt.survey_review:main"
 sem-hunt-survey-hires = "sem_hunt.survey_hires:main"
+sem-hunt-survey-detect = "sem_hunt.survey_detect:main"
+sem-hunt-survey-mosaic-presets = "sem_hunt.survey_mosaic_presets:main"
+sem-hunt-survey-campaign = "sem_hunt.survey_campaign:main"
+sem-hunt-sandbox-adversity = "sem_hunt.sandbox_adversity:main"
+sem-hunt-vision-detect = "sem_hunt.vision_detect:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/sem_hunt"]
@@ -53,4 +61,5 @@ testpaths = ["tests"]
 pythonpath = ["src"]
 markers = [
   "live: hits Bracara with SEMTWIN_KEY (skipped when key missing)",
+  "vision: hits Anthropic with ANTHROPIC_API_KEY (skipped when key missing)",
 ]

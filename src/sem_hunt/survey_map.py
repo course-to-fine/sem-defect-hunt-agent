@@ -137,6 +137,7 @@ class SurveyMap:
     candidates: list[Candidate] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     overview_meta: dict[str, Any] | None = None
+    run: dict[str, Any] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -148,7 +149,113 @@ class SurveyMap:
             "candidates": [c.as_dict() for c in self.candidates],
             "notes": list(self.notes),
             "overview_meta": self.overview_meta,
+            "run": self.run,
         }
+
+    def write_json(self, path: Path | str) -> Path:
+        out = Path(path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(self.as_dict(), indent=2, default=str), encoding="utf-8")
+        return out
+
+
+def sample_dims_from_borders(borders: StageAABB | None) -> dict[str, float] | None:
+    """Derived sample width/height in metres from a stage AABB."""
+    if borders is None:
+        return None
+    return {
+        "width_m": float(borders.x_max - borders.x_min),
+        "height_m": float(borders.y_max - borders.y_min),
+        "x_min": float(borders.x_min),
+        "x_max": float(borders.x_max),
+        "y_min": float(borders.y_min),
+        "y_max": float(borders.y_max),
+    }
+
+
+def feature_from_lattice(lattice: LatticeEstimate | None) -> dict[str, Any]:
+    """Feature / die-repeat summary for run metadata."""
+    if lattice is None:
+        return {"pitch_uncertain": True, "note": "lattice not measured"}
+    out: dict[str, Any] = {
+        "pitch_x_m": lattice.pitch_x_m,
+        "pitch_y_m": lattice.pitch_y_m,
+        "origin_x_m": lattice.origin_x_m,
+        "origin_y_m": lattice.origin_y_m,
+        "confident": bool(lattice.confident),
+        "note": lattice.note,
+    }
+    if not lattice.confident:
+        out["pitch_uncertain"] = True
+    return out
+
+
+def read_initial_pose(session: Any) -> dict[str, Any]:
+    """Best-effort stage / column pose right after sandbox open."""
+    pose: dict[str, Any] = {}
+    getter = getattr(session, "get_controls", None)
+    controls: dict[str, Any] = {}
+    if callable(getter):
+        try:
+            controls = dict(getter())
+        except Exception:  # noqa: BLE001
+            controls = {}
+    for key in (
+        "stageX",
+        "stageY",
+        "stageZ",
+        "tilt",
+        "rotation",
+        "mag",
+        "hv",
+        "dwell",
+        "focus",
+    ):
+        if key in controls:
+            try:
+                pose[key] = float(controls[key])
+            except (TypeError, ValueError):
+                pose[key] = controls[key]
+    det = controls.get("detector")
+    if det is None:
+        det = getattr(session, "detector", None)
+    if det is not None:
+        pose["detector"] = str(det).lower()
+    return pose
+
+
+def build_run_metadata(
+    *,
+    kind: str,
+    specimen: str | None,
+    seed: int | None,
+    instrument: dict[str, Any] | None = None,
+    initial_pose: dict[str, Any] | None = None,
+    borders: StageAABB | None = None,
+    lattice: LatticeEstimate | None = None,
+    zoom: dict[str, Any] | None = None,
+    timing: dict[str, Any] | None = None,
+    preset_id: str | None = None,
+    extra: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Assemble the top-level ``run`` object for map.json."""
+    sample = sample_dims_from_borders(borders)
+    run: dict[str, Any] = {
+        "kind": kind,
+        "specimen": specimen,
+        "seed": seed,
+        "instrument": dict(instrument or {}),
+        "initial_pose": dict(initial_pose or {}),
+        "sample": sample,
+        "feature": feature_from_lattice(lattice),
+        "zoom": dict(zoom or {}),
+        "timing": dict(timing or {}),
+    }
+    if preset_id is not None:
+        run["preset_id"] = preset_id
+    if extra:
+        run.update(extra)
+    return run
 
     def write_json(self, path: Path | str) -> Path:
         out = Path(path)

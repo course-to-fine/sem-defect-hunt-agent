@@ -1,6 +1,6 @@
 # 3.2 result validation — Valency spine
 
-Date: 2026-12-14 (ported into this repo; cluster F added). Protocol: gaia `valency-handbook-research` via [.cursor/skills/valency-campaign-research/SKILL.md](../../.cursor/skills/valency-campaign-research/SKILL.md).
+Date: 2026-12-14 (ported into this repo; cluster F added). Clusters C and H refreshed 2026-12-15. Protocol: gaia `valency-handbook-research` via [.cursor/skills/valency-campaign-research/SKILL.md](../../.cursor/skills/valency-campaign-research/SKILL.md).
 
 **Access.** Valency MCP / CLI bridge after login; tokens never committed. Cluster dumps: [`_valency_raw/`](_valency_raw/). BibTeX: [keepers.bib](keepers.bib).
 
@@ -54,6 +54,8 @@ Date: 2026-12-14 (ported into this repo; cluster F added). Protocol: gaia `valen
 
 **Design lean.** Task ID → head (locator vs diameter vs cone angle).
 
+Refresh 2026-12-15 (`C_refresh_defect.json`, `C_refresh_rl.json`): the same anchors sit in the top hits (`2311.11145`, `2409.06833`, `2308.07180`, `2308.08376`, `2502.14884`). Nearby offline models (`2307.08693` SEMI-DiffusionInst, `2211.02185` Mask R-CNN) stay inside the supervised-CV claim. Tags unchanged. No stage-and-optics twin among the hits.
+
 ### D. Agent / twin architecture
 
 | Claim | Anchors | Tag | Rationale |
@@ -103,7 +105,9 @@ Covered with A/D anchors: STEMGym (`2606.29592`), Augmented Microscopy RL (`2208
 | Dwell / dose / scan still dominate SNR under clock | `1801.04085`; `2510.07886` (also G) | `historic_confirm` | Ladder after HV/detector choice |
 | Optimal Bracara HV / detector / WD under 600 s is published | — | `literature_gap` | Local A/B only; see [DC-003](decision-cards/DC-003-hv-detector-wd.md) |
 
-**Design lean.** Survey at moderate HV + ETD; lower HV for small surface defects when contrast allows; set WD/focus/stig before burning dwell/stacks; BSE only when Z-contrast helps. Primer: [sem-operator-controls.md](sem-operator-controls.md). Raw: [`_valency_raw/H_summary.md`](_valency_raw/H_summary.md).
+**Design lean.** Survey at moderate HV + ETD; lower HV for small surface defects when contrast allows; set WD/focus/stig before burning dwell/stacks; BSE only when Z-contrast helps. Sandbox review of material-contrast defects opens the BSE mosaic first and keeps ETD for relief ([lab-notes.md](../campaigns/lab-notes.md)); that order is a local observation, and the hunt survey default remains [DC-003](decision-cards/DC-003-hv-detector-wd.md). Primer: [sem-operator-controls.md](sem-operator-controls.md). Raw: [`_valency_raw/H_summary.md`](_valency_raw/H_summary.md).
+
+Refresh 2026-12-15 (`H_refresh_low_kv.json`, `H_refresh_bse_etd.json`): low-kV contrast again tops out at `2304.12999`. The detector-channel query was an ambiguous match (top similarity about 0.76) and returned channelling, forescatter, SE counting, and magnetic-domain contrast, not a contest-twin knob recipe. SE versus BSE stays `historic_confirm` / product fact on the existing anchors. The mosaic review order is not retagged.
 
 ---
 
@@ -172,6 +176,7 @@ SEMI-CenterNet `2308.07180`; SEM defect surveys `2308.08376`, `2409.06833`; mult
 - Cluster F (2026-12-14): no Bracara Virtual SEM twin paper in arXiv hits; see `_valency_raw/F_virtual_sem.json`.
 - Cluster G (2026-12-14): Valency MCP ok via `scripts/valency_mcp_bridge.py` (`G_valency_*.json`). Earlier public-arXiv-only dumps retained but superseded for tagging.
 - Cluster H (2026-12-14): low-kV / WD–detector / `2409.06833` dumps (`H_*.json`); summary [`H_summary.md`](_valency_raw/H_summary.md).
+- Clusters C and H (2026-12-15): `list_sources` ok (`CH_list_sources.json`). C reconfirmed the same offline-CV and RL-bbox anchors. H detector query ambiguous; tags unchanged.
 
 ---
 
@@ -191,3 +196,4 @@ SEMI-CenterNet `2308.07180`; SEM defect surveys `2308.08376`, `2409.06833`; mult
 - [x] Cluster F Virtual SEM instrument search
 - [x] Cluster G acquisition SNR / denoise + [DC-001](decision-cards/DC-001-frame-denoise.md) (Valency MCP)
 - [x] Cluster H SEM operator practice + [sem-operator-controls.md](sem-operator-controls.md) + [DC-003](decision-cards/DC-003-hv-detector-wd.md)
+- [x] 2026-12-15 refresh of clusters C and H (tags unchanged; mosaic BSE-first review stays a lab note)

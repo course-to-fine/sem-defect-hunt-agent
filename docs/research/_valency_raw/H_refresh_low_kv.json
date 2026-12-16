@@ -1,0 +1,324 @@
+{
+  "query": "SEM low accelerating voltage surface defect contrast semiconductor",
+  "query_type": "semantic",
+  "confidence": "ambiguous_match",
+  "top_similarity": 0.7853,
+  "spread": 0.0065,
+  "count": 8,
+  "warnings": [
+    "Multiple similar results - top match may not be definitive"
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2304.12999v1",
+      "base_id": "2304.12999",
+      "title": "Imaging mechanism and contrast separation in low-voltage scanning electron microscopy imaging of carbon nanotube arrays on SiO2/Si substrate",
+      "abstract": "Polymer-sorted high-density carbon nanotube (CNT) arrays have shown great potential to extend the silicon-based Moore's law. Imaging the CNT arrays on insulators like SiO2/Si using low-voltage scanning electron microscopy (LVSEM) to acquire array information like the alignment, density, and distribution of residual polymers is necessary. Such a task remains challenging due to the nanoscale CNT body (1-2 nm in diameter), nanoscale tube-to-tube separation (1-10 nm), the broadening of the apparent diameter, and the complex image contrast caused by the insulating substrate and polymer residues. In this study, the imaging mechanism for this system is investigated. Two methods are developed to separate the three dominant contrasts, i.e. topographic contrast, charge contrast, and material contrast, by selecting the take-off angle and energy of the emitted electrons as enabled by changing the working distance or the deceleration voltage. The contrast formation and separation mechanism is further confirmed by the dynamic contrast evolution due to the electron-beam-induced deposition of amorphous carbon. The contrast separation method is further applied to an individual CNT, reducing its apparent diameter from 36 nm to 6 nm. This result hints at the potential for LVSEM to count the density exceeding 150 CNTs/um of CNT arrays. Finally, a comparative study of LVSEM and transmission electron microscopy confirms the failure of LVSEM to resolve CNTs in a bundle. The results suggest that the density of CNT arrays may be underestimated in reported SEM data. The proposed method can serve as a useful tool for further study and application of arrayed CNTs.",
+      "categories": [
+        "physics.app-ph",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2023-06-06",
+      "doi": "10.1016/j.carbon.2023.118175",
+      "authors": [
+        "Boxiang Zhang",
+        "Zhiyong Zhang",
+        "Chuanhong Jin"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7853491442570251,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7853491442570251,
+      "dates": {
+        "first_available": {
+          "value": "2023-04-25",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-04-25",
+      "relevance_score": 0.7853,
+      "match_quality": "good",
+      "citation_count": 16,
+      "url": "https://arxiv.org/abs/2304.12999"
+    },
+    {
+      "id": "1604.04407v1",
+      "base_id": "1604.04407",
+      "title": "An Anomalous Contrast of Insulators in Scanning Electron Microscope: The Split Image",
+      "abstract": "A novel phenomenon of anomalous contrast in scanning electron microscope when the instrument is used to observe an insulator specimen with a wolfram probe, we called double imaging, is reported in this article. We give a detail analysis of this phenomenon in its occurrence, and discuss the influence of the added probe to internal electric field which lead to the occurrence of double imaging.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2016-04-18",
+      "doi": "",
+      "authors": [
+        "Lilin Xie",
+        "Xiaona Zhang"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7833728966550285,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7833728966550285,
+      "dates": {
+        "first_available": {
+          "value": "2016-04-15",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2016-04-15",
+      "relevance_score": 0.7834,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/1604.04407"
+    },
+    {
+      "id": "0905.0016v1",
+      "base_id": "0905.0016",
+      "title": "Characterizing Voltage Contrast in Photoelectron Emission Microscopy",
+      "abstract": "  A non-destructive technique for obtaining voltage contrast information with photoelectron emission microscopy (PEEM) is described. Samples consisting of electrically isolated metal lines were used to quantify voltage contrast in PEEM. The voltage contrast behavior is characterized by comparing measured voltage contrast with calculated voltage contrast from two electrostatic models. Measured voltage contrast was found to agree closely with the calculated voltage contrast, demonstrating that voltage contrast in PEEM can be used to probe local voltage information in microelectronic devices in a non-intrusive fashion.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2009-05-04",
+      "doi": "",
+      "authors": [
+        "Vinod K. Sangwan",
+        "Vincent W. Ballarotto",
+        "Karen Siegrist",
+        "Ellen D. Williams"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7799821645374393,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7799821645374393,
+      "dates": {
+        "first_available": {
+          "value": "2009-04-30",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2009-04-30",
+      "relevance_score": 0.78,
+      "match_quality": "good",
+      "citation_count": 4,
+      "url": "https://arxiv.org/abs/0905.0016"
+    },
+    {
+      "id": "cond-mat/0408146v1",
+      "base_id": "cond-mat/0408146",
+      "title": "Mapping the potential within a nanoscale undoped GaAs region using a scanning electron microscope",
+      "abstract": "  Semiconductor dopant profiling using secondary electron imaging in a scanning electron microscope (SEM) has been developed in recent years. In this paper, we show that the mechanism behind it also allows mapping of the electric potential of undoped regions. By using an unbiased GaAs/AlGaAs heterostructure, this article demonstrates the direct observation of the electrostatic potential variation inside a 90nm wide undoped GaAs channel surrounded by ionized dopants. The secondary electron emission intensities are compared with two-dimensional numerical solutions of the electric potential.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2009-11-10",
+      "doi": "10.1063/1.1689755",
+      "authors": [
+        "B. Kaestner",
+        "C. Rodenburg",
+        "C. J. Humphreys"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7735732943731958,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7735732943731958,
+      "dates": {
+        "first_available": {
+          "value": "2004-08-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2004-08-06",
+      "relevance_score": 0.7736,
+      "match_quality": "good",
+      "citation_count": 25,
+      "url": "https://arxiv.org/abs/cond-mat/0408146"
+    },
+    {
+      "id": "2502.14884v1",
+      "base_id": "2502.14884",
+      "title": "SEM-CLIP: Precise Few-Shot Learning for Nanoscale Defect Detection in Scanning Electron Microscope Image",
+      "abstract": "In the field of integrated circuit manufacturing, the detection and classification of nanoscale wafer defects are critical for subsequent root cause analysis and yield enhancement. The complex background patterns observed in scanning electron microscope (SEM) images and the diverse textures of the defects pose significant challenges. Traditional methods usually suffer from insufficient data, labels, and poor transferability. In this paper, we propose a novel few-shot learning approach, SEM-CLIP, for accurate defect classification and segmentation. SEM-CLIP customizes the Contrastive Language-Image Pretraining (CLIP) model to better focus on defect areas and minimize background distractions, thereby enhancing segmentation accuracy. We employ text prompts enriched with domain knowledge as prior information to assist in precise analysis. Additionally, our approach incorporates feature engineering with textual guidance to categorize defects more effectively. SEM-CLIP requires little annotated data, substantially reducing labor demands in the semiconductor industry. Extensive experimental validation demonstrates that our model achieves impressive classification and segmentation results under few-shot learning scenarios.",
+      "categories": [
+        "cs.CV",
+        "cs.LG"
+      ],
+      "datestamp": "2025-02-24",
+      "doi": "10.1145/3676536.3676752",
+      "authors": [
+        "Qian Jin",
+        "Yuqi Jiang",
+        "Xudong Lu",
+        "Yumeng Liu",
+        "Yining Chen",
+        "Dawei Gao",
+        "Qi Sun",
+        "Cheng Zhuo"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7720449250880983,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7720449250880983,
+      "dates": {
+        "first_available": {
+          "value": "2025-02-15",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-02-15",
+      "relevance_score": 0.772,
+      "match_quality": "good",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/2502.14884"
+    },
+    {
+      "id": "2308.08376v2",
+      "base_id": "2308.08376",
+      "title": "Automated Semiconductor Defect Inspection in Scanning Electron Microscope Images: a Systematic Review",
+      "abstract": "A growing need exists for efficient and accurate methods for detecting defects in semiconductor materials and devices. These defects can have a detrimental impact on the efficiency of the manufacturing process, because they cause critical failures and wafer-yield limitations. As nodes and patterns get smaller, even high-resolution imaging techniques such as Scanning Electron Microscopy (SEM) produce noisy images due to operating close to sensitivity levels and due to varying physical properties of different underlayers or resist materials. This inherent noise is one of the main challenges for defect inspection. One promising approach is the use of machine learning algorithms, which can be trained to accurately classify and locate defects in semiconductor samples. Recently, convolutional neural networks have proved to be particularly useful in this regard. This systematic review provides a comprehensive overview of the state of automated semiconductor defect inspection on SEM images, including the most recent innovations and developments. 38 publications were selected on this topic, indexed in IEEE Xplore and SPIE databases. For each of these, the application, methodology, dataset, results, limitations and future work were summarized. A comprehensive overview and analysis of their methods is provided. Finally, promising avenues for future work in the field of SEM-based defect inspection are suggested.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2023-08-21",
+      "doi": "",
+      "authors": [
+        "Thibault Lechien",
+        "Enrique Dehaerne",
+        "Bappaditya Dey",
+        "Victor Blanco",
+        "Sandip Halder",
+        "Stefan De Gendt",
+        "Wannes Meert"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.771468483400284,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.771468483400284,
+      "dates": {
+        "first_available": {
+          "value": "2023-08-16",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-08-16",
+      "relevance_score": 0.7715,
+      "match_quality": "good",
+      "citation_count": 26,
+      "url": "https://arxiv.org/abs/2308.08376"
+    },
+    {
+      "id": "2604.15812v1",
+      "base_id": "2604.15812",
+      "title": "Direct Orientation Contrast Imaging of Anti-Phase Domains on III-V Materials Using Scanning Electron Microscopy",
+      "abstract": "Direct orientation contrast imaging of zinc-blende III-V materials is studied using scanning electron microscopy. A quantitative approach is taken using a 3 {\\mu}m thick orientation-patterned GaP grown on GaAs sample, studying the anti-phase domain contrast with respect to the electron beam energy and the tilt angle. A qualitative approach is taken for III-V grown on non-polar materials with and without chemical mechanical polishing. Finally, a processing of the acquired image for GaP on Si reveals in plane preferential anti-phase boundaries.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.app-ph"
+      ],
+      "datestamp": "2026-07-22",
+      "doi": "10.1103/vl71-8m3d",
+      "authors": [
+        "Brieg Le Corre",
+        "Clothilde Greneche",
+        "Rozenn Bernard",
+        "Tony Rohel",
+        "Antoine L'etoublon",
+        "Wijden Khelifi",
+        "Julie Le Pouliquen",
+        "Arnaud Grisard",
+        "Sylvain Combri'e",
+        "Bruno G'erard",
+        "Abdelmounaim Harouri",
+        "Luc Le Gratiet",
+        "Gr'egoire Beaudoin",
+        "Konstantinos Pantzas",
+        "Isabelle Sagnes",
+        "Oliver Skibitzki",
+        "Gilles Patriarche",
+        "Charles Cornet",
+        "Yoan L'eger"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7704896005241595,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7704896005241595,
+      "dates": {
+        "first_available": {
+          "value": "2026-04-17",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-04-17",
+      "relevance_score": 0.7705,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/2604.15812"
+    },
+    {
+      "id": "2310.14212v1",
+      "base_id": "2310.14212",
+      "title": "Contact holes in vertical electrode structures analyzed by voltage contrast-SEM and conducting AFM",
+      "abstract": "Soaring demands of multi-stacked memory devices request urgent development of backside contact electrode technologies, such as high aspect ratio etching, metallization, and inspection methods. Especially the complex metal contact process should be monitored for each manufacturing step to filter the defective samples and to maintain the high yield of production. Among the inspection methods for detecting the electrical connections, there is voltage contrast (VC)-SEM and conducting AFM (C-AFM). In this report, we investigated the two inspection methods for testing designed samples with different contact hole states. The VC-SEM data shows the contrast variation at the contact holes, from which one may discern the contact status with an optimum voltage. The C-AFM results clearly demonstrate a finite electrical current in the connected contact, while a negligible current in the disconnected one. Finally, we discuss insights of using the two methods for analyzing the contact hole technologies with high aspect ratios.",
+      "categories": [
+        "physics.app-ph",
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2023-10-24",
+      "doi": "10.1016/j.cap.2023.06.003",
+      "authors": [
+        "Minsun Gu",
+        "Moon Seop Hyun",
+        "Moonsup Han",
+        "Gyungtae Kim",
+        "Young Jun Chang"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7700563464208725,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7700563464208725,
+      "dates": {
+        "first_available": {
+          "value": "2023-10-22",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-10-22",
+      "relevance_score": 0.7701,
+      "match_quality": "good",
+      "citation_count": 10,
+      "url": "https://arxiv.org/abs/2310.14212"
+    }
+  ],
+  "_meta": {
+    "request_id": "e1f9625b515846728ddd2d56715f7a89",
+    "tool": "semantic_search_papers",
+    "duration_ms": 553,
+    "server_version": "0.12.6",
+    "db_duration_ms": 553
+  }
+}

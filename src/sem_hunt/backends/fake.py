@@ -26,7 +26,7 @@ class FakeSEMSession:
         self.truth = Answer(x=particle_xy[0], y=particle_xy[1], value=particle_value)
         self._shape = image_shape
         self._rng = np.random.default_rng(seed)
-        self._controls: dict[str, float] = {
+        self._controls: dict[str, Any] = {
             "mag": 500.0,
             "focus": 11.2e-3,
             "stageX": 0.0,
@@ -53,10 +53,13 @@ class FakeSEMSession:
         self._actions_used += 1
         self._time_s_used += time_s
 
-    def set(self, **controls: float) -> None:
+    def set(self, **controls: Any) -> None:
         self._tick_action(time_s=0.01)
         for key, value in controls.items():
-            self._controls[key] = float(value)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                self._controls[key] = float(value)
+            else:
+                self._controls[key] = value
 
     def wait(self, seconds: float) -> None:
         if self._closed:

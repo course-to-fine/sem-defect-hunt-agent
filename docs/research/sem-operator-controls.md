@@ -76,6 +76,14 @@ Paraphrase of Thermo’s semiconductor SEM imaging overview ([thermofisher.com �
 
 Always re-read live `schema` / `challenge.locked`. Typical practice locks: autos + `specimen`/`seed`/load-unload family — **not** `hv`/`dwell`/`detector` (confirmed on `try-hunt-particle-find`). Twin **`hv` is in volts** (schema: $1000$–$30000\,\mathrm{V}$; 15 kV → `hv=15000`). Detectors: `etd` | `bse` | `inlens` | `lvd`.
 
+## Defect highlight
+
+How this campaign uses the two common channels when reviewing a mosaic. Hunt survey default stays [DC-003](decision-cards/DC-003-hv-detector-wd.md): about 15 kV ETD, then BSE when Z-contrast is the question. Mosaic review order is a separate step, logged in [lab-notes.md](../campaigns/lab-notes.md).
+
+- **BSE** (`detector=bse`). Backscattered electrons leave the sample after a wide-angle scatter. The yield scales with atomic number, so the frame shows materials (Z) contrast: metals, shorts, and composition differences.
+- **ETD** (`detector=etd`). Everhart–Thornley detector. It collects secondary electrons and shows topography: particles, cracks, and surface shape.
+- **Review order.** For material-contrast defects on a mosaic already acquired, open the `bse_15kv` set first. Keep the ETD mosaic when the defect is relief. That order does not replace the DC-003 hunt survey default.
+
 ## Contest operating ladder
 
 ```text

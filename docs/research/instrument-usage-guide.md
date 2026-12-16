@@ -128,6 +128,7 @@ Sandbox survey tiles store `stage_x`, `stage_y`, `mag`, `hfw`, `pixel`, and imag
 | Tile PNG | SEM image: left/top = $+\,\mathrm{stageX}/Y$ relative to tile centre |
 | Overview stitch (`mode: stage_stitch`) | Continuous stage-space composite; image left/top = high stage $x$/$y$ |
 | Mosaic viewer | Places FOVs in stage space with the same flip; zoom out shows neighbours |
+| Contaminant detect | Blob centroids use the same pixel→stage map; see [sandbox-survey.md](../campaigns/sandbox-survey.md) |
 
 Rebuild overview after a hi-res mosaic:
 

@@ -13,9 +13,11 @@ Practice challenges until freeze; scored challenges are **one-shot** per task pe
 | [docs/campaigns/milestones.md](docs/campaigns/milestones.md) | Clock + phases (status SoT) |
 | [docs/campaigns/mlm3-hackathon.md](docs/campaigns/mlm3-hackathon.md) | Official MLM3 timeline + deliverables |
 | [docs/campaigns/challenges/index.md](docs/campaigns/challenges/index.md) | Practice briefings index; scored twins frozen |
+| [docs/campaigns/lab-notes.md](docs/campaigns/lab-notes.md) | Sandbox experiment log |
 | [CLAUDE.md](CLAUDE.md) | Claude Code polish handoff |
 | [docs/research/virtual-sem-instrument.md](docs/research/virtual-sem-instrument.md) | Twin is / is not |
 | [docs/research/instrument-usage-guide.md](docs/research/instrument-usage-guide.md) | Usage + coordinate systems (image / stage / HFW) |
+| [docs/glossary.md](docs/glossary.md) | Term index (names, modes, instrument, survey) |
 | [docs/research/playing-field.md](docs/research/playing-field.md) | Contest rules, budgets, tasks |
 | [docs/research/twin-api.md](docs/research/twin-api.md) | Official twin HTTP/WS digest |
 | [docs/research/sem-operator-controls.md](docs/research/sem-operator-controls.md) | Operator knobs → twin controls |
@@ -32,18 +34,25 @@ Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.10. Package name `sem
 uv sync --group dev
 uv run pytest
 uv run python -m sem_hunt.practice --dry-run --task try-hunt-particle-find
-# console scripts also: sem-hunt-practice, sem-hunt-validate, sem-hunt-survey
+# console scripts also: sem-hunt-practice, sem-hunt-validate, sem-hunt-survey,
+#   sem-hunt-sandbox-adversity
 ```
 
-Sandbox sample survey (extent → hi-res beads; no challenge start):
+Sandbox adversity rehearsal (challenge-like start; no `Client.start` / submit). Details: [`docs/campaigns/sandbox-adversity.md`](docs/campaigns/sandbox-adversity.md).
 
 ```bash
-# live extent scan, then denoised hi-res at blob hotspots:
-uv run python -m sem_hunt.survey --specimen mems --seed 1 --overview-only \
-  --overview-mag 250 --step-m 2e-4 --half-cells 3 --out traces/survey-mems-extent
-uv run python -m sem_hunt.survey_hires --from-map traces/survey-mems-extent \
-  --out traces/survey-mems-hires --hires-mag 1200 --frames 4
-open traces/survey-mems-hires/review.html
+uv run python -m sem_hunt.sandbox_adversity --dry-run --trials 1 --master-seed 1
+```
+
+Sandbox sample survey (no challenge start). Details: [`docs/campaigns/sandbox-survey.md`](docs/campaigns/sandbox-survey.md). Prefer [BSE](docs/glossary.md#bse) mosaics for defect review.
+
+```bash
+uv sync --group live
+# timed multi-specimen campaign (mems/soimems/asic/metalens × 4 presets; no vision API):
+uv run python -m sem_hunt.survey_campaign --out-root traces --seed 1
+open traces/survey-asic-mosaic-bse_15kv/review.html
+# single-specimen presets still available:
+uv run python -m sem_hunt.survey_mosaic_presets --from-map traces/survey-mems-extent
 ```
 
 Live twin — Phase 1 sandbox validate is **done** (see milestones). Re-check without starting a challenge:

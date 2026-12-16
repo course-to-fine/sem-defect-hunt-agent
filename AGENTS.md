@@ -38,11 +38,14 @@ This repository is **sem-defect-hunt-agent**: Bracara Virtual SEM Defect Hunt (3
 | Campaign brief | [`docs/campaigns/virtual-sem.md`](docs/campaigns/virtual-sem.md) | Thesis, links | Action traces |
 | Challenge briefings | [`docs/campaigns/challenges/`](docs/campaigns/challenges/) | Per-task practice briefings; scored twins frozen; attempt ledger | Twin OpenAPI invention; secrets |
 | Milestones / clock | [`docs/campaigns/milestones.md`](docs/campaigns/milestones.md) | Phases, checkboxes | Agent algorithms |
+| Lab notes | [`docs/campaigns/lab-notes.md`](docs/campaigns/lab-notes.md) | Experiment log (question, setup, qualitative result, trace path) | Budgets; claim tags; instrument physics |
 | MLM3 hub scrape | [`docs/campaigns/mlm3-hackathon.md`](docs/campaigns/mlm3-hackathon.md) | Official timeline + deliverable wording | Twin OpenAPI; prize rubrics; operator checklist ticks |
 | Award pointer | [`docs/campaigns/award-rubrics.md`](docs/campaigns/award-rubrics.md) | One-line catalog/URL pointer | Rubric body; pursuit tables |
 | Phase review logs | [`docs/campaigns/phase0b-dry-run-review.md`](docs/campaigns/phase0b-dry-run-review.md), [`phase1-sandbox-review.md`](docs/campaigns/phase1-sandbox-review.md) | Ops gate records | Contest physics; OpenAPI invention |
+| Sandbox adversity | [`docs/campaigns/sandbox-adversity.md`](docs/campaigns/sandbox-adversity.md) | Randomized challenge-like starts; propose-only locate rehearsal | Challenge start/submit; twin grading |
 | Claude Code handoff | [`CLAUDE.md`](CLAUDE.md) | Demo reliability, UX, Valency narrative polish (imports AGENTS) | Prize-pursuit framing; Cursor research ownership; duplicated hard rules |
 | Playing field | [`docs/research/playing-field.md`](docs/research/playing-field.md) | Contest rules, task table, budgets; **modes glossary** (sandbox / practice challenge / scored challenge) | Full OpenAPI; novelty claims |
+| Glossary | [`docs/glossary.md`](docs/glossary.md) | Term index and disambiguation | Contest rules; OpenAPI; instrument physics; survey procedures |
 | Twin API | [`docs/research/twin-api.md`](docs/research/twin-api.md) | Official HTTP/WS digest (`/docs`) | Contest task table; novelty |
 | Instrument usage | [`docs/research/instrument-usage-guide.md`](docs/research/instrument-usage-guide.md) | Operator usage; **coordinate systems** (image / stage / HFW) | Contest task table; OpenAPI invention |
 | Instrument | [`docs/research/virtual-sem-instrument.md`](docs/research/virtual-sem-instrument.md) | Is/is-not, authors | Method AF papers |
@@ -65,3 +68,4 @@ This repository is **sem-defect-hunt-agent**: Bracara Virtual SEM Defect Hunt (3
 | Skill | Owns |
 | --- | --- |
 | [valency-campaign-research](.cursor/skills/valency-campaign-research/SKILL.md) | Literature audit via Valency; defers to Gaia valency-handbook-research protocol |
+| [anthropic-vision-defect](.cursor/skills/anthropic-vision-defect/SKILL.md) | Prepared SEM → Anthropic defect ID (median stack; ETD+BSE; model list / token usage) |

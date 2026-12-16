@@ -1,0 +1,311 @@
+{
+  "query": "reinforcement learning SEM defect bounding box localization",
+  "query_type": "semantic",
+  "confidence": "high_confidence_match",
+  "top_similarity": 0.8708,
+  "spread": 0.0421,
+  "count": 8,
+  "warnings": [],
+  "hints": [],
+  "papers": [
+    {
+      "id": "2311.11145v1",
+      "base_id": "2311.11145",
+      "title": "Benchmarking Feature Extractors for Reinforcement Learning-Based Semiconductor Defect Localization",
+      "abstract": "As semiconductor patterning dimensions shrink, more advanced Scanning Electron Microscopy (SEM) image-based defect inspection techniques are needed. Recently, many Machine Learning (ML)-based approaches have been proposed for defect localization and have shown impressive results. These methods often rely on feature extraction from a full SEM image and possibly a number of regions of interest. In this study, we propose a deep Reinforcement Learning (RL)-based approach to defect localization which iteratively extracts features from increasingly smaller regions of the input image. We compare the results of 18 agents trained with different feature extractors. We discuss the advantages and disadvantages of different feature extractors as well as the RL-based framework in general for semiconductor defect localization.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2023-11-21",
+      "doi": "10.1109/ELMAR59410.2023.10253916",
+      "authors": [
+        "Enrique Dehaerne",
+        "Bappaditya Dey",
+        "Sandip Halder",
+        "Stefan De Gendt"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8707758940747764,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8707758940747764,
+      "dates": {
+        "first_available": {
+          "value": "2023-11-18",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-11-18",
+      "relevance_score": 0.8708,
+      "match_quality": "high",
+      "citation_count": 5,
+      "url": "https://arxiv.org/abs/2311.11145"
+    },
+    {
+      "id": "2308.07180v2",
+      "base_id": "2308.07180",
+      "title": "SEMI-CenterNet: A Machine Learning Facilitated Approach for Semiconductor Defect Inspection",
+      "abstract": "Continual shrinking of pattern dimensions in the semiconductor domain is making it increasingly difficult to inspect defects due to factors such as the presence of stochastic noise and the dynamic behavior of defect patterns and types. Conventional rule-based methods and non-parametric supervised machine learning algorithms like KNN mostly fail at the requirements of semiconductor defect inspection at these advanced nodes. Deep Learning (DL)-based methods have gained popularity in the semiconductor defect inspection domain because they have been proven robust towards these challenging scenarios. In this research work, we have presented an automated DL-based approach for efficient localization and classification of defects in SEM images. We have proposed SEMI-CenterNet (SEMI-CN), a customized CN architecture trained on SEM images of semiconductor wafer defects. The use of the proposed CN approach allows improved computational efficiency compared to previously studied DL models. SEMI-CN gets trained to output the center, class, size, and offset of a defect instance. This is different from the approach of most object detection models that use anchors for bounding box prediction. Previous methods predict redundant bounding boxes, most of which are discarded in postprocessing. CN mitigates this by only predicting boxes for likely defect center points. We train SEMI-CN on two datasets and benchmark two ResNet backbones for the framework. Initially, ResNet models pretrained on the COCO dataset undergo training using two datasets separately. Primarily, SEMI-CN shows significant improvement in inference time against previous research works. Finally, transfer learning (using weights of custom SEM dataset) is applied from ADI dataset to AEI dataset and vice-versa, which reduces the required training time for both backbones to reach the best mAP against conventional training method.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2023-08-16",
+      "doi": "",
+      "authors": [
+        "Vic De Ridder",
+        "Bappaditya Dey",
+        "Enrique Dehaerne",
+        "Sandip Halder",
+        "Stefan De Gendt",
+        "Bartel Van Waeyenberge"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8289078381048094,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8289078381048094,
+      "dates": {
+        "first_available": {
+          "value": "2023-08-14",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-08-14",
+      "relevance_score": 0.8289,
+      "match_quality": "good",
+      "citation_count": 10,
+      "url": "https://arxiv.org/abs/2308.07180"
+    },
+    {
+      "id": "2211.02185v1",
+      "base_id": "2211.02185",
+      "title": "Deep Learning based Defect classification and detection in SEM images: A Mask R-CNN approach",
+      "abstract": "In this research work, we have demonstrated the application of Mask-RCNN (Regional Convolutional Neural Network), a deep-learning algorithm for computer vision and specifically object detection, to semiconductor defect inspection domain. Stochastic defect detection and classification during semiconductor manufacturing has grown to be a challenging task as we continuously shrink circuit pattern dimensions (e.g., for pitches less than 32 nm). Defect inspection and analysis by state-of-the-art optical and e-beam inspection tools is generally driven by some rule-based techniques, which in turn often causes to misclassification and thereby necessitating human expert intervention. In this work, we have revisited and extended our previous deep learning-based defect classification and detection method towards improved defect instance segmentation in SEM images with precise extent of defect as well as generating a mask for each defect category/instance. This also enables to extract and calibrate each segmented mask and quantify the pixels that make up each mask, which in turn enables us to count each categorical defect instances as well as to calculate the surface area in terms of pixels. We are aiming at detecting and segmenting different types of inter-class stochastic defect patterns such as bridge, break, and line collapse as well as to differentiate accurately between intra-class multi-categorical defect bridge scenarios (as thin/single/multi-line/horizontal/non-horizontal) for aggressive pitches as well as thin resists (High NA applications). Our proposed approach demonstrates its effectiveness both quantitatively and qualitatively.",
+      "categories": [
+        "cs.CV",
+        "cs.AI"
+      ],
+      "datestamp": "2022-11-07",
+      "doi": "",
+      "authors": [
+        "Bappaditya Dey",
+        "Enrique Dehaerne",
+        "Kasem Khalil",
+        "Sandip Halder",
+        "Philippe Leray",
+        "Magdy A. Bayoumi"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8190842937901225,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8190842937901225,
+      "dates": {
+        "first_available": {
+          "value": "2022-11-03",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-11-03",
+      "relevance_score": 0.8191,
+      "match_quality": "good",
+      "citation_count": 35,
+      "url": "https://arxiv.org/abs/2211.02185"
+    },
+    {
+      "id": "2307.08693v2",
+      "base_id": "2307.08693",
+      "title": "SEMI-DiffusionInst: A Diffusion Model Based Approach for Semiconductor Defect Classification and Segmentation",
+      "abstract": "With continuous progression of Moore's Law, integrated circuit (IC) device complexity is also increasing. Scanning Electron Microscope (SEM) image based extensive defect inspection and accurate metrology extraction are two main challenges in advanced node (2 nm and beyond) technology. Deep learning (DL) algorithm based computer vision approaches gained popularity in semiconductor defect inspection over last few years. In this research work, a new semiconductor defect inspection framework \"SEMI-DiffusionInst\" is investigated and compared to previous frameworks. To the best of the authors' knowledge, this work is the first demonstration to accurately detect and precisely segment semiconductor defect patterns by using a diffusion model. Different feature extractor networks as backbones and data sampling strategies are investigated towards achieving a balanced trade-off between precision and computing efficiency. Our proposed approach outperforms previous work on overall mAP and performs comparatively better or as per for almost all defect classes (per class APs). The bounding box and segmentation mAPs achieved by the proposed SEMI-DiffusionInst model are improved by 3.83% and 2.10%, respectively. Among individual defect types, precision on line collapse and thin bridge defects are improved approximately 15\\% on detection task for both defect types. It has also been shown that by tuning inference hyperparameters, inference time can be improved significantly without compromising model precision. Finally, certain limitations and future work strategy to overcome them are discussed.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2023-08-17",
+      "doi": "",
+      "authors": [
+        "Vic De Ridder",
+        "Bappaditya Dey",
+        "Sandip Halder",
+        "Bartel Van Waeyenberge"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8152068967497907,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8152068967497907,
+      "dates": {
+        "first_available": {
+          "value": "2023-07-17",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-07-17",
+      "relevance_score": 0.8152,
+      "match_quality": "good",
+      "citation_count": 20,
+      "url": "https://arxiv.org/abs/2307.08693"
+    },
+    {
+      "id": "2202.02998v2",
+      "base_id": "2202.02998",
+      "title": "Automatic defect segmentation by unsupervised anomaly learning",
+      "abstract": "This paper addresses the problem of defect segmentation in semiconductor manufacturing. The input of our segmentation is a scanning-electron-microscopy (SEM) image of the candidate defect region. We train a U-net shape network to segment defects using a dataset of clean background images. The samples of the training phase are produced automatically such that no manual labeling is required. To enrich the dataset of clean background samples, we apply defect implant augmentation. To that end, we apply a copy-and-paste of a random image patch in the clean specimen. To improve the robustness of the unlabeled data scenario, we train the features of the network with unsupervised learning methods and loss functions. Our experiments show that we succeed to segment real defects with high quality, even though our dataset contains no defect examples. Our approach performs accurately also on the problem of supervised and labeled defect segmentation.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2022-10-20",
+      "doi": "10.1109/ICIP46576.2022.9898035",
+      "authors": [
+        "Nati Ofir",
+        "Ran Yacobi",
+        "Omer Granoviter",
+        "Boris Levant",
+        "Ore Shtalrid"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8092566194291186,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8092566194291186,
+      "dates": {
+        "first_available": {
+          "value": "2022-02-07",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2022-02-07",
+      "relevance_score": 0.8093,
+      "match_quality": "good",
+      "citation_count": 9,
+      "url": "https://arxiv.org/abs/2202.02998"
+    },
+    {
+      "id": "2502.14884v1",
+      "base_id": "2502.14884",
+      "title": "SEM-CLIP: Precise Few-Shot Learning for Nanoscale Defect Detection in Scanning Electron Microscope Image",
+      "abstract": "In the field of integrated circuit manufacturing, the detection and classification of nanoscale wafer defects are critical for subsequent root cause analysis and yield enhancement. The complex background patterns observed in scanning electron microscope (SEM) images and the diverse textures of the defects pose significant challenges. Traditional methods usually suffer from insufficient data, labels, and poor transferability. In this paper, we propose a novel few-shot learning approach, SEM-CLIP, for accurate defect classification and segmentation. SEM-CLIP customizes the Contrastive Language-Image Pretraining (CLIP) model to better focus on defect areas and minimize background distractions, thereby enhancing segmentation accuracy. We employ text prompts enriched with domain knowledge as prior information to assist in precise analysis. Additionally, our approach incorporates feature engineering with textual guidance to categorize defects more effectively. SEM-CLIP requires little annotated data, substantially reducing labor demands in the semiconductor industry. Extensive experimental validation demonstrates that our model achieves impressive classification and segmentation results under few-shot learning scenarios.",
+      "categories": [
+        "cs.CV",
+        "cs.LG"
+      ],
+      "datestamp": "2025-02-24",
+      "doi": "10.1145/3676536.3676752",
+      "authors": [
+        "Qian Jin",
+        "Yuqi Jiang",
+        "Xudong Lu",
+        "Yumeng Liu",
+        "Yining Chen",
+        "Dawei Gao",
+        "Qi Sun",
+        "Cheng Zhuo"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8082911691371961,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8082911691371961,
+      "dates": {
+        "first_available": {
+          "value": "2025-02-15",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-02-15",
+      "relevance_score": 0.8083,
+      "match_quality": "good",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/2502.14884"
+    },
+    {
+      "id": "2409.04310v1",
+      "base_id": "2409.04310",
+      "title": "Advancing SEM Based Nano-Scale Defect Analysis in Semiconductor Manufacturing for Advanced IC Nodes",
+      "abstract": "In this research, we introduce a unified end-to-end Automated Defect Classification-Detection-Segmentation (ADCDS) framework for classifying, detecting, and segmenting multiple instances of semiconductor defects for advanced nodes. This framework consists of two modules: (a) a defect detection module, followed by (b) a defect segmentation module. The defect detection module employs Deformable DETR to aid in the classification and detection of nano-scale defects, while the segmentation module utilizes BoxSnake. BoxSnake facilitates box-supervised instance segmentation of nano-scale defects, supported by the former module. This simplifies the process by eliminating the laborious requirement for ground-truth pixel-wise mask annotation by human experts, which is typically associated with training conventional segmentation models. We have evaluated the performance of our ADCDS framework using two distinct process datasets from real wafers, as ADI and AEI, specifically focusing on Line-space patterns. We have demonstrated the applicability and significance of our proposed methodology, particularly in the nano-scale segmentation and generation of binary defect masks, using the challenging ADI SEM dataset where ground-truth pixelwise segmentation annotations were unavailable. Furthermore, we have presented a comparative analysis of our proposed framework against previous approaches to demonstrate its effectiveness. Our proposed framework achieved an overall mAP@IoU0.5 of 72.19 for detection and 78.86 for segmentation on the ADI dataset. Similarly, for the AEI dataset, these metrics were 90.38 for detection and 95.48 for segmentation. Thus, our proposed framework effectively fulfils the requirements of advanced defect analysis while addressing significant constraints.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2024-09-09",
+      "doi": "",
+      "authors": [
+        "Bappaditya Dey",
+        "Matthias Monden",
+        "Victor Blanco",
+        "Sandip Halder",
+        "Stefan De Gendt"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8055922247149231,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8055922247149231,
+      "dates": {
+        "first_available": {
+          "value": "2024-09-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2024-09-06",
+      "relevance_score": 0.8056,
+      "match_quality": "good",
+      "citation_count": 2,
+      "url": "https://arxiv.org/abs/2409.04310"
+    },
+    {
+      "id": "2511.20270v2",
+      "base_id": "2511.20270",
+      "title": "DRL-Guided Neural Batch Sampling for Semi-Supervised Pixel-Level Anomaly Detection",
+      "abstract": "Anomaly detection in industrial visual inspection is challenging due to the scarcity of defective samples. Most existing methods rely on unsupervised reconstruction using only normal data, often resulting in overfitting and poor detection of subtle defects. We propose a semi-supervised deep reinforcement learning framework that integrates a neural batch sampler, an autoencoder, and a predictor. The RL-based sampler adaptively selects informative patches by balancing exploration and exploitation through a composite reward. The autoencoder generates loss profiles highlighting abnormal regions, while the predictor performs segmentation in the loss-profile space. This interaction enables the system to effectively learn both normal and defective patterns with limited labeled data. Experiments on the MVTec AD dataset demonstrate that our method achieves higher accuracy and better localization of subtle anomalies than recent state-of-the-art approaches while maintaining low complexity, yielding an average improvement of 0.15 in F1_max and 0.06 in AUC, with a maximum gain of 0.37 in F1_max in the best case.",
+      "categories": [
+        "cs.CV"
+      ],
+      "datestamp": "2026-08-18",
+      "doi": "10.1109/IICAI70155.2026.11620813",
+      "authors": [
+        "Amirhossein Khadivi Noghredeh",
+        "Abdollah Safari",
+        "Fatemeh Ziaeetabar",
+        "Firoozeh Haghighi"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.8047037562324522,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.8047037562324522,
+      "dates": {
+        "first_available": {
+          "value": "2025-11-25",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2025-11-25",
+      "relevance_score": 0.8047,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2511.20270"
+    }
+  ],
+  "_meta": {
+    "request_id": "48820b1173aa46b080140f28eceb6041",
+    "tool": "semantic_search_papers",
+    "duration_ms": 494,
+    "server_version": "0.12.6",
+    "db_duration_ms": 494
+  }
+}

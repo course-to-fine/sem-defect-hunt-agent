@@ -66,4 +66,6 @@ Sandbox MEMS seed 1, mag 800, `dwell` 1 µs, same session (`traces/control-h
 
 **Agents:** Survey at **~15 kV ETD**; for small surface defects drop HV when contrast holds; use **BSE** only when Z-contrast clearly helps; **focus/WD/stig before** long dwell or stacks. Do not treat Thermo product names as the twin API.
 
+Mosaic review order (open `bse_15kv` first for material-contrast defects) is a qualitative look in [lab-notes.md](../../campaigns/lab-notes.md). It does not change this hunt survey default.
+
 **Conflation to avoid:** Quietest `highpass_std` at high HV ≠ best locate if interaction volume hides the defect.

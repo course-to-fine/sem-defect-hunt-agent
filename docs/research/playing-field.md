@@ -6,6 +6,8 @@ Sources: upstream SEM Defect Hunt Starter README; vendored `semtwin` 0.3.0; Open
 
 ## Modes and budgets (glossary)
 
+Project-wide term index: [glossary.md](../glossary.md). This section remains the modes source of truth.
+
 Bracara terms of art for contest surface area:
 
 | Mode | Term | Meaning | Wire |
@@ -153,6 +155,7 @@ High-level: `semtwin.Client` / `Session` (`start`, `set`, `wait`, `act`, `acquir
 
 ## Related docs
 
+- Term index: [glossary.md](../glossary.md)
 - Twin API digest: [twin-api.md](twin-api.md)
 - Instrument is/is-not: [virtual-sem-instrument.md](virtual-sem-instrument.md)
 - Method literature: [valency-literature.md](valency-literature.md)

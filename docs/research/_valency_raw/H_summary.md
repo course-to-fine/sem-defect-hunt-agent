@@ -1,6 +1,6 @@
 # Cluster H summary — SEM operation / imaging practice
 
-Date: 2026-12-14. Tool: [`scripts/valency_mcp_bridge.py`](../../../scripts/valency_mcp_bridge.py) → Valency MCP (arXiv). Primer: [sem-operator-controls.md](../sem-operator-controls.md). Card: [DC-003](../decision-cards/DC-003-hv-detector-wd.md).
+Date: 2026-12-14. Refreshed 2026-12-15. Tool: [`scripts/valency_mcp_bridge.py`](../../../scripts/valency_mcp_bridge.py) → Valency MCP (arXiv). Primer: [sem-operator-controls.md](../sem-operator-controls.md). Card: [DC-003](../decision-cards/DC-003-hv-detector-wd.md). Lab note: [lab-notes.md](../../campaigns/lab-notes.md).
 
 ## Connectivity
 
@@ -49,3 +49,15 @@ Cross-use from cluster G (not re-dumped): dwell budget `1801.04085`; SNR review 
 - Default **ETD** for topography defects; switch **BSE** when Z-contrast (shorts/opens / materials) clearly helps.
 - Set **WD / focus / stig** before long dwell or stacks (autos locked on challenges).
 - Do not treat `2409.06833` as an operating-point cookbook.
+- Sandbox review of material-contrast defects opens the BSE mosaic first and keeps ETD for relief ([lab-notes.md](../../campaigns/lab-notes.md)). That order is a local observation. The hunt survey default remains DC-003.
+
+## Refresh 2026-12-15
+
+`list_sources` ok (`CH_list_sources.json`). Queries: `H_refresh_low_kv.json`, `H_refresh_bse_etd.json`.
+
+| Dump | Query (abbrev.) | Confidence | What changed |
+| --- | --- | --- | --- |
+| `H_refresh_low_kv.json` | low accelerating voltage, surface defect contrast | ambiguous | Top hit is still `2304.12999`. No new keeper. |
+| `H_refresh_bse_etd.json` | backscattered vs secondary electron contrast | ambiguous (top similarity $\approx 0.76$) | Channelling, forescatter, SE counting (`2111.01862`), magnetic domains. Not an ETD/BSE knob recipe. Tags unchanged. |
+
+SE versus BSE stays on the 2026-12-14 anchors (twin models, `2008.01917`, Thermo ETD vs CBS). The MEMS mosaic preference is not a literature tag.

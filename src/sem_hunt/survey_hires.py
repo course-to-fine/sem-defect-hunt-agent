@@ -10,8 +10,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Mapping
 
 import numpy as np
 
@@ -24,9 +25,11 @@ from sem_hunt.survey_map import (
     SurveyMap,
     TileRecord,
     StageAABB,
+    build_run_metadata,
     ladder_shot_key,
     plan_aabb_grid,
     plan_grid,
+    read_initial_pose,
     score_tile_anomalies,
     tile_filename,
     tile_texture,
@@ -205,8 +208,13 @@ def run_hires_pass(
     mosaic_step_hfw: float = _DEFAULT_MOSAIC_STEP_HFW,
     mosaic_step_m: float | None = None,
     autofocus_every: int = 1,
+    hv: float = DEFAULT_SURVEY_HV,
+    detector: str = DEFAULT_SURVEY_DETECTOR,
     max_tiles: int = 40,
     max_instrument_s: float = 600.0,
+    preset_id: str | None = None,
+    initial_pose: dict[str, Any] | None = None,
+    budget_estimate: Mapping[str, Any] | None = None,
     logger: TraceLogger | None = None,
 ) -> SurveyMap:
     """Acquire denoised hi-res frames at hotspots, or a full-extent mosaic."""
@@ -215,6 +223,16 @@ def run_hires_pass(
     tiles_dir.mkdir(parents=True, exist_ok=True)
     log = logger or TraceLogger(out_dir / "survey.jsonl", also_stdout=False)
     src_dir = Path(source_map.get("_run_dir") or out_dir)
+    beam_hv = float(hv)
+    beam_det = str(detector).lower()
+
+    wall0 = time.perf_counter()
+    t_instrument0 = float(getattr(session, "time_s_used", 0.0) or 0.0)
+    a_instrument0 = int(getattr(session, "actions_used", 0) or 0)
+    pose0 = initial_pose if initial_pose is not None else read_initial_pose(session)
+    stage_move_wall_s = 0.0
+    acquire_wall_s = 0.0
+    timing: dict[str, float] = {}
 
     # Fresh map seeded from extent survey metadata; hi-res tiles append here.
     survey = SurveyMap(
@@ -224,6 +242,22 @@ def run_hires_pass(
         overview_meta=source_map.get("overview_meta"),
         notes=list(source_map.get("notes") or []),
     )
+    # Carry lattice from extent when present (feature dims).
+    lat = source_map.get("lattice")
+    if isinstance(lat, dict) and lat:
+        try:
+            from sem_hunt.survey_map import LatticeEstimate
+
+            survey.lattice = LatticeEstimate(
+                pitch_x_m=lat.get("pitch_x_m"),
+                pitch_y_m=lat.get("pitch_y_m"),
+                origin_x_m=float(lat.get("origin_x_m") or 0.0),
+                origin_y_m=float(lat.get("origin_y_m") or 0.0),
+                confident=bool(lat.get("confident")),
+                note=str(lat.get("note") or ""),
+            )
+        except (TypeError, ValueError):
+            pass
     _carry_overview_tiles(survey, source_map, src_dir=src_dir, out_dir=out_dir)
 
     # Carry candidates from extent map so review can jump to beads.
@@ -246,7 +280,7 @@ def run_hires_pass(
     mode = "mosaic" if mosaic else "hotspots"
     survey.notes.append(
         f"hires pass ({mode}): mag={hires_mag:g}, frames={frames}, combine={combine}, "
-        f"dwell={dwell_s:g}s (DC-001/002)"
+        f"dwell={dwell_s:g}s, hv={beam_hv:g}, detector={beam_det} (DC-001/002)"
     )
     tile_index = max((t.index for t in survey.tiles), default=-1) + 1
     shot_keys = {
@@ -273,8 +307,8 @@ def run_hires_pass(
         labels: list[str] | None = None,
     ) -> TileRecord:
         nonlocal tile_index, n_new
-        hv = float(readouts.get("hv", DEFAULT_SURVEY_HV))
-        det = str(readouts.get("detector", DEFAULT_SURVEY_DETECTOR)).lower()
+        hv = float(readouts.get("hv", beam_hv))
+        det = str(readouts.get("detector", beam_det)).lower()
         hfw = float(readouts.get("hfw") or 0.0)
         pixel = float(readouts.get("pixel") or (hfw / max(image.shape[1], 1)))
         if hfw <= 0 and pixel > 0:
@@ -374,6 +408,8 @@ def run_hires_pass(
             "n_targets": len(targets),
             "mag": hires_mag,
             "frames": frames,
+            "hv": beam_hv,
+            "detector": beam_det,
         },
     )
 
@@ -382,23 +418,23 @@ def run_hires_pass(
         if n_new >= max_tiles or not _budget_ok(session, max_instrument_s):
             survey.notes.append("hires stopped early (max-tiles or instrument budget)")
             break
-        key = ladder_shot_key(
-            sx, sy, hires_mag, DEFAULT_SURVEY_HV, DEFAULT_SURVEY_DETECTOR
-        )
+        key = ladder_shot_key(sx, sy, hires_mag, beam_hv, beam_det)
         if key in shot_keys:
             continue
 
         # DC-002: longer dwell before stack; DC-001: median n frames.
+        t_move = time.perf_counter()
         session.set(stageX=sx, stageY=sy)
+        stage_move_wall_s += time.perf_counter() - t_move
         _set_beam(
             session,
             mag=hires_mag,
-            hv=DEFAULT_SURVEY_HV,
-            detector=DEFAULT_SURVEY_DETECTOR,
+            hv=beam_hv,
+            detector=beam_det,
             fine=True,
         )
         try:
-            session.set(dwell=float(dwell_s), mag=float(hires_mag))
+            session.set(dwell=float(dwell_s), mag=float(hires_mag), hv=beam_hv)
         except TypeError:
             session.set(mag=float(hires_mag))
         if i_tgt % focus_every == 0:
@@ -409,6 +445,7 @@ def run_hires_pass(
                 pass
 
         remaining = max(0.1, max_instrument_s - float(session.time_s_used))
+        t_acq = time.perf_counter()
         stack = acquire_stack(
             session,
             max(1, int(frames)),
@@ -416,12 +453,13 @@ def run_hires_pass(
             frame_time_hint_s=2.0,
             max_instrument_s=remaining,
         )
+        acquire_wall_s += time.perf_counter() - t_acq
         ro = dict(stack.readouts)
         ro.setdefault("stageX", sx)
         ro.setdefault("stageY", sy)
         ro.setdefault("mag", hires_mag)
-        ro.setdefault("hv", DEFAULT_SURVEY_HV)
-        ro.setdefault("detector", DEFAULT_SURVEY_DETECTOR)
+        ro.setdefault("hv", beam_hv)
+        ro.setdefault("detector", beam_det)
         ro["dwell"] = dwell_s
         score, labels, detail = score_tile_anomalies(stack.combined)
         if tag not in labels:
@@ -455,9 +493,11 @@ def run_hires_pass(
                 )
 
     survey.candidates.sort(key=lambda c: c.score, reverse=True)
-    survey.write_json(out_dir / "map.json")
+    timing["mosaic_wall_s"] = time.perf_counter() - wall0
+
     # Rebuild overview from the tiles we actually navigate (hires mosaic),
     # with SEM-consistent stage placement — not the stale low-mag extent montage.
+    t_rebuild = time.perf_counter()
     if n_new > 0:
         try:
             from sem_hunt.survey_map import rebuild_overview_from_run
@@ -471,10 +511,57 @@ def run_hires_pass(
                     f"overview rebuilt from {'hires' if mosaic else 'tiles'} "
                     f"({meta.get('rows')}×{meta.get('cols')} thumbs)"
                 )
-                survey.write_json(out_dir / "map.json")
         except Exception as exc:  # noqa: BLE001
             survey.notes.append(f"overview rebuild skipped: {exc}")
-            survey.write_json(out_dir / "map.json")
+    timing["overview_rebuild_wall_s"] = time.perf_counter() - t_rebuild
+
+    hires_tiles = [t for t in survey.tiles if t.phase == "hires"]
+    hfw0 = float(hires_tiles[0].hfw) if hires_tiles else (
+        _DEFAULT_HFW_AT_MAG1 / max(hires_mag, 1.0)
+    )
+    pixel0 = float(hires_tiles[0].pixel) if hires_tiles else (hfw0 / 1024.0)
+    shape0 = list(hires_tiles[0].shape) if hires_tiles else None
+    timing_out = {
+        **{k: round(v, 6) for k, v in timing.items()},
+        "stage_move_wall_s": round(stage_move_wall_s, 6),
+        "acquire_wall_s": round(acquire_wall_s, 6),
+        "total_wall_s": round(time.perf_counter() - wall0, 6),
+        "instrument_s": round(
+            float(getattr(session, "time_s_used", 0.0) or 0.0) - t_instrument0, 6
+        ),
+        "actions": int(getattr(session, "actions_used", 0) or 0) - a_instrument0,
+    }
+    survey.run = build_run_metadata(
+        kind="mosaic" if mosaic else "hires",
+        specimen=survey.specimen,
+        seed=survey.seed,
+        preset_id=preset_id,
+        instrument={
+            "hv": beam_hv,
+            "detector": beam_det,
+            "dwell_s": float(dwell_s),
+            "mag": float(hires_mag),
+            "frames": int(frames),
+            "combine": combine,
+            "autofocus_every": int(autofocus_every),
+        },
+        initial_pose=pose0,
+        borders=survey.borders,
+        lattice=survey.lattice,
+        zoom={
+            "mag": float(hires_mag),
+            "hfw_m": hfw0,
+            "pixel_m": pixel0,
+            "mosaic_step_hfw": float(mosaic_step_hfw) if mosaic else None,
+            "mosaic_step_m": mosaic_step_m,
+            "tile_shape": shape0,
+        },
+        timing=timing_out,
+        extra={"budget_estimate": dict(budget_estimate)}
+        if budget_estimate
+        else None,
+    )
+    survey.write_json(out_dir / "map.json")
     try:
         build_review_html(out_dir)
     except Exception as exc:  # noqa: BLE001
@@ -482,7 +569,13 @@ def run_hires_pass(
         survey.write_json(out_dir / "map.json")
     log.event(
         "hires_done",
-        {"mode": mode, "n_new": n_new, "n_tiles": len(survey.tiles)},
+        {
+            "mode": mode,
+            "n_new": n_new,
+            "n_tiles": len(survey.tiles),
+            "preset_id": preset_id,
+            "timing": timing_out,
+        },
         actions_used=session.actions_used,
         time_s_used=session.time_s_used,
     )
@@ -525,6 +618,17 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--frames", type=int, default=None, help="Stack frames (default: 2 mosaic / 4 hotspots).")
     p.add_argument("--combine", choices=("median", "mean"), default="median")
     p.add_argument("--dwell", type=float, default=_DEFAULT_HIRES_DWELL_S)
+    p.add_argument(
+        "--hv",
+        type=float,
+        default=DEFAULT_SURVEY_HV,
+        help=f"Landing voltage in volts (default {DEFAULT_SURVEY_HV:g}).",
+    )
+    p.add_argument(
+        "--detector",
+        default=DEFAULT_SURVEY_DETECTOR,
+        help=f"Detector channel (default {DEFAULT_SURVEY_DETECTOR}).",
+    )
     p.add_argument("--max-hotspots", type=int, default=_DEFAULT_MAX_HOTSPOTS)
     p.add_argument(
         "--grid-half",
@@ -553,12 +657,30 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--max-tiles", type=int, default=None)
     p.add_argument("--max-instrument-s", type=float, default=None)
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument(
+        "--estimate-only",
+        action="store_true",
+        help="Print budget estimate and exit; no twin.",
+    )
+    p.add_argument(
+        "--force",
+        action="store_true",
+        help="Proceed even when the preflight estimate exceeds soft caps.",
+    )
     p.add_argument("--quiet", action="store_true")
     return p
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    from sem_hunt.budget_estimate import (
+        estimate_mosaic,
+        exceeds_operator_caps,
+        format_estimate_report,
+        mosaic_tile_count_from_borders,
+        reconcile,
+    )
+
     src = Path(args.from_map)
     if src.is_dir():
         map_path = src / "map.json"
@@ -571,16 +693,6 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     source_map = _load_map(map_path)
     source_map["_run_dir"] = str(src_dir)
-    suffix = "-mosaic" if args.mosaic else "-hires"
-    out_dir = Path(args.out) if args.out else Path(str(src_dir) + suffix)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
-    # Carry overview montage into out dir for review if starting fresh.
-    for name in ("overview.png",):
-        src_f = src_dir / name
-        dst_f = out_dir / name
-        if src_f.is_file() and not dst_f.is_file():
-            dst_f.write_bytes(src_f.read_bytes())
 
     hires_mag = float(
         args.hires_mag
@@ -602,6 +714,63 @@ def main(argv: list[str] | None = None) -> int:
     )
     autofocus_every = int(args.autofocus_every if args.mosaic else 1)
 
+    n_tiles_est: int | None = None
+    if args.mosaic and source_map.get("borders"):
+        try:
+            n_tiles_est = mosaic_tile_count_from_borders(
+                source_map["borders"],
+                mag=hires_mag,
+                step_hfw=float(args.mosaic_step_hfw),
+                step_m=args.mosaic_step_m,
+            )
+        except (TypeError, ValueError, KeyError):
+            n_tiles_est = None
+    elif not args.mosaic:
+        n_tiles_est = min(int(args.max_hotspots), max_tiles)
+
+    hires_est = estimate_mosaic(
+        n_tiles=n_tiles_est,
+        frames=frames,
+        autofocus_every=autofocus_every if args.mosaic else 1,
+        max_tiles=max_tiles,
+        extra_assumptions={
+            "mode": "mosaic" if args.mosaic else "hotspots",
+            "mag": hires_mag,
+        },
+    )
+    print(
+        format_estimate_report(hires_est, title="hires/mosaic preflight"),
+        file=sys.stderr,
+    )
+    cap_warns = exceeds_operator_caps(
+        hires_est,
+        max_instrument_s=max_instrument_s,
+        max_tiles=max_tiles,
+    )
+    for w in cap_warns:
+        print(f"budget warn: {w}", file=sys.stderr)
+    if args.estimate_only:
+        print(json.dumps({"ok": True, "budget_estimate": hires_est.as_dict()}, indent=2))
+        return 0
+    if cap_warns and not args.force:
+        print(
+            "estimate exceeds soft caps; re-run with --force to proceed "
+            "(or --estimate-only).",
+            file=sys.stderr,
+        )
+        return 1
+
+    suffix = "-mosaic" if args.mosaic else "-hires"
+    out_dir = Path(args.out) if args.out else Path(str(src_dir) + suffix)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Carry overview montage into out dir for review if starting fresh.
+    for name in ("overview.png",):
+        src_f = src_dir / name
+        dst_f = out_dir / name
+        if src_f.is_file() and not dst_f.is_file():
+            dst_f.write_bytes(src_f.read_bytes())
+
     specimen = args.specimen or source_map.get("specimen") or "mems"
     seed = args.seed if args.seed is not None else source_map.get("seed") or 1
     logger = TraceLogger(out_dir / "survey.jsonl", also_stdout=not args.quiet)
@@ -613,6 +782,9 @@ def main(argv: list[str] | None = None) -> int:
         "dry_run": bool(args.dry_run),
         "hires_mag": hires_mag,
         "frames": frames,
+        "hv": float(args.hv),
+        "detector": str(args.detector).lower(),
+        "budget_estimate": hires_est.as_dict(),
     }
     session = None
     try:
@@ -649,8 +821,11 @@ def main(argv: list[str] | None = None) -> int:
             mosaic_step_hfw=args.mosaic_step_hfw,
             mosaic_step_m=args.mosaic_step_m,
             autofocus_every=autofocus_every,
+            hv=float(args.hv),
+            detector=str(args.detector).lower(),
             max_tiles=max_tiles,
             max_instrument_s=max_instrument_s,
+            budget_estimate=hires_est.as_dict(),
             logger=logger,
         )
         summary["ok"] = True
@@ -658,6 +833,17 @@ def main(argv: list[str] | None = None) -> int:
         summary["n_hires"] = sum(1 for t in survey.tiles if t.phase == "hires")
         summary["n_candidates"] = len(survey.candidates)
         summary["review"] = str(out_dir / "review.html")
+        timing = (survey.run or {}).get("timing") or {}
+        if "actions" in timing and "instrument_s" in timing:
+            delta = reconcile(
+                hires_est,
+                actual_actions=int(timing["actions"]),
+                actual_instrument_s=float(timing["instrument_s"]),
+            )
+            summary["budget_delta"] = delta.as_dict()
+            if survey.run is not None:
+                survey.run["budget_delta"] = delta.as_dict()
+                survey.write_json(out_dir / "map.json")
     except Exception as exc:  # noqa: BLE001
         logger.event("error", {"error": str(exc)})
         summary["error"] = str(exc)

@@ -1,0 +1,315 @@
+{
+  "query": "backscattered electron versus secondary electron detector contrast SEM semiconductor",
+  "query_type": "semantic",
+  "confidence": "ambiguous_match",
+  "top_similarity": 0.7622,
+  "spread": 0.0041,
+  "count": 8,
+  "warnings": [
+    "Multiple similar results - top match may not be definitive"
+  ],
+  "hints": [],
+  "papers": [
+    {
+      "id": "1904.05550v1",
+      "base_id": "1904.05550",
+      "title": "Electron diffraction based techniques in scanning electron microscopy of bulk materials",
+      "abstract": "The three scanning electron microscope diffraction based techniques of electron channelling patterns (ECPs), electron channelling contrast imaging (ECCI), and electron back scatter diffraction (EBSD) are reviewed. The dynamical diffraction theory is used to describe the physics of electron channelling, and hence the contrast observed in ECPs (and EBSD) and ECCI images of dislocations. Models for calculating channelling contrast are described and their limitations discussed. The practicalities of the experimental methods, including detector-specimen configurations, spatial resolution and sensitivities are given. Examples are given of the use of ECCI for imaging and characterising lattice defects, both individually and in groups, in semiconductor heterostructures and fatigued metals. Applications of the EBSD technique to orientation determination, phase identification and strain measurement are given and compared with use of ECPs.. It is concluded that these techniques make the SEM a powerful instrument for characterising the local crystallography of bulk materials at the mesoscopic scale.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2019-04-12",
+      "doi": "10.1016/S0968-4328(97)00032-2",
+      "authors": [
+        "AJ Wilkinson",
+        "PB Hirsch"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7621703144791481,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7621703144791481,
+      "dates": {
+        "first_available": {
+          "value": "2019-04-11",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2019-04-11",
+      "relevance_score": 0.7622,
+      "match_quality": "good",
+      "citation_count": 378,
+      "url": "https://arxiv.org/abs/1904.05550"
+    },
+    {
+      "id": "1804.08754v3",
+      "base_id": "1804.08754",
+      "title": "Space rocks and optimising scanning electron channelling contrast",
+      "abstract": "Forescatter electron imaging is a popular microscopy technique, especially for scanning electron microscopes equipped with an electron backscatter diffraction detector. In principal, this method enables qualitative imaging of microstructure but quantitative assessment can be limited due to limited information about the contrast afforded. In this work, we explore forescatter electron imaging and demonstrate that imaging can be optimised for topographic, phase, and subtle orientation contrast imaging through appropriate sample and detector positioning. We demonstrate the relationship between imaging modes using systematic variation in detector positioning and compare this with pseudo-forescatter electron images, obtained from image analysis of diffraction patterns, to explore and confirm image contrast modes. We demonstrate these contrast mechanisms on a map obtained from a sample of the Gibeon meteorite.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2018-06-04",
+      "doi": "",
+      "authors": [
+        "Ben Britton",
+        "Daniel Goran",
+        "Vivian Tong"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7614277685216256,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7614277685216256,
+      "dates": {
+        "first_available": {
+          "value": "2018-04-23",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2018-04-23",
+      "relevance_score": 0.7614,
+      "match_quality": "good",
+      "citation_count": 22,
+      "url": "https://arxiv.org/abs/1804.08754"
+    },
+    {
+      "id": "2111.01862v1",
+      "base_id": "2111.01862",
+      "title": "Secondary Electron Count Imaging in SEM",
+      "abstract": "Scanning electron microscopy (SEM) is a versatile technique used to image samples at the nanoscale. Conventional imaging by this technique relies on finding the average intensity of the signal generated on a detector by secondary electrons (SEs) emitted from the sample and is subject to noise due to variations in the voltage signal from the detector. This noise can result in degradation of the SEM image quality for a given imaging dose. SE count imaging, which uses the direct count of SEs detected from the sample instead of the average signal intensity, would overcome this limitation and lead to improvement in SEM image quality. In this paper, we implement an SE count imaging scheme by synchronously outcoupling the detector and beam scan signals from the microscope and using custom code to count detected SEs. We demonstrate a ~30% increase in the image signal-to-noise-ratio due to SE counting compared to conventional imaging. The only external hardware requirement for this imaging scheme is an oscilloscope fast enough to accurately sample the detector signal for SE counting, making the scheme easily implementable on any SEM.",
+      "categories": [
+        "physics.ins-det",
+        "physics.app-ph",
+        "quant-ph"
+      ],
+      "datestamp": "2021-11-04",
+      "doi": "",
+      "authors": [
+        "Akshay Agarwal",
+        "John Simonaitis",
+        "Vivek K. Goyal",
+        "Karl K. Berggren"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.758669470549562,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.758669470549562,
+      "dates": {
+        "first_available": {
+          "value": "2021-11-02",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2021-11-02",
+      "relevance_score": 0.7587,
+      "match_quality": "good",
+      "citation_count": 18,
+      "url": "https://arxiv.org/abs/2111.01862"
+    },
+    {
+      "id": "2302.12374v1",
+      "base_id": "2302.12374",
+      "title": "Type-II magnetic domain contrasts caused by internal-magnetisation induced electron scattering anisotropy",
+      "abstract": "Previous studies have shown that type-II magnetic domain contrasts are caused by differences in the backscattering yields of magnetic domains of opposite magnetisation. Imaging the magnetic domains when the magnetisation vectors in the opposite-magnetisation domains are perpendicular to the tilt axis of the specimen has been considered impossible, because of the lack of change in the backscattering yields between the domains. However, we found that it is possible to observe the type-II magnetic domain contrast even in cases where the backscattering coefficients of the domains are the same. The contrast arises from the electron-scattering anisotropy created because of the deflection of the electron trajectories by the Lorentz force. We verify this by distinguishing all four possible in-plane magnetisation vectors on a Fe-Si(100) surface, using an electron backscatter diffraction detector as an arrya of electron detectors. The change in contrast between the magnetic domains, with respect to the location of a virtual electron detector, can provide information on the directions of the magnetisation vectors. A method to suppress the topographic contrast superimposed on the magnetic domain contrast is also demonstrated.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2023-02-27",
+      "doi": "",
+      "authors": [
+        "Tomohito Tanaka",
+        "Kazuto Kawakami",
+        "Hisashi Mogi",
+        "Satoshi Arai"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7551235132344252,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7551235132344252,
+      "dates": {
+        "first_available": {
+          "value": "2023-02-24",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2023-02-24",
+      "relevance_score": 0.7551,
+      "match_quality": "good",
+      "citation_count": 0,
+      "url": "https://arxiv.org/abs/2302.12374"
+    },
+    {
+      "id": "2604.15812v1",
+      "base_id": "2604.15812",
+      "title": "Direct Orientation Contrast Imaging of Anti-Phase Domains on III-V Materials Using Scanning Electron Microscopy",
+      "abstract": "Direct orientation contrast imaging of zinc-blende III-V materials is studied using scanning electron microscopy. A quantitative approach is taken using a 3 {\\mu}m thick orientation-patterned GaP grown on GaAs sample, studying the anti-phase domain contrast with respect to the electron beam energy and the tilt angle. A qualitative approach is taken for III-V grown on non-polar materials with and without chemical mechanical polishing. Finally, a processing of the acquired image for GaP on Si reveals in plane preferential anti-phase boundaries.",
+      "categories": [
+        "cond-mat.mtrl-sci",
+        "physics.app-ph"
+      ],
+      "datestamp": "2026-07-22",
+      "doi": "10.1103/vl71-8m3d",
+      "authors": [
+        "Brieg Le Corre",
+        "Clothilde Greneche",
+        "Rozenn Bernard",
+        "Tony Rohel",
+        "Antoine L'etoublon",
+        "Wijden Khelifi",
+        "Julie Le Pouliquen",
+        "Arnaud Grisard",
+        "Sylvain Combri'e",
+        "Bruno G'erard",
+        "Abdelmounaim Harouri",
+        "Luc Le Gratiet",
+        "Gr'egoire Beaudoin",
+        "Konstantinos Pantzas",
+        "Isabelle Sagnes",
+        "Oliver Skibitzki",
+        "Gilles Patriarche",
+        "Charles Cornet",
+        "Yoan L'eger"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7529773937438268,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7529773937438268,
+      "dates": {
+        "first_available": {
+          "value": "2026-04-17",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2026-04-17",
+      "relevance_score": 0.753,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/2604.15812"
+    },
+    {
+      "id": "1604.04407v1",
+      "base_id": "1604.04407",
+      "title": "An Anomalous Contrast of Insulators in Scanning Electron Microscope: The Split Image",
+      "abstract": "A novel phenomenon of anomalous contrast in scanning electron microscope when the instrument is used to observe an insulator specimen with a wolfram probe, we called double imaging, is reported in this article. We give a detail analysis of this phenomenon in its occurrence, and discuss the influence of the added probe to internal electric field which lead to the occurrence of double imaging.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2016-04-18",
+      "doi": "",
+      "authors": [
+        "Lilin Xie",
+        "Xiaona Zhang"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7513466077078581,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7513466077078581,
+      "dates": {
+        "first_available": {
+          "value": "2016-04-15",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2016-04-15",
+      "relevance_score": 0.7513,
+      "match_quality": "good",
+      "citation_count": 1,
+      "url": "https://arxiv.org/abs/1604.04407"
+    },
+    {
+      "id": "1904.05660v1",
+      "base_id": "1904.05660",
+      "title": "Forescattered electron imaging of nanoparticles in a scanning electron microscopy",
+      "abstract": "In this study, we have used a Zr-Nb alloy containing well-defined nano-precipitates as a model material in which to study imaging contrast inversions (atomic number or diffraction contrast) observed with the forescattered electron imaging system, ARGUSTM, in a scanning electron microscope (SEM) when imaging a thin foil in a transmission geometry. The study is based on Monte Carlo simulations and analysis of micrographs experimentally acquired under different imaging conditions. Based on the results, imaging conditions that enhance atomic number or diffraction contrast have been proposed. Data acquired from the ARGUSTM imaging system in SEM has also been compared with results from standard transmission electron microscopy and scanning transmission electron microscopy imaging of the same material. These results demonstrate the capability of the ARGUSTM system to investigate microstructures in nano-scale materials.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2019-07-09",
+      "doi": "10.1016/j.matchar.2019.109814",
+      "authors": [
+        "Junliang Liu",
+        "Sergio Lozano-Perez",
+        "Phani Karamched",
+        "Jennifer Holter",
+        "Angus J. Wilkinson",
+        "Chris R. M. Grovenor"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.7480867151093826,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.7480867151093826,
+      "dates": {
+        "first_available": {
+          "value": "2019-04-11",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2019-04-11",
+      "relevance_score": 0.7481,
+      "match_quality": "weak",
+      "citation_count": 17,
+      "url": "https://arxiv.org/abs/1904.05660"
+    },
+    {
+      "id": "cond-mat/0408146v1",
+      "base_id": "cond-mat/0408146",
+      "title": "Mapping the potential within a nanoscale undoped GaAs region using a scanning electron microscope",
+      "abstract": "  Semiconductor dopant profiling using secondary electron imaging in a scanning electron microscope (SEM) has been developed in recent years. In this paper, we show that the mechanism behind it also allows mapping of the electric potential of undoped regions. By using an unbiased GaAs/AlGaAs heterostructure, this article demonstrates the direct observation of the electrostatic potential variation inside a 90nm wide undoped GaAs channel surrounded by ionized dopants. The secondary electron emission intensities are compared with two-dimensional numerical solutions of the electric potential.",
+      "categories": [
+        "cond-mat.mtrl-sci"
+      ],
+      "datestamp": "2009-11-10",
+      "doi": "10.1063/1.1689755",
+      "authors": [
+        "B. Kaestner",
+        "C. Rodenburg",
+        "C. J. Humphreys"
+      ],
+      "source": "arxiv",
+      "semantic_score": 0.746856038371405,
+      "bm25_score": null,
+      "title_trgm_score": null,
+      "abstract_trgm_score": null,
+      "final_score": 0.746856038371405,
+      "dates": {
+        "first_available": {
+          "value": "2004-08-06",
+          "precision": "day",
+          "basis": "preprint_posted"
+        }
+      },
+      "first_submitted": "2004-08-06",
+      "relevance_score": 0.7469,
+      "match_quality": "weak",
+      "citation_count": 25,
+      "url": "https://arxiv.org/abs/cond-mat/0408146"
+    }
+  ],
+  "_meta": {
+    "request_id": "976a22ca0e604bbbbdc4a6f78b76b0b8",
+    "tool": "semantic_search_papers",
+    "duration_ms": 914,
+    "server_version": "0.12.6",
+    "db_duration_ms": 914
+  }
+}

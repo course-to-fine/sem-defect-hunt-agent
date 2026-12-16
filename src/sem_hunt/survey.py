@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Mapping
@@ -25,6 +26,7 @@ from sem_hunt.survey_map import (
     SurveyMap,
     TileRecord,
     build_overview_montage,
+    build_run_metadata,
     estimate_borders,
     estimate_die_pitch,
     ladder_shot_key,
@@ -33,6 +35,7 @@ from sem_hunt.survey_map import (
     parse_ladder_mags,
     plan_grid,
     plan_ladder_shots,
+    read_initial_pose,
     score_tile_anomalies,
     select_pitch_tile,
     tile_filename,
@@ -165,6 +168,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Use FakeSurveySession offline (no twin / no SEMTWIN_KEY).",
     )
     p.add_argument(
+        "--estimate-only",
+        action="store_true",
+        help="Print budget estimate (actions / instrument_s) and exit; no twin.",
+    )
+    p.add_argument(
+        "--force",
+        action="store_true",
+        help="Proceed even when the preflight estimate exceeds soft caps.",
+    )
+    p.add_argument(
         "--quiet",
         action="store_true",
         help="Do not echo trace lines to stdout.",
@@ -267,6 +280,7 @@ def run_survey(
     ladder_hv: tuple[tuple[float, str], ...] = DEFAULT_LADDER_HV,
     full_ladder_hotspots: int = DEFAULT_FULL_LADDER_HOTSPOTS,
     overview_only: bool = False,
+    budget_estimate: Mapping[str, Any] | None = None,
     logger: TraceLogger | None = None,
 ) -> SurveyMap:
     """Execute phases A–D; write tiles + map.json + review.html under ``out_dir``."""
@@ -275,12 +289,66 @@ def run_survey(
     tiles_dir.mkdir(parents=True, exist_ok=True)
     log = logger or TraceLogger(out_dir / "survey.jsonl", also_stdout=False)
 
+    wall0 = time.perf_counter()
+    t_instrument0 = float(getattr(session, "time_s_used", 0.0) or 0.0)
+    a_instrument0 = int(getattr(session, "actions_used", 0) or 0)
+    initial_pose = read_initial_pose(session)
+    timing: dict[str, float] = {}
+    stage_move_wall_s = 0.0
+    acquire_wall_s = 0.0
+
     survey = SurveyMap(specimen=specimen, seed=seed)
     tile_index = 0
     overview_images: list[np.ndarray] = []
     overview_positions: list[tuple[float, float]] = []
     overview_tile_indices: list[int] = []
     shot_keys: set[tuple[float, float, float, float, str]] = set()
+
+    def _attach_run(*, kind: str = "extent") -> None:
+        hires_like = [t for t in survey.tiles if t.phase == "overview"]
+        hfw0 = float(hires_like[0].hfw) if hires_like else 0.0
+        pixel0 = float(hires_like[0].pixel) if hires_like else 0.0
+        shape0 = list(hires_like[0].shape) if hires_like else None
+        timing_out = {
+            **{k: round(v, 6) for k, v in timing.items()},
+            "stage_move_wall_s": round(stage_move_wall_s, 6),
+            "acquire_wall_s": round(acquire_wall_s, 6),
+            "total_wall_s": round(time.perf_counter() - wall0, 6),
+            "instrument_s": round(
+                float(getattr(session, "time_s_used", 0.0) or 0.0) - t_instrument0, 6
+            ),
+            "actions": int(getattr(session, "actions_used", 0) or 0) - a_instrument0,
+        }
+        survey.run = build_run_metadata(
+            kind=kind,
+            specimen=specimen,
+            seed=seed,
+            instrument={
+                "hv": DEFAULT_SURVEY_HV,
+                "detector": DEFAULT_SURVEY_DETECTOR,
+                "dwell_s": _SURVEY_DWELL_S,
+                "mag": float(overview_mag),
+                "frames": int(frames),
+                "combine": combine,
+                "overview_only": bool(overview_only),
+            },
+            initial_pose=initial_pose,
+            borders=survey.borders,
+            lattice=survey.lattice,
+            zoom={
+                "mag": float(overview_mag),
+                "hfw_m": hfw0,
+                "pixel_m": pixel0,
+                "step_hfw": float(step_hfw),
+                "step_m": step_m,
+                "half_cells": int(half_cells),
+                "tile_shape": shape0,
+            },
+            timing=timing_out,
+            extra={"budget_estimate": dict(budget_estimate)}
+            if budget_estimate
+            else None,
+        )
 
     def record_tile(
         image: np.ndarray,
@@ -355,6 +423,7 @@ def run_survey(
     # --- Phase A: overview mosaic ---
     overview_mag = float(overview_mag)
     log.event("phase", {"name": "overview", "mag": overview_mag})
+    t_phase = time.perf_counter()
     _set_beam(
         session,
         mag=overview_mag,
@@ -362,8 +431,12 @@ def run_survey(
         detector=DEFAULT_SURVEY_DETECTOR,
         fine=False,
     )
+    t_move = time.perf_counter()
     session.set(stageX=0.0, stageY=0.0, mag=overview_mag)
+    stage_move_wall_s += time.perf_counter() - t_move
+    t_acq = time.perf_counter()
     probe_img, probe_ro = session.acquire()
+    acquire_wall_s += time.perf_counter() - t_acq
     rec0 = record_tile(np.asarray(probe_img), probe_ro, phase="overview")
     overview_images.append(np.asarray(probe_img))
     overview_positions.append(
@@ -407,13 +480,17 @@ def run_survey(
                 "stopped early on max-tiles or instrument budget (overview)"
             )
             break
+        t_move = time.perf_counter()
         session.set(stageX=gx, stageY=gy)
+        stage_move_wall_s += time.perf_counter() - t_move
+        t_acq = time.perf_counter()
         image, readouts, _ft = _acquire_tile(
             session,
             n_frames=max(1, frames),
             combine=combine,
             max_instrument_s=max_instrument_s,
         )
+        acquire_wall_s += time.perf_counter() - t_acq
         ro = dict(readouts)
         ro.setdefault("stageX", gx)
         ro.setdefault("stageY", gy)
@@ -424,9 +501,11 @@ def run_survey(
         overview_images.append(image)
         overview_positions.append((gx, gy))
         overview_tile_indices.append(rec.index)
+    timing["overview_wall_s"] = time.perf_counter() - t_phase
 
     # --- Phase B: borders ---
     log.event("phase", {"name": "borders"})
+    t_phase = time.perf_counter()
     samples = [
         (t.stage_x, t.stage_y, float(t.texture or 0.0))
         for t in survey.tiles
@@ -438,6 +517,7 @@ def run_survey(
     expand = 0.5 * float(np.median(overview_hfws)) if overview_hfws else 0.0
     borders = estimate_borders(samples, expand_m=expand)
     survey.borders = borders
+    timing["borders_wall_s"] = time.perf_counter() - t_phase
     log.event(
         "borders",
         borders.as_dict() if borders else {"ok": False},
@@ -457,6 +537,7 @@ def run_survey(
 
     if overview_only:
         survey.notes.append("overview-only — skipped pitch/ladder")
+        t_phase = time.perf_counter()
         montage, overview_meta = build_overview_montage(
             overview_images,
             overview_positions,
@@ -472,6 +553,8 @@ def run_survey(
                 )
             except Exception as exc:  # noqa: BLE001
                 survey.notes.append(f"overview montage skipped: {exc}")
+        timing["overview_rebuild_wall_s"] = time.perf_counter() - t_phase
+        _attach_run(kind="extent")
         survey.write_json(out_dir / "map.json")
         try:
             from sem_hunt.survey_review import build_review_html
@@ -488,6 +571,7 @@ def run_survey(
                 "n_candidates": 0,
                 "borders": survey.borders.as_dict() if survey.borders else None,
                 "overview_only": True,
+                "timing": survey.run.get("timing") if survey.run else None,
             },
             actions_used=session.actions_used,
             time_s_used=session.time_s_used,
@@ -496,6 +580,7 @@ def run_survey(
 
     # --- Phase C: die pitch ---
     log.event("phase", {"name": "die_pitch"})
+    t_phase = time.perf_counter()
     lattice = None
     pitch_target = select_pitch_tile(survey.tiles, borders)
     if (
@@ -515,13 +600,17 @@ def run_survey(
             detector=DEFAULT_SURVEY_DETECTOR,
             fine=False,
         )
+        t_move = time.perf_counter()
         session.set(stageX=cx, stageY=cy, mag=_PITCH_MAG)
+        stage_move_wall_s += time.perf_counter() - t_move
+        t_acq = time.perf_counter()
         image, readouts, _ft = _acquire_tile(
             session,
             n_frames=max(1, frames),
             combine=combine,
             max_instrument_s=max_instrument_s,
         )
+        acquire_wall_s += time.perf_counter() - t_acq
         ro = dict(readouts)
         ro.setdefault("stageX", cx)
         ro.setdefault("stageY", cy)
@@ -550,9 +639,11 @@ def run_survey(
     else:
         survey.notes.append("skipped die-pitch acquire")
         survey.lattice = None
+    timing["pitch_wall_s"] = time.perf_counter() - t_phase
 
     # --- Phase D: hotspot ladder (mag × HV) ---
     log.event("phase", {"name": "ladder"})
+    t_phase = time.perf_counter()
     hotspot_scores: list[tuple[float, float, float, str]] = []
     overview_recs = [t for t in survey.tiles if t.phase == "overview"]
     for img, (sx, sy), t in zip(
@@ -599,14 +690,18 @@ def run_survey(
             detector=shot.detector,
             fine=fine,
         )
+        t_move = time.perf_counter()
         session.set(stageX=shot.stage_x, stageY=shot.stage_y, mag=shot.mag)
+        stage_move_wall_s += time.perf_counter() - t_move
         n = max(1, candidate_frames)
+        t_acq = time.perf_counter()
         image, readouts, _ft = _acquire_tile(
             session,
             n_frames=n,
             combine=combine,
             max_instrument_s=max_instrument_s,
         )
+        acquire_wall_s += time.perf_counter() - t_acq
         ro = dict(readouts)
         ro.setdefault("stageX", shot.stage_x)
         ro.setdefault("stageY", shot.stage_y)
@@ -648,8 +743,10 @@ def run_survey(
                 )
 
     survey.candidates.sort(key=lambda c: c.score, reverse=True)
+    timing["ladder_wall_s"] = time.perf_counter() - t_phase
 
     # Overview montage + click meta.
+    t_phase = time.perf_counter()
     montage, overview_meta = build_overview_montage(
         overview_images,
         overview_positions,
@@ -665,7 +762,9 @@ def run_survey(
             )
         except Exception as exc:  # noqa: BLE001
             survey.notes.append(f"overview montage skipped: {exc}")
+    timing["overview_rebuild_wall_s"] = time.perf_counter() - t_phase
 
+    _attach_run(kind="extent")
     survey.write_json(out_dir / "map.json")
     try:
         from sem_hunt.survey_review import build_review_html
@@ -685,6 +784,7 @@ def run_survey(
             "lattice_confident": bool(
                 survey.lattice.confident if survey.lattice else False
             ),
+            "timing": survey.run.get("timing") if survey.run else None,
         },
         actions_used=session.actions_used,
         time_s_used=session.time_s_used,
@@ -694,6 +794,41 @@ def run_survey(
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    from sem_hunt.budget_estimate import (
+        estimate_extent,
+        exceeds_operator_caps,
+        format_estimate_report,
+        reconcile,
+    )
+
+    extent_est = estimate_extent(
+        half_cells=int(args.half_cells),
+        frames=int(args.frames),
+        max_tiles=int(args.max_tiles),
+        extra_assumptions={
+            "specimen": args.specimen,
+            "overview_only": bool(args.overview_only),
+        },
+    )
+    print(format_estimate_report(extent_est, title="survey preflight"), file=sys.stderr)
+    cap_warns = exceeds_operator_caps(
+        extent_est,
+        max_instrument_s=float(args.max_instrument_s),
+        max_tiles=int(args.max_tiles),
+    )
+    for w in cap_warns:
+        print(f"budget warn: {w}", file=sys.stderr)
+    if args.estimate_only:
+        print(json.dumps({"ok": True, "budget_estimate": extent_est.as_dict()}, indent=2))
+        return 0
+    if cap_warns and not args.force:
+        print(
+            "estimate exceeds soft caps; re-run with --force to proceed "
+            "(or --estimate-only).",
+            file=sys.stderr,
+        )
+        return 1
+
     out_dir = args.out or _default_out(args.specimen, args.seed)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -703,6 +838,7 @@ def main(argv: list[str] | None = None) -> int:
         "ok": False,
         "out": str(out_dir),
         "dry_run": bool(args.dry_run),
+        "budget_estimate": extent_est.as_dict(),
     }
 
     session = None
@@ -758,6 +894,7 @@ def main(argv: list[str] | None = None) -> int:
             ladder_hv=ladder_hv,
             full_ladder_hotspots=args.full_ladder_hotspots,
             overview_only=bool(args.overview_only),
+            budget_estimate=extent_est.as_dict(),
             logger=logger,
         )
         summary["ok"] = True
@@ -770,6 +907,17 @@ def main(argv: list[str] | None = None) -> int:
             survey.lattice.as_dict() if survey.lattice else None
         )
         summary["map"] = str(out_dir / "map.json")
+        timing = (survey.run or {}).get("timing") or {}
+        if "actions" in timing and "instrument_s" in timing:
+            delta = reconcile(
+                extent_est,
+                actual_actions=int(timing["actions"]),
+                actual_instrument_s=float(timing["instrument_s"]),
+            )
+            summary["budget_delta"] = delta.as_dict()
+            if survey.run is not None:
+                survey.run["budget_delta"] = delta.as_dict()
+                survey.write_json(out_dir / "map.json")
         review = out_dir / "review.html"
         if review.is_file():
             summary["review"] = str(review)
