@@ -164,6 +164,52 @@ def test_campaign_eta(tmp_path):
     assert "(coarse)" not in line
 
 
+def test_launch_json_fills_trials_and_grid(tmp_path):
+    campaign = tmp_path / "adversity-try-hunt-particle-find"
+    live = campaign / "trial-000-seed1"
+    live.mkdir(parents=True)
+    now = 1_700_000_000.0
+    (campaign / "launch.json").write_text(
+        json.dumps(
+            {
+                "trials": 4,
+                "grid_half": 2,
+                "started_utc": "2023-11-14T22:12:40Z",
+                "engine": "staged-vision",
+                "profile": "deep",
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    start = live / "start_frame.png"
+    start.write_bytes(b"png")
+    _stamp(start, now - 70)
+    _write_trace(
+        live / "trace.jsonl",
+        [
+            _event(
+                "vision_coarse",
+                {"cell": 6, "n_hits": 2},
+                actions=12,
+                time_s=18.0,
+            )
+        ],
+    )
+
+    status = build_status(campaign, now=now)
+    assert status["trials_total"] == 4
+    assert status["n_cells"] == 25
+    assert status["trial_current"] == 1
+    assert "trial 1/4" in status["line"]
+    assert "cell 7/25" in status["line"]
+
+    # CLI overrides win over launch.json.
+    overridden = build_status(campaign, trials=2, grid_half=1, now=now)
+    assert overridden["trials_total"] == 2
+    assert overridden["n_cells"] == 9
+
+
 def test_omits_adversity_controls(tmp_path):
     trial = tmp_path / "trial-000-seed3"
     trial.mkdir()

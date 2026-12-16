@@ -9,9 +9,9 @@ description: >-
 # Particle-find sandbox improve-until-pass
 
 **SoT writeup:** [`docs/campaigns/phase2-particle-find-sandbox-validation.md`](../../../docs/campaigns/phase2-particle-find-sandbox-validation.md)  
-**Scorer:** `uv run python -m sem_hunt.sandbox_validate_particle`  
+**Scorer:** `uv run sem-hunt-sandbox-validate-particle` (or `python -m sem_hunt.sandbox_validate_particle`)  
 **Hunt:** [`staged_hunt.py`](../../../src/sem_hunt/staged_hunt.py) + [`vision_prompts.py`](../../../src/sem_hunt/vision_prompts.py)  
-**Adversity:** [`sandbox_adversity.py`](../../../src/sem_hunt/sandbox_adversity.py)
+**Adversity:** [`sandbox_adversity.py`](../../../src/sem_hunt/sandbox_adversity.py) (writes `launch.json` at campaign start)
 
 Never `Client.start` a challenge. Never open scored `hunt-*`. Never log API keys. Close orphan **sandbox** sessions only (not the open practice challenge).
 
@@ -31,7 +31,7 @@ A campaign **GO** when **all** hold:
    - mid PNG exists and is not blank (`std` ≥ floor; default $5$ DN)
 2. No trial evidence of challenge start/submit in the campaign
 3. Offline refuse regressions still green:  
-   `uv run pytest tests/test_staged_hunt.py tests/test_vision_filter.py tests/test_vision_prompts.py -q`
+   `make smoke-contracts`
 
 **NO-GO** if every trial is refuse-only (`weak_consensus` / `mid_miss` / empty coarse) or mid FOVs are blank after slew (bad ranking).
 
@@ -47,12 +47,12 @@ While a campaign is in flight, post phase, progress, ETA, and result with [sem-o
 while not GO and under caps:
   1. Diagnose last campaign (or start from phase2-particle-find-sandbox-validation.md)
   2. One lever only: cue | consensus/singleton | filters | mag/grid | focus/SNR
-  3. uv run pytest (refuse + prompt tests)
+  3. make smoke-contracts
   4. Close orphan sandboxes; run adversity:
        --task try-hunt-particle-find --specimen mems \
        --engine staged-vision --profile deep --trials 4 \
        --grid-half 2 --master-seed <new> --model claude-sonnet-5-5
-  5. Score: python -m sem_hunt.sandbox_validate_particle traces/adversity-… 
+  5. Score: sem-hunt-sandbox-validate-particle traces/adversity-… 
   6. Append lab-notes + refresh validation note verdict
 ```
 
@@ -62,7 +62,7 @@ Prefer changing **cue / ranking / singleton policy** when mid is blank after sle
 
 ```bash
 # Score an existing campaign
-uv run python -m sem_hunt.sandbox_validate_particle \
+uv run sem-hunt-sandbox-validate-particle \
   traces/adversity-try-hunt-particle-find-<utc> --min-positive 1
 
 # One sandbox campaign (propose-only)

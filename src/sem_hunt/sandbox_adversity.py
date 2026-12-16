@@ -218,6 +218,7 @@ def main(argv: list[str] | None = None) -> int:
     budget = PRACTICE_BUDGET
     master = np.random.default_rng(args.master_seed)
     stamp = _utc_stamp()
+    started_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     campaign_dir = args.out_root / f"adversity-{task.practice_id}-{stamp}"
     campaign_dir.mkdir(parents=True, exist_ok=True)
 
@@ -225,6 +226,28 @@ def main(argv: list[str] | None = None) -> int:
         grid_half=grid_half,
         stack_frames=args.stack_frames,
     ).as_dict()
+
+    launch = {
+        "campaign": "sandbox_adversity",
+        "task": task.practice_id,
+        "specimen": specimen,
+        "engine": args.engine,
+        "profile": args.profile,
+        "model": args.model,
+        "trials": args.trials,
+        "grid_half": grid_half,
+        "stack_frames": args.stack_frames,
+        "master_seed": args.master_seed,
+        "max_proposals": args.max_proposals,
+        "dry_run": args.dry_run,
+        "started_utc": started_utc,
+        "created_utc": stamp,
+        "budget_estimate": budget_estimate,
+    }
+    (campaign_dir / "launch.json").write_text(
+        json.dumps(launch, indent=2, default=str) + "\n",
+        encoding="utf-8",
+    )
 
     trials_out: list[dict[str, Any]] = []
     for i in range(args.trials):

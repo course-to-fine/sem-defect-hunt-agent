@@ -54,18 +54,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--trials",
         type=int,
         default=None,
-        help="Planned trial count (not stored until the campaign finishes).",
+        help="Planned trial count (overrides launch.json when set).",
     )
     p.add_argument(
         "--grid-half",
         type=int,
         default=None,
-        help="Coarse grid half-width. Cell total is (2*half+1)^2.",
+        help="Coarse grid half-width (overrides launch.json). Cell total is (2*half+1)^2.",
     )
     p.add_argument(
         "--started-utc",
         default=None,
-        help="Wall start (ISO-8601) when start_frame.png is absent.",
+        help="Wall start (ISO-8601); overrides launch.json when start_frame.png is absent.",
     )
     p.add_argument("--json", action="store_true", help="Print the snapshot as JSON.")
     return p
@@ -82,6 +82,16 @@ def build_status(
     """Snapshot one campaign directory, trial directory, or trace file."""
     path = Path(path)
     clock = time.time() if now is None else float(now)
+    launch = _load_launch(path)
+    if trials is None and launch.get("trials") is not None:
+        trials = int(launch["trials"])
+    if grid_half is None and launch.get("grid_half") is not None:
+        grid_half = int(launch["grid_half"])
+    if started_at is None and launch.get("started_utc"):
+        try:
+            started_at = _parse_utc(str(launch["started_utc"]))
+        except ValueError:
+            started_at = None
     n_cells = _n_cells(grid_half)
     if path.is_dir() and _is_campaign_dir(path):
         status = _campaign_status(
@@ -519,9 +529,33 @@ def _trial_wall_s(trial: Path) -> float | None:
 
 
 def _is_campaign_dir(path: Path) -> bool:
+    if (path / "launch.json").is_file() or (path / "campaign.json").is_file():
+        return True
     return any(
         child.is_dir() and child.name.startswith("trial-") for child in path.iterdir()
     )
+
+
+def _load_launch(path: Path) -> dict[str, Any]:
+    """Read adversity ``launch.json`` from a campaign dir (or parent of a trial)."""
+    candidates: list[Path] = []
+    if path.is_dir():
+        candidates.append(path / "launch.json")
+    elif path.is_file():
+        candidates.append(path.parent / "launch.json")
+        candidates.append(path.parent.parent / "launch.json")
+    if path.is_dir() and path.name.startswith("trial-"):
+        candidates.append(path.parent / "launch.json")
+    for candidate in candidates:
+        if not candidate.is_file():
+            continue
+        try:
+            data = json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if isinstance(data, dict):
+            return data
+    return {}
 
 
 def _trace_path(path: Path) -> Path | None:

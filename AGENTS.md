@@ -21,6 +21,21 @@ This repository is **sem-defect-hunt-agent**: Bracara Virtual SEM Defect Hunt (3
 - Live twin: `uv sync --group live` (vendored `semtwin` wheel) + local `SEMTWIN_KEY` in `.env` (never commit).
 - Never `sudo` / system / Conda interpreter for this project’s Python.
 
+## Smoke ladder
+
+Offline first (no secrets). CI runs the same offline rung via [`.github/workflows/smoke.yml`](.github/workflows/smoke.yml).
+
+| Layer | Command | When |
+| --- | --- | --- |
+| Offline smoke | `make smoke` | Before code changes; every PR |
+| Contract subset | `make smoke-contracts` | Before each particle-find sandbox improve iter |
+| Twin ping (opt-in) | `uv sync --group live` + `uv run python -m sem_hunt.practice --ping` | Operator / Phase 1 recheck |
+| Live pytest (opt-in) | `uv run pytest -m live` | When `SEMTWIN_KEY` present |
+| Domain GO | adversity campaign + `sem-hunt-sandbox-validate-particle <campaign>` exit `0` | Primary closed loop stop |
+| Practice burn | [sem-practice-burn](.cursor/skills/sem-practice-burn/SKILL.md) | After sandbox GO; scarce submits |
+
+Adversity campaigns write `launch.json` at start (`trials`, `grid_half`, `started_utc`, …) so `sem-hunt-operator-status` can ETA without chat-side flags.
+
 ## Hard rules
 
 - **No scored `SUBMIT`** until Phase 4 freeze (see milestones). No live practice challenges until Phase 2 (after sandbox validation).

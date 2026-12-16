@@ -15,12 +15,10 @@ Read in order:
 5. [`docs/research/twin-api.md`](docs/research/twin-api.md) — official HTTP/WS digest (do not invent OpenAPI)
 6. [`docs/research/submission-claims.md`](docs/research/submission-claims.md) — what we will / won’t claim
 
-Then verify:
+Then verify (offline, no secrets):
 
 ```bash
-uv sync --group dev
-uv run pytest
-uv run python -m sem_hunt.practice --dry-run --task try-hunt-particle-find
+make smoke
 ```
 
 ## Split of labor

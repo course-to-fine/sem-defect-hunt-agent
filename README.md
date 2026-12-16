@@ -32,13 +32,14 @@ Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.10. Package name `sem
 
 ```bash
 uv sync --group dev
-uv run pytest
-uv run python -m sem_hunt.practice --dry-run --task try-hunt-particle-find
+make smoke          # offline pytest + practice dry-run + adversity dry-run (no secrets)
+make smoke-contracts  # staged / filter / prompt subset before sandbox improve iters
 # default engine is staged-vision (mock vision offline). Frame-by-frame Claude
 # locate (dry-run mock, live Messages API):
 # uv run python -m sem_hunt.practice --dry-run --engine vision --task try-hunt-particle-find
 # console scripts also: sem-hunt-practice, sem-hunt-validate, sem-hunt-survey,
-#   sem-hunt-sandbox-adversity, sem-hunt-challenge-status
+#   sem-hunt-sandbox-adversity, sem-hunt-sandbox-validate-particle,
+#   sem-hunt-challenge-status, sem-hunt-operator-status
 ```
 
 Read-only challenge status (leaderboard row, attempts left, open session). Does not start a run. Needs `uv sync --group live` and `SEMTWIN_KEY`.

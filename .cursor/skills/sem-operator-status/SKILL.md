@@ -17,7 +17,7 @@ A sandbox propose is not a twin grade. `submit_refused` is the local sharp gate,
 
 ## When a long run starts
 
-1. Record wall start as UTC, plus `--trials` and `--grid-half` from the command. Those are not on disk until the run finishes.
+1. Prefer reading `launch.json` in the adversity campaign dir (`trials`, `grid_half`, `started_utc`). CLI flags override when set. For practice burns (flat jsonl, no launch file), record wall start plus `--trials` / `--grid-half` from the command.
 2. Start the command in the background.
 3. Watch stdout for `"kind": "(recover|slew|vision_mid|vision_mid_dual|vision_refine|early_abort|sharp_gate|proposed_answer|submit|submit_refused|vision_coarse|trial_done)"`.
 4. On each wake, run the snapshot below. Post one chat line, or stay quiet.
@@ -27,11 +27,15 @@ Also post once at launch: phase `open`, planned trials, and the preflight estima
 ## Snapshot
 
 ```bash
-uv run python -m sem_hunt.operator_status traces/adversity-try-hunt-particle-find-<utc> \
-  --trials 4 --grid-half 2 --started-utc <ISO-8601> --json
+# Adversity: launch.json supplies trials / grid_half / started_utc
+uv run python -m sem_hunt.operator_status traces/adversity-try-hunt-particle-find-<utc> --json
+
+# Practice burn (no launch.json): pass knobs explicitly
+uv run python -m sem_hunt.operator_status traces/phase2-live-particle-find.jsonl \
+  --started-utc <ISO-8601> --json
 ```
 
-`<path>` is a campaign directory, a trial directory, or a `trace.jsonl`. Practice burns pass the trace file. Pass `--started-utc` when `start_frame.png` is not beside that trace.
+`<path>` is a campaign directory, a trial directory, or a `trace.jsonl`. Practice burns pass the trace file. Pass `--started-utc` when `launch.json` and `start_frame.png` are both absent.
 
 Post the `line` field. `--json` is how you decide whether this wake is worth saying.
 
@@ -47,7 +51,7 @@ done · trial 4/4 · answer 1.2e-05, -3.4e-06 · gate_ok false · early_abort mi
 
 `eta ~3 min wall (coarse)` is only the rest of the coarse grid on the first trial. After one trial has finished, ETA is wall-clock from artifact timestamps: median finished-trial duration times trials not yet started, plus the unfinished part of the open trial. `eta unknown` means there is no start anchor. `eta past median` means this trial has already run longer than the finished ones and nothing else is queued.
 
-Without `--trials` or `--grid-half`, the line keeps the count it knows and leaves the denominator blank (`trial 2`, `cell 7`).
+Without `launch.json` and without `--trials` / `--grid-half`, the line keeps the count it knows and leaves the denominator blank (`trial 2`, `cell 7`).
 
 ## Cadence
 

@@ -64,7 +64,8 @@ uv run python -m sem_hunt.sandbox_adversity --trials 1 --master-seed 1 --model c
 
 ```text
 traces/adversity-try-hunt-gap-particle-<utc>/
-  campaign.json
+  launch.json            # written at start: trials, grid_half, started_utc, knobs
+  campaign.json          # written at end
   trial-000-seed<N>/
     adversity.json
     initial_pose.json
