@@ -9,14 +9,14 @@ from pathlib import Path
 
 from sem_hunt.agent import run_scripted_hunt
 from sem_hunt.backends.fake import FakeSEMSession
-from sem_hunt.budget import PRACTICE_BUDGET
 from sem_hunt.focus import AutoFocusStub
 from sem_hunt.policy import ScriptedCoarseFine, VisionHuntPolicy
 from sem_hunt.budget_governor import make_governor
+from sem_hunt.sandbox_gate import practice_start_block
 from sem_hunt.staged_hunt import (
     DEFAULT_MODEL,
     StagedHuntConfig,
-    deep_hunt_config,
+    config_for_task,
     live_claude_vision,
     mock_planted_vision,
     run_staged_hunt,
@@ -163,6 +163,11 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
+    if args.live:
+        blocked = practice_start_block(args.task)
+        if blocked:
+            print(blocked, file=sys.stderr)
+            return 1
 
     if args.planted and args.engine != "vision":
         print(
@@ -225,26 +230,21 @@ def _staged_config(
     twin_state: dict | None = None,
     burn_to_target: bool | None = None,
 ) -> StagedHuntConfig:
-    if profile == "deep":
-        cfg = deep_hunt_config(
-            task_id=task_id,
-            briefing=_briefing_for_task(task_id),
-            out_dir=out_dir,
-            model=model,
-            governor=make_governor(
+    cfg = config_for_task(
+        task_id,
+        profile=profile,
+        briefing=_briefing_for_task(task_id),
+        out_dir=out_dir,
+        model=model,
+        governor=(
+            make_governor(
                 use_phase2_prior=use_phase2_prior,
                 twin_state=twin_state,
-            ),
-        )
-    else:
-        cfg = StagedHuntConfig(
-            task_id=task_id,
-            budget=PRACTICE_BUDGET,
-            briefing=_briefing_for_task(task_id),
-            out_dir=out_dir,
-            model=model,
-            beam_shift_reset=True,
-        )
+            )
+            if profile == "deep"
+            else None
+        ),
+    )
     if coarse_mag is not None:
         cfg.coarse_mag = float(coarse_mag)
     if refine_mag is not None:
@@ -395,6 +395,18 @@ def _run_live(
             result = run_scripted_hunt(
                 session, focus=focus, policy=policy, logger=logger
             )
+    except RuntimeError as exc:
+        # Twin refusal after retries (TwinError) or an unreadable stage. The
+        # challenge session stays open on the twin; nothing was submitted here.
+        run_error = f"{type(exc).__name__}: {exc}"
+        logger.event("run_error", {"error": run_error, "submitted": False})
+        print(f"live run stopped: {run_error}", file=sys.stderr)
+        print(
+            "No answer was submitted by this step. The challenge session is "
+            "still open; rerun without --restart to resume it.",
+            file=sys.stderr,
+        )
+        result = {"ok": False, "submitted": False, "error": run_error}
     finally:
         try:
             session.close()

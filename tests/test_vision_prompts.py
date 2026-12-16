@@ -66,6 +66,13 @@ def test_gap_cue_and_generic_cue():
     assert "keep=true" in particle or "keep=false" in particle
     gap = cue_for_task("try-hunt-gap-particle").lower()
     assert "keep=true" in gap or "keep=false" in gap
+    unetched = cue_for_task("try-hunt-patch-unetched").lower()
+    assert "unetched" in unetched
+    assert "no pillars" in unetched
+    assert "largest compact" not in unetched
+    etched = cue_for_task("try-hunt-patch-etched").lower()
+    assert "missing" in etched
+    assert etched != unetched
 
 
 def test_wrapper_build_vision_prompts_still_json():

@@ -21,6 +21,7 @@ _PHASE_BY_KIND = {
     "start_frame": "open",
     "ping": "open",
     "recover": "recover",
+    "coarse_plan": "coarse",
     "vision_coarse": "coarse",
     "slew": "slew",
     "focus": "focus",
@@ -28,6 +29,7 @@ _PHASE_BY_KIND = {
     "vision_mid": "mid",
     "vision_mid_dual": "mid",
     "vision_refine": "refine",
+    "answer_confirm": "gate",
     "sharp_gate": "gate",
     "proposed_answer": "propose",
     "submit": "propose",
@@ -221,7 +223,7 @@ def _campaign_status(
         elapsed_s=elapsed,
         phase=str(view.get("phase") or "open"),
         cell_done=view.get("cell_done"),
-        n_cells=n_cells,
+        n_cells=view.get("n_cells") or n_cells,
     )
     if open_dirs:
         trial_current = len(finished) + 1
@@ -256,7 +258,7 @@ def _trial_status(
         elapsed_s=view.get("elapsed_s"),
         phase=str(view.get("phase") or "open"),
         cell_done=view.get("cell_done"),
-        n_cells=n_cells,
+        n_cells=view.get("n_cells") or n_cells,
     )
     view["eta_s"] = eta_s
     view["eta_basis"] = eta_basis
@@ -297,6 +299,9 @@ def _view_for(
             actions = int(result["actions_used"])
         if result.get("instrument_s_used") is not None:
             instrument = float(result["instrument_s_used"])
+    # The hunt logs the grid it actually planned; prefer that to ``grid_half``.
+    if trace["n_cells"]:
+        n_cells = int(trace["n_cells"])
     cell_done = None
     if trace["cell_index"] is not None:
         cell_done = int(trace["cell_index"]) + 1
@@ -389,6 +394,7 @@ def _empty_view() -> dict[str, Any]:
     return {
         "phase": None,
         "cell_index": None,
+        "n_cells": None,
         "n_hits": None,
         "actions_used": None,
         "instrument_s": None,
@@ -411,6 +417,8 @@ def _apply_event(view: dict[str, Any], ev: Mapping[str, Any]) -> None:
         view["phase"] = str(payload["name"])
     elif kind in _PHASE_BY_KIND:
         view["phase"] = _PHASE_BY_KIND[kind]
+    if kind == "coarse_plan" and payload.get("n_cells"):
+        view["n_cells"] = int(payload["n_cells"])
     if kind == "vision_coarse" and payload.get("cell") is not None:
         cell = int(payload["cell"])
         prev = view["cell_index"]

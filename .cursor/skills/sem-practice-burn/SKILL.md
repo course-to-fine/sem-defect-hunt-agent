@@ -2,8 +2,10 @@
 name: sem-practice-burn
 description: >-
   Live practice-challenge burns (try-hunt-*): resume vs restart, deep profile,
-  budget governor, sharp gate / submit_refused, and attempt-ledger logging.
-  Use when running or debugging Phase 2+ practice --live. Never opens scored hunt-*.
+  budget governor, sharp gate / submit_refused, attempt-ledger logging, and
+  default status plus report close-out. Use when running or debugging Phase 2+
+  practice --live. Never opens scored hunt-*. Human choice only for irreversible
+  resume, restart, or submit when attempts are scarce.
 ---
 
 # Practice challenge burns
@@ -43,7 +45,9 @@ uv run python -m sem_hunt.practice --live --task try-hunt-particle-find --restar
 
 Check remaining budget before a long deep sweep: twin `state.run.time_used` / `wall_used` / `actions_used`.
 
-While the burn is in flight, post phase, progress, ETA, and result with [sem-operator-status](../sem-operator-status/SKILL.md).
+Ask the operator only when the next action is irreversible: `--restart` (discards remaining attempts on this try) or a live submit while attempts are scarce. Resume of an open try, status lines, and the close-out report do not wait for a chat reply.
+
+While the burn is in flight, post phase, progress, ETA, and result with [sem-operator-status](../sem-operator-status/SKILL.md) on that skill’s cadence (start, phase change, finish). Pass `--started-utc` when the burn has no `launch.json`.
 
 ## Engines
 
@@ -62,16 +66,21 @@ Default `--engine staged-vision` is the path in the commands above (recover, med
 
 Twin still requires target sharp ≥ 15 px at submit. Local gate compares refine-stack laplacian to parked/refine-dwell reference. Stack can look “softer” than a single parked frame — tune/gate carefully; do not burn attempts on soft FOVs.
 
-## After every live submit or refuse
+## After every live submit, refuse, or early abort
+
+Do this before declaring the burn done. Do not wait to be asked.
 
 1. Append [attempt-ledger.md](../../../docs/campaigns/challenges/attempt-ledger.md).
 2. Update Phase 2 bullet in [milestones.md](../../../docs/campaigns/milestones.md).
-3. Optional lab note in [lab-notes.md](../../../docs/campaigns/lab-notes.md) (question / setup / qualitative only).
+3. Write `report.md` beside the burn out-dir via [sem-campaign-report](../sem-campaign-report/SKILL.md). If the directory has no `result.json`, write the short hand report (status line, outcome, attempts left, link to the JSONL).
+4. Optional lab note in [lab-notes.md](../../../docs/campaigns/lab-notes.md) (question / setup / qualitative only).
 
 ## Agent checklist
 
 - [ ] Phase 2 human OK ticked; task is `try-hunt-*` only
 - [ ] Know attempts_left vs `scores.tries` before choosing resume vs restart
 - [ ] Trace + out-dir under `traces/`; no secrets
+- [ ] Status line posted at start and at finish
+- [ ] Ledger, milestones, and `report.md` updated before declaring done
 - [ ] On refuse: do not claim the twin rejected an answer
 - [ ] Scored `hunt-*` still frozen until Phase 4

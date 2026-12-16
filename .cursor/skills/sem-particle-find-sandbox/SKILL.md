@@ -17,7 +17,7 @@ Never `Client.start` a challenge. Never open scored `hunt-*`. Never log API keys
 
 ## Goal
 
-Iterate code + sandbox adversity until the scorer returns **`verdict=GO`**. Human PNG review is optional post-hoc logging only — **not** a loop gate.
+Iterate code + sandbox adversity until the scorer returns **`verdict=GO`**. Human PNG review is optional post-hoc reading of `report.md` — **not** a loop gate and not a pause.
 
 ## Machine GO (honest)
 
@@ -41,7 +41,7 @@ Scorer does **not** claim twin-graded correctness (sandbox has no truth coords).
 
 Cap: **`max_iters=5`** code changes, **`max_campaigns=5`** live sandbox campaigns per session, stop on GO or cap.
 
-While a campaign is in flight, post phase, progress, ETA, and result with [sem-operator-status](../sem-operator-status/SKILL.md).
+While a campaign is in flight, post phase, progress, ETA, and result with [sem-operator-status](../sem-operator-status/SKILL.md). Do not pause for a human acknowledgement between trials.
 
 ```text
 while not GO and under caps:
@@ -52,8 +52,11 @@ while not GO and under caps:
        --task try-hunt-particle-find --specimen mems \
        --engine staged-vision --profile deep --trials 4 \
        --grid-half 2 --master-seed <new> --model claude-sonnet-5-5
-  5. Score: sem-hunt-sandbox-validate-particle traces/adversity-… 
-  6. Append lab-notes + refresh validation note verdict
+  5. Score: sem-hunt-sandbox-validate-particle traces/adversity-…
+  6. Write the human-readable close-out with sem-campaign-report
+     (campaign_report.md + per-trial report.md). Stop on the scorer
+     verdict. Do not wait for PNG review.
+  7. Append lab-notes + refresh validation note verdict
 ```
 
 Prefer changing **cue / ranking / singleton policy** when mid is blank after slew (wrong target). Prefer **coverage** when coarse is empty. Prefer **mid/refine gates** when false proposes appear.

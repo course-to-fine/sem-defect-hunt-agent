@@ -76,6 +76,22 @@ _PARTICLE_FIND_CUE = (
     "elongated comb/fiber, and bare finger tips."
 )
 
+_UNETCHED_CUE = (
+    "Locate the unetched square on the metalens: one flat film region with no "
+    "pillars, sitting in the pillar field. Report the centre of that square. "
+    "radius_px is half the side length in pixels. Set keep=true only for that "
+    "flat unetched square (object_class=geometry or other, morphology=unknown). "
+    "Set keep=false for the pillar array, loose particles, and dust."
+)
+
+_ETCHED_CUE = (
+    "Locate the centre of the square on the metalens where both the film and "
+    "the pillars are missing. radius_px is half the side length in pixels. "
+    "Set keep=true only for that missing-film square (object_class=geometry or "
+    "other, morphology=unknown). Set keep=false for the intact pillar array, "
+    "an unetched flat film that still has no hole, and loose particles."
+)
+
 _CUE_BY_VARIANT: Mapping[str, str] = {
     "generic": _GENERIC_CUE,
     "contaminant": _GENERIC_CUE,
@@ -83,6 +99,10 @@ _CUE_BY_VARIANT: Mapping[str, str] = {
     "try-hunt-gap-particle": _GAP_PARTICLE_CUE,
     "particle_find": _PARTICLE_FIND_CUE,
     "try-hunt-particle-find": _PARTICLE_FIND_CUE,
+    "try-hunt-patch-unetched": _UNETCHED_CUE,
+    "hunt-patch-unetched": _UNETCHED_CUE,
+    "try-hunt-patch-etched": _ETCHED_CUE,
+    "hunt-patch-etched": _ETCHED_CUE,
 }
 
 
@@ -111,6 +131,10 @@ class LocatePromptSpec:
             return _CUE_BY_VARIANT[key]
         if key.startswith("try-hunt-gap") or key.startswith("hunt-gap"):
             return _GAP_PARTICLE_CUE
+        if "patch-unetched" in key:
+            return _UNETCHED_CUE
+        if "patch-etched" in key:
+            return _ETCHED_CUE
         if key.startswith("try-hunt-particle") or key.startswith("hunt-particle"):
             return _PARTICLE_FIND_CUE
         return _GENERIC_CUE
@@ -157,7 +181,12 @@ def build_vision_retry_notes(
         "morphology=compact, keep=true).",
     ]
     cue_key = (task_id or "generic").strip()
-    if cue_key.startswith(("try-hunt-particle", "hunt-particle")) or cue_key in {
+    if "patch-unetched" in cue_key or "patch-etched" in cue_key:
+        lines.append(
+            "Look again for the one anomalous square (flat unetched film, or a "
+            "square missing both film and pillars). Do not keep a loose particle."
+        )
+    elif cue_key.startswith(("try-hunt-particle", "hunt-particle")) or cue_key in {
         "particle_find",
     }:
         lines.append(

@@ -239,3 +239,26 @@ def test_omits_adversity_controls(tmp_path):
     refused_status = build_status(refused)
     assert refused_status["phase"] == "refused"
     assert "error past hard time band" in refused_status["line"]
+
+
+def test_planned_grid_sets_cell_total(tmp_path):
+    """The hunt logs the grid it planned; that beats the ``grid_half`` guess."""
+    trial = tmp_path / "trial-000-seed1"
+    trial.mkdir()
+    now = 1_700_000_000.0
+    start = trial / "start_frame.png"
+    start.write_bytes(b"png")
+    _stamp(start, now - 40)
+    _write_trace(
+        trial / "trace.jsonl",
+        [
+            _event("coarse_plan", {"mode": "coverage", "n_cells": 9}, actions=4, time_s=2.0),
+            _event("vision_coarse", {"cell": 3, "n_hits": 0}, actions=9, time_s=12.0),
+        ],
+    )
+    status = build_status(trial, grid_half=2, now=now)
+    assert status["phase"] == "coarse"
+    assert status["n_cells"] == 9
+    assert status["coarse_frac"] == 4 / 9
+    assert "cell 4/9" in status["line"]
+    assert status["eta_s"] == 50

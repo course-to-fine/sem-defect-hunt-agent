@@ -4,6 +4,8 @@ Agent for [3.2 Universal SEM Defect Hunt](https://virtual-sem-hackathon.bracara-
 
 Practice challenges until freeze; scored challenges are **one-shot** per task per operator. Do not burn the leaderboard early. Phase/status SoT: [docs/campaigns/milestones.md](docs/campaigns/milestones.md). Modes glossary: [playing-field.md](docs/research/playing-field.md#modes-and-budgets-glossary).
 
+Grok Build and Claude Code share project skills (canonical [`.cursor/skills/`](.cursor/skills/), Claude Code mirror [`.claude/skills/`](.claude/skills/)). Long runs post a status line and write `report.md` by default; humans read those artifacts. Assessment: [docs/campaigns/agentic-harness-assessment.md](docs/campaigns/agentic-harness-assessment.md).
+
 ## Research SoT (read before more agent code)
 
 | Doc | Role |
@@ -15,6 +17,7 @@ Practice challenges until freeze; scored challenges are **one-shot** per task pe
 | [docs/campaigns/challenges/index.md](docs/campaigns/challenges/index.md) | Practice briefings index; scored twins frozen |
 | [docs/campaigns/lab-notes.md](docs/campaigns/lab-notes.md) | Sandbox experiment log |
 | [CLAUDE.md](CLAUDE.md) | Claude Code polish handoff |
+| [docs/campaigns/agentic-harness-assessment.md](docs/campaigns/agentic-harness-assessment.md) | Harness + campaign assessment (status and reports by default) |
 | [docs/research/virtual-sem-instrument.md](docs/research/virtual-sem-instrument.md) | Twin is / is not |
 | [docs/research/instrument-usage-guide.md](docs/research/instrument-usage-guide.md) | Usage + coordinate systems (image / stage / HFW) |
 | [docs/glossary.md](docs/glossary.md) | Term index (names, modes, instrument, survey) |
@@ -94,6 +97,8 @@ Vendored wheel: [`vendor/semtwin-0.3.0-py3-none-any.whl`](vendor/) (CECILL-B; se
 1. Email Diogo Aguiam (`diogo.aguiam@inl.int`) or Boris Slautin (`bslauti1@utk.edu`) for an invite.
 2. Register at [Bracara remote](https://virtual-sem-hackathon.bracara-photonics.com/?remote); save the key **locally only**.
 3. Put `SEMTWIN_URL` / `SEMTWIN_KEY` in `.env` (gitignored).
+
+`SEMTWIN_KEY` is operator `murder-bot` (`agent`) on team CoarseToFine. Brent stays the human viewer key in `SEMTWIN_KEY_HUMAN` (local `.env` only). Practice history on Brent stays on Brent. `murder-bot` has its own practice slate and its own one-shot scored attempts. The team score is still the best operator on each challenge.
 
 Never commit `.env`, keys, invite/team codes, or anything under `.local/`. Do not `git add -f` those paths.
 

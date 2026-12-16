@@ -32,9 +32,23 @@ _COMPACT_TASKS = frozenset(
 )
 
 
+def _profile_keep(task_id: str) -> tuple[frozenset[str], bool] | None:
+    """Allow-list and compact flag from the task profile, when one exists."""
+    try:
+        from sem_hunt.task_profile import profile_for
+
+        prof = profile_for(task_id)
+    except KeyError:
+        return None
+    return frozenset(prof.allow_classes), bool(prof.require_compact)
+
+
 def allowlist_for_task(task_id: str) -> frozenset[str]:
     """Return allowed ``object_class`` values for a locate task id."""
     key = (task_id or "generic").strip()
+    prof = _profile_keep(key)
+    if prof is not None:
+        return prof[0]
     if key in _ALLOWLIST_BY_TASK:
         return _ALLOWLIST_BY_TASK[key]
     if key.startswith("try-hunt-gap") or key.startswith("hunt-gap"):
@@ -252,9 +266,17 @@ def filter_identity_hits(
     if not reject_geometry:
         return [dict(h) for h in hits]
     key = (task_id or "generic").strip()
-    allowed = allowlist if allowlist is not None else allowlist_for_task(key)
+    prof = _profile_keep(key)
+    if allowlist is not None:
+        allowed = allowlist
+    elif prof is not None:
+        allowed = prof[0]
+    else:
+        allowed = allowlist_for_task(key)
     if require_compact is not None:
         compact = bool(require_compact)
+    elif prof is not None:
+        compact = prof[1]
     else:
         compact = key in _COMPACT_TASKS or key.startswith(("try-hunt-", "hunt-"))
     out: list[dict[str, Any]] = []
@@ -360,31 +382,68 @@ def hit_rank_physical(
     return (conf, size)
 
 
+def _stage_sep_m(a: Mapping[str, Any], b: Mapping[str, Any]) -> float:
+    dx = float(a.get("stage_x") or 0.0) - float(b.get("stage_x") or 0.0)
+    dy = float(a.get("stage_y") or 0.0) - float(b.get("stage_y") or 0.0)
+    return (dx * dx + dy * dy) ** 0.5
+
+
 def cluster_consensus(
     hits: Sequence[Mapping[str, Any]],
     *,
     consensus_um: float = 5.0,
 ) -> tuple[dict[str, Any] | None, bool, list[dict[str, Any]]]:
-    """Pick best physical-size hit; ``strong`` if ≥2 hits agree within ``consensus_um``.
+    """Prefer a multi-hit cluster over a larger lone hit.
+
+    Hits within ``consensus_um`` of each other form one cluster. The chosen
+    cluster is the one with the most members; ties break toward the largest
+    physical member. ``best`` is that member. ``strong`` is true when the
+    chosen cluster has at least two hits. When every hit is alone, ``best``
+    is the largest singleton, so a single-cell slew still sees the same
+    candidate it did before.
 
     Returns ``(best, strong_consensus, cluster_members)``.
     """
     if not hits:
         return None, False, []
-    ranked = sorted(
-        (dict(h) for h in hits),
+    items = [dict(h) for h in hits]
+    tol = float(consensus_um) * 1e-6
+    parent = list(range(len(items)))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    def union(i: int, j: int) -> None:
+        ri, rj = find(i), find(j)
+        if ri != rj:
+            parent[rj] = ri
+
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            if _stage_sep_m(items[i], items[j]) <= tol:
+                union(i, j)
+
+    groups: dict[int, list[dict[str, Any]]] = {}
+    for i, hit in enumerate(items):
+        groups.setdefault(find(i), []).append(hit)
+
+    def _largest(members: list[dict[str, Any]]) -> dict[str, Any]:
+        return max(members, key=lambda h: hit_rank_physical(h, prefer_largest=True))
+
+    chosen = max(
+        groups.values(),
+        key=lambda members: (
+            len(members),
+            hit_rank_physical(_largest(members), prefer_largest=True),
+        ),
+    )
+    best = _largest(chosen)
+    ordered = sorted(
+        chosen,
         key=lambda h: hit_rank_physical(h, prefer_largest=True),
         reverse=True,
     )
-    best = ranked[0]
-    bx = float(best.get("stage_x") or 0.0)
-    by = float(best.get("stage_y") or 0.0)
-    tol = float(consensus_um) * 1e-6
-    cluster = [best]
-    for h in ranked[1:]:
-        dx = float(h.get("stage_x") or 0.0) - bx
-        dy = float(h.get("stage_y") or 0.0) - by
-        if (dx * dx + dy * dy) ** 0.5 <= tol:
-            cluster.append(h)
-    strong = len(cluster) >= 2
-    return best, strong, cluster
+    return best, len(ordered) >= 2, ordered

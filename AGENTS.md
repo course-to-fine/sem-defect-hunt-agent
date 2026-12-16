@@ -2,11 +2,13 @@
 
 Human setup: [`README.md`](README.md). Campaign: [`docs/campaigns/virtual-sem.md`](docs/campaigns/virtual-sem.md). Challenge briefings: [`docs/campaigns/challenges/`](docs/campaigns/challenges/). Milestones (clock): [`docs/campaigns/milestones.md`](docs/campaigns/milestones.md). MLM3 timeline/deliverables: [`docs/campaigns/mlm3-hackathon.md`](docs/campaigns/mlm3-hackathon.md).
 
-Do not add always-on `.cursor/rules`; use project skills under [`.cursor/skills/`](.cursor/skills/).
+Do not add always-on `.cursor/rules`. Project skills are canonical under [`.cursor/skills/`](.cursor/skills/). [`.claude/skills/`](.claude/skills/) is a symlink mirror so Claude Code loads the same bodies. Grok Build discovers `.cursor/skills/`.
 
 This repository is **sem-defect-hunt-agent**: Bracara Virtual SEM Defect Hunt (3.2) agent + research SoT. Focus: science, ML/data practice, agentic engineering. Awards / prize research lives in the **robo-microscopy** catalog, not here.
 
-**Tooling split:** Cursor for initial development and research; **Claude Code** for demo/UX polish — see [`CLAUDE.md`](CLAUDE.md).
+**Tooling split:** Grok Build (Cursor) for development and research; **Claude Code** for demo/UX polish — see [`CLAUDE.md`](CLAUDE.md). Both runtimes share the skill mirror. Harness assessment: [`docs/campaigns/agentic-harness-assessment.md`](docs/campaigns/agentic-harness-assessment.md).
+
+**Operator UX:** emit human-readable status, progress, and `report.md` by default. Ask a human only for irreversible twin actions (phase gates already in milestones, `--restart`, scarce submit). Do not pause a run for PNG review or a chat acknowledgement of a status line.
 
 ## Product
 
@@ -33,8 +35,9 @@ Offline first (no secrets). CI runs the same offline rung via [`.github/workflow
 | Live pytest (opt-in) | `uv run pytest -m live` | When `SEMTWIN_KEY` present |
 | Domain GO | adversity campaign + `sem-hunt-sandbox-validate-particle <campaign>` exit `0` | Primary closed loop stop |
 | Practice burn | [sem-practice-burn](.cursor/skills/sem-practice-burn/SKILL.md) | After sandbox GO; scarce submits |
+| Visibility | [sem-operator-status](.cursor/skills/sem-operator-status/SKILL.md) + [sem-campaign-report](.cursor/skills/sem-campaign-report/SKILL.md) | Default status lines and `report.md` / `campaign_report.md` while runs are in flight |
 
-Adversity campaigns write `launch.json` at start (`trials`, `grid_half`, `started_utc`, …) so `sem-hunt-operator-status` can ETA without chat-side flags.
+Adversity campaigns write `launch.json` at start (`trials`, `grid_half`, `started_utc`, …) so `sem-hunt-operator-status` can ETA without chat-side flags. While a long run is in flight, post that snapshot on the operator-status cadence and write the campaign report before declaring done.
 
 ## Hard rules
 
@@ -59,6 +62,7 @@ Adversity campaigns write `launch.json` at start (`trials`, `grid_half`, `starte
 | Phase review logs | [`docs/campaigns/phase0b-dry-run-review.md`](docs/campaigns/phase0b-dry-run-review.md), [`phase1-sandbox-review.md`](docs/campaigns/phase1-sandbox-review.md) | Ops gate records | Contest physics; OpenAPI invention |
 | Sandbox adversity | [`docs/campaigns/sandbox-adversity.md`](docs/campaigns/sandbox-adversity.md) | Randomized challenge-like starts; propose-only locate rehearsal | Challenge start/submit; twin grading |
 | Claude Code handoff | [`CLAUDE.md`](CLAUDE.md) | Demo reliability, UX, Valency narrative polish (imports AGENTS) | Prize-pursuit framing; Cursor research ownership; duplicated hard rules |
+| Harness assessment | [`docs/campaigns/agentic-harness-assessment.md`](docs/campaigns/agentic-harness-assessment.md) | Agentic/harness retrospective + campaign readiness (2026-12-16) | Live scores; OpenAPI invention |
 | Playing field | [`docs/research/playing-field.md`](docs/research/playing-field.md) | Contest rules, task table, budgets; **modes glossary** (sandbox / practice challenge / scored challenge) | Full OpenAPI; novelty claims |
 | Glossary | [`docs/glossary.md`](docs/glossary.md) | Term index and disambiguation | Contest rules; OpenAPI; instrument physics; survey procedures |
 | Twin API | [`docs/research/twin-api.md`](docs/research/twin-api.md) | Official HTTP/WS digest (`/docs`) | Contest task table; novelty |
@@ -80,13 +84,15 @@ Adversity campaigns write `launch.json` at start (`trials`, `grid_half`, `starte
 
 ### Skills
 
+Canonical text is [`.cursor/skills/`](.cursor/skills/). Claude Code resolves the same files through [`.claude/skills/`](.claude/skills/) symlinks. Visibility-first close-out (status line + markdown report) is the default on both runtimes.
+
 | Skill | Owns |
 | --- | --- |
-| [valency-campaign-research](.cursor/skills/valency-campaign-research/SKILL.md) | Literature audit via Valency; defers to Gaia valency-handbook-research protocol |
+| [valency-campaign-research](.cursor/skills/valency-campaign-research/SKILL.md) | Literature audit via Valency; Gaia handbook when present, in-repo protocol otherwise |
 | [anthropic-vision-defect](.cursor/skills/anthropic-vision-defect/SKILL.md) | Prepared SEM → Anthropic defect ID (median stack; ETD+BSE; model list / token usage); hunt wiring for staged-vision and VisionHunt; never starts a challenge |
 | [sem-vision-prompt](.cursor/skills/sem-vision-prompt/SKILL.md) | Versioned locate prompt contract + task cues; shared by staged-vision and VisionHunt; pixel axes SoT |
-| [sem-campaign-report](.cursor/skills/sem-campaign-report/SKILL.md) | Markdown campaign reports (survey + adversity + phase1 sandbox); replaces review.html |
-| [sem-practice-burn](.cursor/skills/sem-practice-burn/SKILL.md) | Live `try-hunt-*` resume/restart, deep governor, sharp gate / ledger; `--engine vision` is frame-by-frame Claude; never scored `hunt-*` |
-| [sem-particle-find-sandbox](.cursor/skills/sem-particle-find-sandbox/SKILL.md) | Agentic improve-until-pass for particle-find sandbox (machine GO/NO-GO; no human PNG veto gate); never challenge start / scored `hunt-*` |
-| [sem-challenge-status](.cursor/skills/sem-challenge-status/SKILL.md) | Read-only leaderboard + challenge list + `scores/me` for every `try-hunt-*` / `hunt-*`; never starts a run |
-| [sem-operator-status](.cursor/skills/sem-operator-status/SKILL.md) | Live phase, progress, ETA, and result lines for sandbox and practice runs; read-only, never starts a run |
+| [sem-campaign-report](.cursor/skills/sem-campaign-report/SKILL.md) | Markdown campaign reports (survey + adversity + sandbox + practice close-out); write before declaring done; replaces review.html |
+| [sem-practice-burn](.cursor/skills/sem-practice-burn/SKILL.md) | Live `try-hunt-*` resume/restart, deep governor, sharp gate / ledger / `report.md`; status on the operator cadence; human only for restart or scarce submit; never scored `hunt-*` |
+| [sem-particle-find-sandbox](.cursor/skills/sem-particle-find-sandbox/SKILL.md) | Agentic improve-until-pass for particle-find sandbox (machine GO/NO-GO; report each iter; no PNG pause); never challenge start / scored `hunt-*` |
+| [sem-challenge-status](.cursor/skills/sem-challenge-status/SKILL.md) | Read-only leaderboard + challenge list + `scores/me`; always relay the text table; never starts a run |
+| [sem-operator-status](.cursor/skills/sem-operator-status/SKILL.md) | Live phase, progress, ETA, and result lines while sandbox or practice runs; cadence is the default; read-only |

@@ -2,9 +2,10 @@
 name: sem-operator-status
 description: >-
   Posts live phase, progress, ETA, and result lines while a sandbox adversity
-  campaign, practice burn, or particle-find sandbox loop is running. Use when
-  starting or watching those runs, or when the operator asks for status, ETA,
-  or progress. Read-only. Never starts, restarts, or submits a challenge.
+  campaign, practice burn, or particle-find sandbox loop is running. Default
+  duty whenever those runs are in flight — do not wait to be asked. Also use
+  when the operator asks for status, ETA, or progress. Read-only. Never starts,
+  restarts, or submits a challenge.
 ---
 
 # Operator status
@@ -20,9 +21,9 @@ A sandbox propose is not a twin grade. `submit_refused` is the local sharp gate,
 1. Prefer reading `launch.json` in the adversity campaign dir (`trials`, `grid_half`, `started_utc`). CLI flags override when set. For practice burns (flat jsonl, no launch file), record wall start plus `--trials` / `--grid-half` from the command.
 2. Start the command in the background.
 3. Watch stdout for `"kind": "(recover|slew|vision_mid|vision_mid_dual|vision_refine|early_abort|sharp_gate|proposed_answer|submit|submit_refused|vision_coarse|trial_done)"`.
-4. On each wake, run the snapshot below. Post one chat line, or stay quiet.
+4. On each wake, run the snapshot below. Post one human-readable line when the cadence below says to speak.
 
-Also post once at launch: phase `open`, planned trials, and the preflight estimate if you already printed one.
+Also post once at launch: phase `open`, planned trials, and the preflight estimate if you already printed one. This cadence is the default. Waiting for the operator to ask is the fallback.
 
 ## Snapshot
 
@@ -61,9 +62,9 @@ Speak when any of these is true:
 - `phase` changed since the last line you posted
 - coarse `coarse_frac` crossed $0.25$, $0.50$, $0.75$, or $1$ (keep the last spoken fraction)
 - a trial finished or failed (`trial_done`, `result.json`, or a failed trial)
-- the operator asked for status
+- the operator asked for status (fallback; do not wait for this)
 
-Stay quiet on the other `vision_coarse` wakes.
+Stay quiet on the other `vision_coarse` wakes. Do not pause the run for a human to acknowledge a line.
 
 After `sandbox_validate_particle` has been run, you may append its `verdict`. Do not invent GO / NO-GO before that command.
 
@@ -73,4 +74,4 @@ This snapshot does not score mosaic tiles. If the trace already has a survey `ph
 
 ## On request
 
-If the operator asks for status, point the snapshot at the live campaign, trial, or trace and post the line. Do not start a run to answer.
+If the operator asks for status, point the snapshot at the live campaign, trial, or trace and post the `line` field. Do not start a run to answer. A question does not replace the cadence above while a run is already in flight.

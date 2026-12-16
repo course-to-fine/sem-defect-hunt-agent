@@ -162,3 +162,49 @@ def test_score_campaign_go_nogo(tmp_path: Path):
     report2 = score_campaign(camp, min_positive=1)
     assert report2["verdict"] == "GO"
     assert report2["n_positive"] == 1
+
+
+def test_score_trial_rejects_answer_past_stage_range(tmp_path: Path):
+    """Phase-2 GO before 2026-12-16 counted poses the stage cannot reach."""
+    d = _trial(
+        tmp_path,
+        "trial-000",
+        answer={"x": -1.3916e-3, "y": 2.0e-4},
+        gate_ok=True,
+        mid_hits=1,
+        refine_hits=1,
+    )
+    scored = score_trial(d)
+    assert scored["positive"] is False
+    assert scored["in_stage_range"] is False
+    assert any("outside the stage range" in r for r in scored["reasons"])
+
+    ok = _trial(
+        tmp_path,
+        "trial-001",
+        answer={"x": -4.515e-4, "y": 2.115e-4},
+        gate_ok=True,
+        mid_hits=1,
+        refine_hits=1,
+    )
+    scored_ok = score_trial(ok)
+    assert scored_ok["positive"] is True
+    assert scored_ok["in_stage_range"] is True
+
+
+def test_score_trial_uses_result_stage_limits(tmp_path: Path):
+    d = _trial(
+        tmp_path,
+        "trial-000",
+        answer={"x": 3.0e-4, "y": 0.0},
+        gate_ok=True,
+        mid_hits=1,
+        refine_hits=1,
+    )
+    path = d / "result.json"
+    result = json.loads(path.read_text(encoding="utf-8"))
+    result["stage_limits"] = {"x_min": -2e-4, "x_max": 2e-4, "y_min": -2e-4, "y_max": 2e-4}
+    path.write_text(json.dumps(result), encoding="utf-8")
+    scored = score_trial(d)
+    assert scored["positive"] is False
+    assert any("outside the stage range" in r for r in scored["reasons"])

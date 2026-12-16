@@ -15,7 +15,7 @@ Status SoT for agents: tick boxes here as phases complete. Campaign thesis/links
 | **0b** Dry-run particle-find | FakeSEM E2E + public ping — see [phase0b-dry-run-review.md](phase0b-dry-run-review.md) | **done** (precursor) |
 | **1** Live sandbox API validation | Key + sandbox instrument control; no challenge start — see [phase1-sandbox-review.md](phase1-sandbox-review.md) | **done** — HARD STOP / await human OK for Phase 2 |
 | — | **Human review pause** | done (Phase 2 go 2026-12-15) |
-| **2** `try-hunt-particle-find` live practice | First live practice-challenge burn | **current** — try 7 open; 3 attempts left; a12 mid_miss (vision_retry) |
+| **2** `try-hunt-particle-find` live practice | First live practice-challenge burn | **current** — try 8 open; 3 attempts left; a13b weak_consensus (no submit) |
 | **3** Generalize practice | More practice challenges (`try-hunt-*`); better focus/policy | gated |
 | **4** Freeze + scored challenges | Nine scored challenges (`hunt-*`) | gated (late hours) |
 | **5** MLM3 packaging | Video + summary + public code | after demo exists |
@@ -63,12 +63,17 @@ Exit: authenticated sandbox session can set / wait / acquire / close; [`phase1-s
 ## Phase 2 — gated (live practice challenge: particle-find)
 
 - [x] Human OK after Phase 1 sandbox review (2026-12-15; operator go → staged-vision practice path)
-- [ ] Live Bracara practice challenge on **`try-hunt-particle-find`** (log [attempt-ledger.md](challenges/attempt-ledger.md)) — sandbox validate **GO** (seed110); a9–a12 no submit; a12 `mid_miss` after singleton slew despite `vision_retry`; try 7 session `8tVFDB…` **open**, **3 attempts left** — locate still unsolved. **Handoff (other server):** next lever = coarse ranking — see [phase2-particle-find-sandbox-validation.md](phase2-particle-find-sandbox-validation.md) § Handoff
-- [x] Trace under `traces/` (`phase2-live-particle-find*.jsonl`, incl. `…-a3`…`…-a12`)
+- [ ] Live Bracara practice challenge on **`try-hunt-particle-find`** (log [attempt-ledger.md](challenges/attempt-ledger.md)) — sandbox **GO** on `…T122547Z` (`n_positive=2`) after `singleton_min_confidence=0.45`; a13 died `503` during refine focus; a13b **no submit** (`weak_consensus`); try 8 session `5FCiRvX…` **open**, **3 attempts left**, ~186 act / ~553 s — locate still unsolved
+- [x] Trace under `traces/` (`phase2-live-particle-find*.jsonl`, incl. `…-a3`…`…-a13b`)
 
 ## Phase 3 — gated (generalize practice challenges)
 
+Sandbox before any new practice start. A `try-hunt-*` that has not already been started waits on a propose-only sandbox campaign for that task (right answer shape, `dry_run` false). Close the sandbox before `Client.start`. The open particle-find run is not a new start. Scored `hunt-*` stays frozen until Phase 4.
+
+Feature order, each rung sandboxed on its own specimen before a practice start: unetched side length (`try-hunt-patch-unetched`), etched square centre, particle-find identity (current), particle diameter, pad crack, track short then track crack, gap particle, cone angle. Finish the unetched sandbox, re-check the loose-particle sandbox after the shared ranking change, then resume the open particle-find practice run. The shared recover / coverage / focus loop is the seed-141 particle-find sandbox. Unetched adds a square cue and a `value` length. It does not reopen scored `hunt-patch-unetched`.
+
 - [ ] Human OK after Phase 2
+- [ ] Sandbox pass recorded before each new practice start
 - [ ] Additional practice challenges
 - [ ] Non-stub focus / policy improvements behind same interfaces
 

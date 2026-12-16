@@ -41,6 +41,7 @@ A campaign is **GO** when the scorer reports `verdict=GO` ($\ge 1$ trial with no
 | `…T044833Z` | 80 | NO-GO — elongated comb beat compact beads |
 | `…T051823Z` | 90 | NO-GO — mid ok, refine miss at $2000\times$ |
 | `…T055137Z` | 100 | **GO** — trial-000 mid+refine+`gate_ok` |
+| `…T122547Z` | 121 | **GO** — `n_positive=2` after `singleton_min_confidence=0.45`; one `mid_miss` remains |
 
 ## Code deltas (GO path)
 
@@ -82,6 +83,30 @@ Wrong coarse ranking / singleton target — not more retries. Diagnose a12 coars
 - Treating sandbox GO as practice `correct`
 - Scored `hunt-particle-find`
 - Re-enabling `autoFocus`
+
+## Singleton confidence floor (2026-12-16)
+
+Deep `singleton_min_confidence=0.45` in [`staged_hunt.py`](../../src/sem_hunt/staged_hunt.py). Coarse keep-filter stays `min_confidence=0.25`. A conf $0.3$ singleton now aborts `weak_consensus` instead of slewing (a12).
+
+Re-score:
+
+```bash
+uv run python -m sem_hunt.sandbox_validate_particle \
+  traces/adversity-try-hunt-particle-find-20261216T122547Z --min-positive 1
+```
+
+**GO** (`n_positive=2` / 4). Surviving singleton slews in this campaign were conf $0.80$–$0.85$, not the a12 $0.3$ band. Trial 2 still `mid_miss` after a conf $0.85$ slew. Live try 7 wall was already past $900\,\mathrm{s}$, so the next practice burn is `--restart`.
+
+## Stage-range correction (2026-12-16)
+
+The GO verdicts above predate the stage-range check. The twin clamps the stage to $\pm 0.6\,\mathrm{mm}$ silently, and the hunt converted hits from the commanded position, so a propose could name a pose the stage cannot reach. The scorer now rejects those. `…T122547Z` re-scores **GO** with $n_{\text{positive}}=1$, not 2 (trial-003 answered $x=-1391.6\,\mu\mathrm{m}$). Campaigns not on this host (`…T055137Z`, `…T110044Z`) have not been re-scored.
+
+Fixes and probe numbers: [lab-notes.md](lab-notes.md) § Stage clamp and noise-driven focus. `…T135258Z` (master-seed 131) was stopped during trial 1. The completed campaign is `…T140206Z` (master-seed 141): scorer **GO**, $n_{\text{positive}}=4/4$, every answer inside $\pm 0.6\,\mathrm{mm}$. Re-score:
+
+```bash
+uv run python -m sem_hunt.sandbox_validate_particle \
+  traces/adversity-try-hunt-particle-find-20261216T140206Z --min-positive 1
+```
 
 ## Does not claim
 

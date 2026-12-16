@@ -242,3 +242,58 @@ Light chronological log of sandbox experiments. Hard numbers stay in the decisio
 **Result.** Sandbox GO; a12 no submit (`mid_miss`). Retry fires but does not fix wrong singleton slew. **Next on other server:** one ranking/cue/consensus lever, then sandbox, then resume/restart — no submit until mid+refine keep.
 
 **Does not claim.** That ranking alone yields practice `correct`.
+
+## 2026-12-16 — Singleton slew confidence floor
+
+**Question.** If singleton slew requires confidence $\ge 0.45$ while the coarse keep-filter stays at $0.25$, does sandbox GO still hold, with fewer low-confidence slews into a blank mid?
+
+**Setup.** `singleton_min_confidence=0.45` on deep. Adversity master-seed 121, 4 trials, `mems`, staged-vision deep, `grid_half=2`, model `claude-sonnet-5-5`. Propose only.
+
+**Artifacts.** `traces/adversity-try-hunt-particle-find-20261216T122547Z/` (`campaign_report.md`). An earlier stamp `…T122438Z` failed before locate (`anthropic` not installed) and is not a locate result.
+
+**Result.** Scorer **GO** ($n_{\text{positive}}=2$). Trials 0 and 3: mid+refine hits and `gate_ok`. Trial 1: refine empty. Trial 2: `mid_miss` after a conf $0.85$ singleton, not a $0.3$ slew. The floor blocks the a12 pattern; it does not remove every bad high-confidence slew.
+
+**Does not claim.** Twin-graded `correct`, or that the two proposes are the loose particle.
+
+## 2026-12-16 — Live a13 / a13b after the confidence floor
+
+**Question.** On a fresh practice sample, does the $0.45$ singleton floor avoid a low-confidence slew, and can mid+refine still reach a submit?
+
+**Setup.** Try 7 wall was $\sim 4841\,\mathrm{s}$, so `--restart` (try 8, session `5FCiRvXn-_om89lpAS8ObQ`). Deep, `grid_half=2`, `--no-burn`. a13 then resume a13b after a twin `503`.
+
+**Artifacts.** `traces/phase2-live-particle-find-a13/`, `traces/phase2-live-particle-find-a13b/`.
+
+**Result.** No submit. a13 died during refine focus (`503`). a13b aborted `weak_consensus` at 28 new actions (session ~186 act / ~553 s). Attempts left still 3. The floor refused a weak coarse set instead of slewing; this sample did not reach a gated propose.
+
+**Does not claim.** That the twin rejected an answer.
+
+## 2026-12-16 — Stage clamp and noise-driven focus
+
+**Question.** Why did a3–a13 slew to blank views, and why did the focus sweep leave the image soft?
+
+**Setup.** Sandbox, specimen `mems`, seed 271662. Direct probes, no vision calls: one out-of-range stage request with readback, then focus sweeps at $1000\times$ on the bead that trial-000 of `…T122547Z` proposed.
+
+**Artifacts.** `traces/adversity-try-hunt-particle-find-20261216T122547Z/` (re-scored), `traces/adversity-try-hunt-particle-find-20261216T135258Z/` (master-seed 131, first campaign on the fixed code; stopped in trial 1).
+
+**Result.**
+
+- The twin clamps `stageX` / `stageY` to $\pm 0.6\,\mathrm{mm}$ without an error. A request for $-1000\,\mu\mathrm{m}$ applied and read back $-600\,\mu\mathrm{m}$. Readouts report the stage as `stage: {x, y}`, so the old `readouts.get("stageX", commanded)` always used the commanded value. Hits from clamped views were converted from a position the stage never reached.
+- The hunt now converts from the readback, drops hits and refuses slews past the schema range, and tiles the range with $3 \times 3$ views at $200\times$ in place of 25 views at $100\times$ around the start.
+- The scorer now rejects an answer outside the stage range. `…T122547Z` re-scores **GO** with $n_{\text{positive}}=1$, down from 2: trial-003 answered $x=-1391.6\,\mu\mathrm{m}$.
+- Single-frame Laplacian variance on fast frames measures shot noise and is flat in focus. The sweep now scores the gradient product of two frames and moves only on a $4\sigma$ gain. From $+500\,\mu\mathrm{m}$ and from $-700\,\mu\mathrm{m}$ defocus it parked at $-92\,\mu\mathrm{m}$ and $-89\,\mu\mathrm{m}$ from `wd`. On a featureless view it did not move.
+- Before a submit the hunt parks on the answer and requires resolved structure there, with no clearly better score $100\,\mu\mathrm{m}$ to either side in focus.
+- Twin `429` / `503` refusals are retried with `Retry-After`.
+
+**Does not claim.** A verdict for `…T135258Z`: the operator stopped it during trial 1 (first focus sweep, 36 actions), so it has no propose and no score. A twin-graded locate. That $-90\,\mu\mathrm{m}$ from `wd` holds on other specimens.
+
+## 2026-12-16 — Sandbox campaign on the fixed hunt
+
+**Question.** Does one full propose-only campaign on the fixed code still score GO, with every answer inside the stage range and a sharp particle in the answer frame?
+
+**Setup.** Sandbox, specimen `mems`, staged-vision deep, 4 trials, master-seed 141, model `claude-sonnet-5-5`. No challenge start, no submit. The orphan sandbox from the stopped `…T135258Z` run was closed first. One twin `503` was retried after 5 s.
+
+**Artifacts.** `traces/adversity-try-hunt-particle-find-20261216T140206Z/` (`campaign_report.md`, per-trial `report.md`, `staged/answer.png`).
+
+**Result.** Scorer **GO**, $n_{\text{positive}}=4/4$. All four answers are inside $\pm 0.6\,\mathrm{mm}$, `gate_ok` is true, and each `answer.png` shows one sharp particle in the field. Wall time about $71\,\mathrm{min}$. The run spends the tail of each trial acquiring frames until the local budget band ($80\%$ of actions or of instrument time).
+
+**Does not claim.** Twin-graded `correct`. Sandbox has no truth coordinates.

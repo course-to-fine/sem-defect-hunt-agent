@@ -174,6 +174,14 @@ def test_physical_size_rank():
     assert hit_rank_physical(large) > hit_rank_physical(small)
 
 
+def test_singleton_large_min_conf_floor():
+    """a12: conf 0.3 must not slew alone; conf 0.45 still can."""
+    low = {"radius_px": 28.0, "pixel": 1e-6, "confidence": 0.3}
+    assert is_singleton_large(low, min_conf=0.45) is False
+    ok = {"radius_px": 28.0, "pixel": 1e-6, "confidence": 0.45}
+    assert is_singleton_large(ok, min_conf=0.45) is True
+
+
 def test_singleton_large_by_radius_px():
     hit = {"radius_px": 14.0, "pixel": 1e-7, "confidence": 0.4}
     assert is_singleton_large(hit) is True
@@ -212,18 +220,86 @@ def test_cluster_consensus():
     c = {"stage_x": 5e-4, "stage_y": 5e-4, "radius_px": 30.0, "pixel": 1e-7, "confidence": 0.5}
     best, strong, cluster = cluster_consensus([a, b, c], consensus_um=5.0)
     assert best is not None
-    # largest physical is c, alone → weak; a+b cluster is smaller
-    assert strong is False or len(cluster) >= 1
+    # a and b agree; the larger lone hit c does not outrank that pair.
+    assert strong is True
+    assert len(cluster) == 2
+    assert best["stage_x"] == a["stage_x"]
     best2, strong2, cluster2 = cluster_consensus([a, b], consensus_um=5.0)
     assert strong2 is True
     assert len(cluster2) == 2
     assert best2["stage_x"] == a["stage_x"]
+    alone, weak, solo = cluster_consensus([c, a], consensus_um=5.0)
+    assert weak is False
+    assert len(solo) == 1
+    assert alone["radius_px"] == 30.0
+
+
+def _square_hit(
+    stage_x: float,
+    stage_y: float,
+    radius_px: float,
+    confidence: float,
+    pixel: float,
+) -> dict[str, float | str | bool]:
+    return {
+        "stage_x": stage_x,
+        "stage_y": stage_y,
+        "radius_px": radius_px,
+        "confidence": confidence,
+        "pixel": pixel,
+        "object_class": "geometry",
+        "morphology": "unknown",
+        "keep": True,
+        "label": "unetched square",
+    }
+
+
+def test_unetched_coarse_cap_keeps_the_agreeing_square():
+    """Frame-filling guesses lose to the 48 px pair from the metalens trial."""
+    from sem_hunt.staged_hunt import _apply_hit_filters, config_for_task
+
+    pixel = 6.201171875e-07
+    hits = [
+        _square_hit(-3.390546875e-04, -3.379384765625e-04, 257.0, 0.55, pixel),
+        _square_hit(2.34875e-04, -2.33138671875e-04, 425.0, 0.30, pixel),
+        _square_hit(-3.086689453125e-04, 6.0771484375e-05, 48.0, 0.85, pixel),
+        _square_hit(-3.0850830078125e-04, 6.046142578125e-05, 47.5, 0.55, pixel),
+        _square_hit(-2.199921875e-04, 2.238369140625e-04, 450.0, 0.30, pixel),
+        _square_hit(2.65880859375e-04, 2.697255859375e-04, 375.0, 0.30, pixel),
+    ]
+    cfg = config_for_task("try-hunt-patch-unetched", profile="deep")
+    kept = _apply_hit_filters(hits, cfg=cfg, apply_max_radius=True)
+    assert [h["radius_px"] for h in kept] == [48.0, 47.5]
+    best, strong, cluster = cluster_consensus(kept, consensus_um=cfg.consensus_um)
+    assert strong is True
+    assert len(cluster) == 2
+    assert best is not None
+    assert best["radius_px"] == 48.0
 
 
 def test_allowlist_for_task():
     assert "particle" in allowlist_for_task("try-hunt-particle-find")
     assert "gap_particle" in allowlist_for_task("try-hunt-gap-particle")
     assert "particle" in allowlist_for_task("try-hunt-gap-particle")
+    square = allowlist_for_task("try-hunt-patch-unetched")
+    assert "geometry" in square
+    assert "particle" not in square
+
+
+def test_unetched_keeps_a_square_and_particle_find_does_not():
+    square = {
+        "label": "unetched film",
+        "note": "flat square, no pillars",
+        "object_class": "geometry",
+        "morphology": "unknown",
+        "keep": True,
+        "confidence": 0.9,
+        "radius_px": 40.0,
+    }
+    assert filter_identity_hits([square], task_id="try-hunt-particle-find") == []
+    kept = filter_identity_hits([square], task_id="try-hunt-patch-unetched")
+    assert len(kept) == 1
+    assert kept[0]["object_class"] == "geometry"
 
 
 def test_filter_identity_structured_keep_false():

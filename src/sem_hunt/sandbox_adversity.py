@@ -26,7 +26,6 @@ from sem_hunt.focus import NullFocus
 from sem_hunt.imaging import save_png16
 from sem_hunt.policy import VisionHuntPolicy
 from sem_hunt.staged_hunt import (
-    StagedHuntConfig,
     live_claude_vision,
     mock_planted_vision,
     run_staged_hunt,
@@ -64,9 +63,14 @@ def _utc_stamp() -> str:
 def resolve_specimen(task_id: str, override: str | None) -> str:
     if override:
         return override
-    if task_id in TASK_SPECIMEN:
-        return TASK_SPECIMEN[task_id]
-    return "soimems"
+    try:
+        from sem_hunt.task_profile import specimen_for
+
+        return specimen_for(task_id)
+    except KeyError:
+        if task_id in TASK_SPECIMEN:
+            return TASK_SPECIMEN[task_id]
+        return "soimems"
 
 
 def draw_twin_seed(rng: np.random.Generator) -> int:
@@ -485,6 +489,7 @@ def run_trial(
             "note": hunt.get("note") or hunt.get("error"),
             "gate_ok": sharp.get("gate_ok"),
             "sharp": sharp,
+            "stage_limits": hunt.get("stage_limits"),
             "actions_used": session.actions_used,
             "instrument_s_used": session.time_s_used,
             "wall_s": wall_s,
@@ -575,7 +580,7 @@ def _run_staged(
     profile: str = "default",
 ) -> dict[str, Any]:
     from sem_hunt.budget_governor import make_governor
-    from sem_hunt.staged_hunt import deep_hunt_config
+    from sem_hunt.staged_hunt import config_for_task
 
     briefing = ""
     try:
@@ -594,29 +599,18 @@ def _run_staged(
     else:
         vision = live_claude_vision(model=model)
 
-    if profile == "deep":
-        # Sandbox: no phase-2 prior; dry-run shrinks focus steps via smaller grid.
-        cfg = deep_hunt_config(
-            task_id=task_id,
-            budget=budget,
-            grid_half=grid_half if not dry_run else min(grid_half, 1),
-            stack_frames=stack_frames,
-            model=model,
-            briefing=briefing,
-            out_dir=trial_dir / "staged",
-            governor=make_governor(use_phase2_prior=False),
-            burn_to_target=not dry_run,
-        )
-    else:
-        cfg = StagedHuntConfig(
-            task_id=task_id,
-            budget=budget,
-            grid_half=grid_half,
-            stack_frames=stack_frames,
-            model=model,
-            briefing=briefing,
-            out_dir=trial_dir / "staged",
-        )
+    cfg = config_for_task(
+        task_id,
+        profile=profile,
+        budget=budget,
+        grid_half=grid_half if profile != "deep" or not dry_run else min(grid_half, 1),
+        stack_frames=stack_frames,
+        model=model,
+        briefing=briefing,
+        out_dir=trial_dir / "staged",
+        governor=make_governor(use_phase2_prior=False) if profile == "deep" else None,
+        burn_to_target=not dry_run if profile == "deep" else None,
+    )
     return run_staged_hunt(
         session,
         config=cfg,

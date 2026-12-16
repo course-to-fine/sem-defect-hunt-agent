@@ -8,6 +8,7 @@ Practice live path may submit. Never starts a challenge itself. Autos stay off.
 from __future__ import annotations
 
 import json
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping, Protocol, Sequence
@@ -16,10 +17,29 @@ import numpy as np
 
 from sem_hunt.budget import PRACTICE_BUDGET, Budget, assert_within
 from sem_hunt.budget_governor import BudgetGovernor, make_governor
-from sem_hunt.geometry import assert_untilted_for_geometry, hit_to_stage, pose_is_untilted
+from sem_hunt.geometry import (
+    StageLimits,
+    assert_untilted_for_geometry,
+    hit_to_stage,
+    pose_is_untilted,
+    stage_limits_from_schema,
+    stage_xy_from_readouts,
+)
 from sem_hunt.imaging import acquire_stack, save_png16
-from sem_hunt.manual_focus import ManualFocusConfig, ManualFocusSweep, laplacian_variance
+from sem_hunt.manual_focus import (
+    FocusSweepResult,
+    ManualFocusConfig,
+    ManualFocusSweep,
+    cross_gradient_energy,
+    is_significant,
+)
 from sem_hunt.recovery import recover_pose
+from sem_hunt.task_profile import (
+    KeepRule,
+    profile_for,
+    side_length_m,
+)
+from sem_hunt.tasks import AnswerKind, get_task
 from sem_hunt.trace import TraceLogger
 from sem_hunt.vision_filter import (
     cluster_consensus,
@@ -56,7 +76,9 @@ DEFAULT_STACK_FRAMES = 2
 DEFAULT_GRID_HALF = 1  # 3×3
 DEFAULT_MODEL = "claude-sonnet-5-5"
 DEFAULT_MIN_RADIUS_PX = 8.0
-DEFAULT_SHARP_RATIO = 1.15  # best / baseline after focus
+# Focus touch-up after a sweep has resolved a peak: 50 um steps over +-200 um.
+TOUCH_UP_ABS_M = 200.0e-6
+TOUCH_UP_STEPS = 9
 
 
 class _HuntSession(Protocol):
@@ -111,7 +133,6 @@ class StagedHuntConfig:
     max_radius_px: float = 0.0  # 0 = no max; deep uses a cap to drop FOV-wide FPs
     min_confidence: float = 0.35
     min_extent_px: float = 15.0  # twin accept: ≥15 px across at submit
-    sharp_ratio: float = DEFAULT_SHARP_RATIO
     burn_to_target: bool = False
     governor: BudgetGovernor | None = None
     reject_geometry: bool = False
@@ -120,6 +141,9 @@ class StagedHuntConfig:
     require_strong_consensus: bool = False
     allow_singleton_large: bool = True
     singleton_size_ratio: float = 1.5
+    # Slew-alone floor. Kept above the coarse keep-filter so a low-confidence
+    # singleton cannot slew (a12 conf 0.3) while noisy tiles can still cluster.
+    singleton_min_confidence: float = 0.45
     consensus_um: float = 5.0
     dual_detector_confirm: bool = False
     # Abort mid when FOV is blank — vision otherwise hallucinates beads (seed100).
@@ -130,14 +154,30 @@ class StagedHuntConfig:
     judge_enabled: bool | None = None  # None → follow reject_geometry
     # Same-frame Claude re-ask when identity filter empties a non-empty raw list.
     vision_retry_max: int = 0
+    # Tile the whole reachable stage range at ``coarse_mag`` (needs the schema
+    # stage limits). False: ``grid_half`` cells around the start position.
+    coarse_coverage: bool = False
+    # Fraction of a view shared with its neighbour (and hung past the range edge).
+    coarse_overlap: float = 0.10
+    # A slew counts as reached when the stage reads back within this distance.
+    slew_tol_m: float = 0.5e-6
+    # Focus step to either side of the parked value when confirming the answer.
+    focus_check_m: float = 100.0e-6
+    # Filled by ``config_for_task``. Defaults match the particle-find deep profile.
+    keep_rule: str = KeepRule.COMPACT_PARTICLE.value
+    allow_classes: tuple[str, ...] = ("particle",)
+    require_compact: bool = True
 
 
 def deep_hunt_config(**overrides: Any) -> StagedHuntConfig:
     """Budgeted sharp-locate profile (~80–90% practice envelope)."""
     base = dict(
         profile="deep",
-        # Wider survey than lean 150/1 so the large particle can enter the grid.
-        coarse_mag=100.0,
+        # Stage travel is ±0.6 mm, so 3×3 views at 200× (HFW 0.635 mm) cover all
+        # of it with overlap, wherever the run starts. A ~10 µm particle is then
+        # ~16 px across instead of ~8 px at 100× (a13b missed it at conf 0.2).
+        coarse_mag=200.0,
+        coarse_coverage=True,
         # Wider mid FOV than 1000× so a slightly-wrong slew still sees structure.
         mid_mag=400.0,
         # 2000× refine often lands on pure-white FOVs after mid slew (seed90
@@ -159,15 +199,16 @@ def deep_hunt_config(**overrides: Any) -> StagedHuntConfig:
         # Noisy/defocused coarse often reports the large particle at 0.25–0.30.
         min_confidence=0.25,
         min_extent_px=15.0,
-        sharp_ratio=1.15,
         reject_geometry=True,
         require_mid_hit=True,
         require_refine_hit=True,
         require_strong_consensus=True,
-        # Cells rarely re-detect the same particle (hits hundreds of µm apart).
-        # Prefer-largest singleton + mid corroboration; ratio 1.0 = no uniqueness veto.
+        # Overlapping views can re-detect one particle and agree within
+        # consensus_um. A lone hit still slews when large and confident enough;
+        # mid corroboration follows. Ratio 1.0 = no uniqueness veto.
         allow_singleton_large=True,
         singleton_size_ratio=1.0,
+        singleton_min_confidence=0.45,
         consensus_um=25.0,
         dual_detector_confirm=True,
         # One same-frame identity re-ask before slew / mid_miss (API cost only).
@@ -176,6 +217,86 @@ def deep_hunt_config(**overrides: Any) -> StagedHuntConfig:
     )
     base.update(overrides)
     return StagedHuntConfig(**base)
+
+
+def _apply_task_profile(cfg: StagedHuntConfig, *, use_ladder: bool) -> None:
+    """Overlay the task profile. Particle-find deep ladder matches ``deep_hunt_config``."""
+    spec = profile_for(cfg.task_id)
+    cfg.keep_rule = spec.keep_rule.value
+    cfg.allow_classes = spec.allow_classes
+    cfg.require_compact = spec.require_compact
+    if not use_ladder:
+        return
+    cfg.coarse_mag = spec.coarse_mag
+    cfg.mid_mag = spec.mid_mag
+    cfg.refine_mag = spec.refine_mag
+    cfg.prefer_largest = spec.prefer_largest
+    cfg.reject_geometry = spec.reject_geometry
+    cfg.dual_detector_confirm = spec.dual_detector
+    cfg.max_radius_px = spec.max_radius_px
+
+
+def config_for_task(
+    task_id: str,
+    *,
+    profile: str = "default",
+    **overrides: Any,
+) -> StagedHuntConfig:
+    """Shared loop config. Deep particle-find stays ``deep_hunt_config``.
+
+    Other tasks do not inherit bead gates. Square tasks always take their mag
+    ladder so a side measurement sees the whole square.
+    """
+    spec = profile_for(task_id)
+    if profile == "deep":
+        cfg = deep_hunt_config(task_id=task_id)
+    else:
+        cfg = StagedHuntConfig(
+            task_id=task_id,
+            budget=PRACTICE_BUDGET,
+            beam_shift_reset=True,
+        )
+    square = spec.keep_rule is KeepRule.ANOMALOUS_SQUARE
+    _apply_task_profile(cfg, use_ladder=(profile == "deep" or square))
+    for key, value in overrides.items():
+        if value is not None:
+            setattr(cfg, key, value)
+    return cfg
+
+
+def _public_answer(
+    proposed: Mapping[str, float] | None,
+    cfg: StagedHuntConfig,
+) -> dict[str, float] | None:
+    """Locate sends x, y. A length measurement sends value only."""
+    if not proposed:
+        return None
+    kind = get_task(cfg.task_id).kind
+    if kind is AnswerKind.MEASURE and profile_for(cfg.task_id).measures_length():
+        if "value" not in proposed:
+            return None
+        return {"value": float(proposed["value"])}
+    if "x" not in proposed or "y" not in proposed:
+        return None
+    return {"x": float(proposed["x"]), "y": float(proposed["y"])}
+
+
+def _pose_from_hit(hit: Mapping[str, Any], cfg: StagedHuntConfig) -> dict[str, float] | None:
+    """Stage centre for the slew, plus a length when this task measures one."""
+    if "stage_x" not in hit or "stage_y" not in hit:
+        return None
+    pose: dict[str, float] = {
+        "x": float(hit["stage_x"]),
+        "y": float(hit["stage_y"]),
+    }
+    spec = profile_for(cfg.task_id)
+    if spec.measures_length():
+        pixel = float(hit.get("pixel") or 0.0)
+        radius = float(hit.get("radius_px") or 0.0)
+        if pixel <= 0.0 or radius <= 0.0:
+            return None
+        pose["value"] = side_length_m(radius, pixel)
+    return pose
 
 
 def _hit_rank(conv: Mapping[str, Any], *, prefer_largest: bool) -> float:
@@ -300,7 +421,11 @@ def _apply_hit_filters(
         enriched.append(d)
     if cfg.reject_geometry:
         enriched = filter_identity_hits(
-            enriched, task_id=cfg.task_id, reject_geometry=True
+            enriched,
+            task_id=cfg.task_id,
+            reject_geometry=True,
+            allowlist=frozenset(cfg.allow_classes),
+            require_compact=cfg.require_compact,
         )
     if cfg.min_confidence > 0:
         kept: list[dict[str, Any]] = []
@@ -388,6 +513,7 @@ def _locate_filtered_with_retry(
     out_path: Path | None = None,
     usage_total: dict[str, int],
     event_extra: Mapping[str, Any] | None = None,
+    limits: StageLimits | None = None,
 ) -> tuple[
     list[VisionHit],
     list[dict[str, Any]],
@@ -399,6 +525,10 @@ def _locate_filtered_with_retry(
     """Vision → stage convert → identity filter; one same-frame retry if emptied.
 
     Returns ``(hits, filtered, raw_convs, usage_total, raw, meta)``.
+
+    ``stage_x`` / ``stage_y`` must be the position the stage actually reports.
+    With ``limits``, hits whose stage position is outside the reachable range
+    are dropped: they cannot be centred, so they cannot be the answer.
 
     Retry triggers only when the first pass produced raw hits but filters kept
     none, and ``cfg.vision_retry_max >= 1``. Re-asks on the same PNG with critique
@@ -430,6 +560,17 @@ def _locate_filtered_with_retry(
         filtered = _apply_hit_filters(
             raw_convs, cfg=cfg, pixel=pixel, apply_max_radius=apply_max_radius
         )
+        n_out_of_range = 0
+        if limits is not None:
+            reachable = [
+                c
+                for c in filtered
+                if limits.contains(
+                    float(c["stage_x"]), float(c["stage_y"]), tol_m=cfg.slew_tol_m
+                )
+            ]
+            n_out_of_range = len(filtered) - len(reachable)
+            filtered = reachable
         event_name = phase if attempt == 0 else f"{phase}_retry"
         payload: dict[str, Any] = {
             "n_hits": len(hits),
@@ -439,6 +580,8 @@ def _locate_filtered_with_retry(
             "attempt": attempt,
             "retries_used": retries_used,
         }
+        if n_out_of_range:
+            payload["n_out_of_range"] = n_out_of_range
         if event_extra:
             payload.update(dict(event_extra))
         if attempt > 0:
@@ -471,7 +614,8 @@ def _locate_filtered_with_retry(
                 + "\n",
                 encoding="utf-8",
             )
-        if filtered or not hits or attempt + 1 >= max_passes:
+        # Re-ask only for identity rejects, not for hits that are out of reach.
+        if filtered or n_out_of_range or not hits or attempt + 1 >= max_passes:
             break
         # Same-frame identity re-ask (filter copies drop reason tags).
         kept_uv = {
@@ -573,15 +717,62 @@ def plan_coarse_grid(
     hfw: float,
     grid_half: int,
     step_hfw: float = 0.75,
+    limits: StageLimits | None = None,
 ) -> list[tuple[float, float]]:
-    """Stage centres for a square grid around ``centre``."""
+    """Stage centres for a square grid around ``centre``.
+
+    With ``limits``, centres are clamped to the reachable range and cells that
+    land on the same position are dropped: the twin clamps a stage request
+    silently, so those cells would re-image one view.
+    """
     half = max(0, int(grid_half))
     step = float(hfw) * float(step_hfw)
     pts: list[tuple[float, float]] = []
+    seen: set[tuple[int, int]] = set()
     for iy in range(-half, half + 1):
         for ix in range(-half, half + 1):
-            pts.append((centre_x + ix * step, centre_y + iy * step))
+            x, y = centre_x + ix * step, centre_y + iy * step
+            if limits is not None:
+                x, y = limits.clamp(x, y)
+                key = (round(x * 1e9), round(y * 1e9))
+                if key in seen:
+                    continue
+                seen.add(key)
+            pts.append((x, y))
     return pts
+
+
+def _axis_centres(lo: float, hi: float, fov: float, overlap: float) -> list[float]:
+    """View centres along one axis so the views cover ``[lo, hi]``."""
+    span = float(hi) - float(lo)
+    mid = 0.5 * (float(lo) + float(hi))
+    if span <= 0 or fov <= 0:
+        return [mid]
+    ov = min(max(float(overlap), 0.0), 0.5)
+    n = max(1, math.ceil(span / (fov * (1.0 - ov)) - 1e-9))
+    if n == 1:
+        return [mid]
+    # Outer views hang ov·fov/2 past the range edge, so an object on the edge
+    # is not on a frame border; neighbours then share at least ov·fov.
+    first = float(lo) + 0.5 * fov * (1.0 - ov)
+    last = float(hi) - 0.5 * fov * (1.0 - ov)
+    return [first + (last - first) * i / (n - 1) for i in range(n)]
+
+
+def plan_coverage_grid(
+    limits: StageLimits,
+    *,
+    hfw: float,
+    vfw: float,
+    overlap: float = 0.10,
+) -> list[tuple[float, float]]:
+    """Stage centres whose views tile the whole reachable stage range.
+
+    Independent of where the stage starts. Row-major order.
+    """
+    xs = _axis_centres(limits.x_min, limits.x_max, float(hfw), overlap)
+    ys = _axis_centres(limits.y_min, limits.y_max, float(vfw), overlap)
+    return [limits.clamp(x, y) for y in ys for x in xs]
 
 
 def mock_planted_vision(
@@ -606,16 +797,31 @@ def mock_planted_vision(
         if u < 0 or u >= w or v < 0 or v >= h:
             raw = json.dumps({"detections": []})
             return [], {"input_tokens": 0, "output_tokens": 0}, raw
+        object_class = "particle"
+        morphology = "compact"
+        radius_px = 8.0
+        try:
+            spec_prof = profile_for(spec.task_id)
+        except KeyError:
+            spec_prof = None
+        if spec_prof is not None and spec_prof.allow_classes:
+            object_class = spec_prof.allow_classes[0]
+            if spec_prof.keep_rule is KeepRule.COMPACT_PARTICLE:
+                morphology = "compact"
+            else:
+                morphology = "unknown"
+            if spec_prof.keep_rule is KeepRule.ANOMALOUS_SQUARE:
+                radius_px = 40.0
         hit = VisionHit(
             u=float(u),
             v=float(v),
-            radius_px=8.0,
+            radius_px=radius_px,
             label="planted",
             confidence=0.99,
             note="mock_planted_vision",
-            object_class="particle",
-            morphology="compact",
-            on_geometry=False,
+            object_class=object_class,
+            morphology=morphology,
+            on_geometry=object_class == "geometry",
             keep=True,
         )
         raw = json.dumps({"detections": [hit.as_dict()]})
@@ -733,6 +939,76 @@ def run_staged_hunt(
             reserve_submit=reserve,
         ) and not gov.past_hard(session.actions_used, session.time_s_used)
 
+    # Reachable stage range. Ask the session when the caller had no schema.
+    limits = stage_limits_from_schema(schema)
+    if limits is None:
+        schema_fn = getattr(session, "schema", None)
+        if callable(schema_fn):
+            try:
+                limits = stage_limits_from_schema(schema_fn())
+            except Exception:  # noqa: BLE001 — limits stay unknown
+                limits = None
+
+    focus_found = False
+
+    def _sweep(
+        *, coarse_steps: int, fine_steps: int, do_stig: bool, dwell_s: float
+    ) -> FocusSweepResult:
+        """Run a focus sweep; the session is left parked on its result.
+
+        Each step costs two frames, and challenge time is wall time. Once a
+        sweep has resolved a sharpness peak, later ones only touch it up with
+        a short ladder around the parked focus.
+        """
+        nonlocal focus_found
+        if focus_found:
+            config = ManualFocusConfig(
+                coarse_steps=0,
+                fine_steps=TOUCH_UP_STEPS,
+                fine_abs=TOUCH_UP_ABS_M,
+                do_stig=False,
+                dwell_s=dwell_s,
+            )
+        else:
+            config = ManualFocusConfig(
+                coarse_steps=coarse_steps,
+                fine_steps=fine_steps,
+                do_stig=do_stig,
+                dwell_s=dwell_s,
+            )
+        swept = ManualFocusSweep(
+            config=config, logger=log, can_continue=_can_focus_step
+        ).run(session)
+        focus_found = focus_found or swept.peak_focus is not None
+        return swept
+
+    def _stage_now(readouts: Mapping[str, Any] | None = None) -> tuple[float, float]:
+        """Position the stage reports. Never the position that was requested."""
+        xy = stage_xy_from_readouts(readouts)
+        if xy is None:
+            xy = stage_xy_from_readouts(session.get_controls())
+        if xy is None:
+            raise RuntimeError("stage position missing from readouts and controls")
+        return xy
+
+    def _slew(x: float, y: float, *, phase: str) -> bool:
+        """Move the stage and confirm it arrived. False when it was clamped."""
+        session.set(stageX=float(x), stageY=float(y))
+        ax, ay = _stage_now()
+        reached = math.hypot(ax - float(x), ay - float(y)) <= float(cfg.slew_tol_m)
+        if not reached:
+            log.event(
+                "stage_clamped",
+                {
+                    "phase": phase,
+                    "target": {"x": float(x), "y": float(y)},
+                    "actual": {"x": ax, "y": ay},
+                },
+                actions_used=session.actions_used,
+                time_s_used=session.time_s_used,
+            )
+        return reached
+
     # --- Stage 1: recover ---
     m = _start_meter(session, "recover")
     _within()
@@ -758,9 +1034,7 @@ def run_staged_hunt(
 
     # --- Stage 2: coarse ---
     m = _start_meter(session, "coarse")
-    controls0 = dict(session.get_controls())
-    cx0 = float(controls0.get("stageX", 0.0) or 0.0)
-    cy0 = float(controls0.get("stageY", 0.0) or 0.0)
+    cx0, cy0 = _stage_now()
     # Beam for coarse survey (one batched set).
     _within()
     session.set(
@@ -771,11 +1045,37 @@ def run_staged_hunt(
         stageX=cx0,
         stageY=cy0,
     )
-    # Probe HFW at centre for grid spacing.
+    # Probe the field size at the coarse mag for grid spacing.
     img0, ro0 = session.acquire()
     hfw0 = float(ro0.get("hfw") or (0.127 / cfg.coarse_mag))
-    grid = plan_coarse_grid(
-        centre_x=cx0, centre_y=cy0, hfw=hfw0, grid_half=cfg.grid_half
+    h0, w0 = int(np.asarray(img0).shape[0]), int(np.asarray(img0).shape[1])
+    vfw0 = hfw0 * h0 / w0
+    if cfg.coarse_coverage and limits is not None:
+        grid_mode = "coverage"
+        grid = plan_coverage_grid(
+            limits, hfw=hfw0, vfw=vfw0, overlap=float(cfg.coarse_overlap)
+        )
+    else:
+        grid_mode = "centred"
+        grid = plan_coarse_grid(
+            centre_x=cx0,
+            centre_y=cy0,
+            hfw=hfw0,
+            grid_half=cfg.grid_half,
+            limits=limits,
+        )
+    log.event(
+        "coarse_plan",
+        {
+            "mode": grid_mode,
+            "n_cells": len(grid),
+            "mag": float(cfg.coarse_mag),
+            "hfw": hfw0,
+            "vfw": vfw0,
+            "stage_limits": limits.as_dict() if limits is not None else None,
+        },
+        actions_used=session.actions_used,
+        time_s_used=session.time_s_used,
     )
     best: dict[str, Any] | None = None
     coarse_hits: list[dict[str, Any]] = []
@@ -795,6 +1095,8 @@ def run_staged_hunt(
         stack = acquire_stack(session, cfg.stack_frames, method="median")
         gray = stack.combined
         ro = dict(stack.readouts)
+        # Where the frame was actually taken; the request may have been clamped.
+        sx, sy = _stage_now(ro)
         if out_dir is not None:
             save_png16(out_dir / f"coarse_{i:02d}.png", gray)
 
@@ -810,8 +1112,8 @@ def run_staged_hunt(
             mag=float(cfg.coarse_mag),
             hfw_m=float(ro.get("hfw", hfw0)),
             pixel_m=pixel,
-            stage_x_m=float(ro.get("stageX", gx)),
-            stage_y_m=float(ro.get("stageY", gy)),
+            stage_x_m=sx,
+            stage_y_m=sy,
         )
         _hits, filtered, raw_convs, usage_total, _raw, _retry = (
             _locate_filtered_with_retry(
@@ -823,8 +1125,8 @@ def run_staged_hunt(
                 log=log,
                 session=session,
                 phase="vision_coarse",
-                stage_x=float(ro.get("stageX", gx)),
-                stage_y=float(ro.get("stageY", gy)),
+                stage_x=sx,
+                stage_y=sy,
                 pixel=pixel,
                 width=w,
                 height=h,
@@ -836,7 +1138,8 @@ def run_staged_hunt(
                 },
                 out_path=(out_dir / f"coarse_{i:02d}_raw.json") if out_dir else None,
                 usage_total=usage_total,
-                event_extra={"cell": i, "stage": [gx, gy]},
+                event_extra={"cell": i, "stage": [sx, sy], "requested": [gx, gy]},
+                limits=limits,
             )
         )
         conversions.extend(raw_convs)
@@ -855,6 +1158,7 @@ def run_staged_hunt(
 
     m.notes = {
         "grid_n": len(grid),
+        "grid_mode": grid_mode,
         "n_hits": len(coarse_hits),
         "prefer_largest": cfg.prefer_largest,
         "reject_geometry": cfg.reject_geometry,
@@ -875,6 +1179,7 @@ def run_staged_hunt(
             config=cfg,
             proposed=None,
             governor=gov,
+            stage_limits=limits,
         )
 
     proposed: dict[str, float] | None = None
@@ -891,7 +1196,7 @@ def run_staged_hunt(
         _floor = float(cfg.min_radius_px) if float(cfg.min_radius_px) > 0 else 8.0
         large_ok = best is not None and is_singleton_large(
             best,
-            min_conf=float(cfg.min_confidence),
+            min_conf=float(cfg.singleton_min_confidence),
             min_radius_px=12.0,
             # Mag-100 ~5 µm beads are ≈4 px; mid_miss still blocks bad slews.
             min_radius_m=4e-6,
@@ -931,10 +1236,11 @@ def run_staged_hunt(
     if early_abort is None:
         m = _start_meter(session, "slew")
         _within()
-        session.set(stageX=float(best["stage_x"]), stageY=float(best["stage_y"]))
+        reached = _slew(best["stage_x"], best["stage_y"], phase="coarse")
         m.notes = {
             "target": {"x": best["stage_x"], "y": best["stage_y"]},
             "weak_consensus": weak_consensus,
+            "reached": reached,
         }
         m.close(session)
         stages.append(m)
@@ -944,6 +1250,15 @@ def run_staged_hunt(
             actions_used=session.actions_used,
             time_s_used=session.time_s_used,
         )
+        if not reached:
+            identity_fail = "stage did not reach the coarse target (clamped)"
+            early_abort = "stage_clamped"
+            log.event(
+                "early_abort",
+                {"reason": early_abort, "identity_fail": identity_fail},
+                actions_used=session.actions_used,
+                time_s_used=session.time_s_used,
+            )
 
     # --- Stage 3b: manual focus at candidate (deep) ---
     if early_abort is None and cfg.manual_focus:
@@ -951,17 +1266,12 @@ def run_staged_hunt(
         try:
             _within()
             session.set(mag=float(cfg.coarse_mag), dwell=float(cfg.dwell_s))
-            focuser = ManualFocusSweep(
-                config=ManualFocusConfig(
-                    coarse_steps=13 if cfg.profile == "deep" else 7,
-                    fine_steps=9 if cfg.profile == "deep" else 5,
-                    do_stig=cfg.profile == "deep",
-                    dwell_s=float(cfg.dwell_s),
-                ),
-                logger=log,
-                can_continue=_can_focus_step,
+            focus_result = _sweep(
+                coarse_steps=9 if cfg.profile == "deep" else 7,
+                fine_steps=9 if cfg.profile == "deep" else 5,
+                do_stig=cfg.profile == "deep",
+                dwell_s=float(cfg.dwell_s),
             )
-            focus_result = focuser.run(session)
             focus_notes["coarse"] = focus_result.as_dict()
             m.notes = focus_result.as_dict()
         except RuntimeError as exc:
@@ -1002,6 +1312,7 @@ def run_staged_hunt(
                 m.notes["mid_miss"] = True
             pixel = float(ro.get("pixel") or (float(ro.get("hfw", 0.127 / cfg.mid_mag)) / w))
             if not mid_miss:
+                mx, my = _stage_now(ro)
                 spec = LocatePromptSpec(
                     task_id=cfg.task_id,
                     briefing=cfg.briefing,
@@ -1011,8 +1322,8 @@ def run_staged_hunt(
                     mag=float(cfg.mid_mag),
                     hfw_m=float(ro.get("hfw") or (0.127 / cfg.mid_mag)),
                     pixel_m=pixel,
-                    stage_x_m=float(ro.get("stageX", best["stage_x"])),
-                    stage_y_m=float(ro.get("stageY", best["stage_y"])),
+                    stage_x_m=mx,
+                    stage_y_m=my,
                 )
                 _hits, mid_filtered, mid_raw, usage_total, _raw, mid_retry = (
                     _locate_filtered_with_retry(
@@ -1024,8 +1335,8 @@ def run_staged_hunt(
                         log=log,
                         session=session,
                         phase="vision_mid",
-                        stage_x=float(ro.get("stageX", best["stage_x"])),
-                        stage_y=float(ro.get("stageY", best["stage_y"])),
+                        stage_x=mx,
+                        stage_y=my,
                         pixel=pixel,
                         width=w,
                         height=h,
@@ -1033,6 +1344,8 @@ def run_staged_hunt(
                         conv_extra={"phase": "mid"},
                         out_path=(out_dir / "mid_refine_raw.json") if out_dir else None,
                         usage_total=usage_total,
+                        event_extra={"stage": [mx, my]},
+                        limits=limits,
                     )
                 )
                 m.notes["vision_retry"] = mid_retry
@@ -1064,6 +1377,7 @@ def run_staged_hunt(
                         ro_b.get("pixel")
                         or (float(ro_b.get("hfw", 0.127 / cfg.mid_mag)) / wb)
                     )
+                    bx, by = _stage_now(ro_b)
                     spec_b = LocatePromptSpec(
                         task_id=cfg.task_id,
                         briefing=cfg.briefing,
@@ -1073,8 +1387,8 @@ def run_staged_hunt(
                         mag=float(cfg.mid_mag),
                         hfw_m=float(ro_b.get("hfw") or (0.127 / cfg.mid_mag)),
                         pixel_m=pix_b,
-                        stage_x_m=float(ro_b.get("stageX", best["stage_x"])),
-                        stage_y_m=float(ro_b.get("stageY", best["stage_y"])),
+                        stage_x_m=bx,
+                        stage_y_m=by,
                     )
                     _hits_b, dual_f, dual_raw, usage_total, _raw_b, dual_retry = (
                         _locate_filtered_with_retry(
@@ -1086,8 +1400,8 @@ def run_staged_hunt(
                             log=log,
                             session=session,
                             phase="vision_mid_dual",
-                            stage_x=float(ro_b.get("stageX", best["stage_x"])),
-                            stage_y=float(ro_b.get("stageY", best["stage_y"])),
+                            stage_x=bx,
+                            stage_y=by,
                             pixel=pix_b,
                             width=wb,
                             height=hb,
@@ -1099,7 +1413,8 @@ def run_staged_hunt(
                                 else None
                             ),
                             usage_total=usage_total,
-                            event_extra={"detector": alt},
+                            event_extra={"detector": alt, "stage": [bx, by]},
+                            limits=limits,
                         )
                     )
                     m.notes["vision_retry_dual"] = dual_retry
@@ -1125,12 +1440,12 @@ def run_staged_hunt(
                     session.set(detector=cfg.detector)
 
                 if mid_best is not None:
-                    session.set(
-                        stageX=float(mid_best["stage_x"]),
-                        stageY=float(mid_best["stage_y"]),
-                    )
                     best = mid_best
                     m.notes["mid_hit"] = mid_best
+                    if not _slew(mid_best["stage_x"], mid_best["stage_y"], phase="mid"):
+                        mid_miss = True
+                        identity_fail = "stage did not reach the mid target (clamped)"
+                        early_abort = "stage_clamped"
                 elif cfg.require_mid_hit:
                     m.notes["mid_miss"] = True
                     mid_miss = True
@@ -1143,22 +1458,17 @@ def run_staged_hunt(
                     and cfg.manual_focus
                     and _can_focus_step()
                 ):
-                    focuser = ManualFocusSweep(
-                        config=ManualFocusConfig(
-                            coarse_steps=7,
-                            fine_steps=9,
-                            do_stig=True,
-                            dwell_s=float(cfg.dwell_s),
-                        ),
-                        logger=log,
-                        can_continue=_can_focus_step,
+                    fr = _sweep(
+                        coarse_steps=7,
+                        fine_steps=9,
+                        do_stig=True,
+                        dwell_s=float(cfg.dwell_s),
                     )
-                    fr = focuser.run(session)
                     focus_notes["mid"] = fr.as_dict()
                     m.notes["focus"] = fr.as_dict()
         except RuntimeError as exc:
             m.notes["soft_stop"] = str(exc)
-        if early_abort == "mid_miss":
+        if early_abort in ("mid_miss", "stage_clamped"):
             m.notes["early_abort"] = early_abort
             log.event(
                 "early_abort",
@@ -1186,34 +1496,21 @@ def run_staged_hunt(
                 hv=float(cfg.hv),
                 dwell=refine_dwell,
             )
-            parked_sharp = 0.0
             if cfg.manual_focus and _can_focus_step():
-                focuser = ManualFocusSweep(
-                    config=ManualFocusConfig(
-                        coarse_steps=9 if cfg.profile == "deep" else 5,
-                        fine_steps=11 if cfg.profile == "deep" else 5,
-                        do_stig=cfg.profile == "deep",
-                        dwell_s=min(refine_dwell, 1.0e-6),
-                    ),
-                    logger=log,
-                    can_continue=_can_focus_step,
+                fr = _sweep(
+                    coarse_steps=9 if cfg.profile == "deep" else 5,
+                    fine_steps=11 if cfg.profile == "deep" else 5,
+                    do_stig=cfg.profile == "deep",
+                    dwell_s=min(refine_dwell, 1.0e-6),
                 )
-                fr = focuser.run(session)
                 focus_notes["fine"] = fr.as_dict()
                 m.notes["focus"] = fr.as_dict()
-                # Score sharpness at the *refine* dwell (sweep used fast frames).
+                # The sweep used fast frames; image at the refine dwell.
                 session.set(dwell=refine_dwell)
-                park_img, _ = session.acquire()
-                parked_sharp = laplacian_variance(park_img)
-                sharp_notes["parked_laplacian"] = parked_sharp
-                if out_dir is not None:
-                    save_png16(out_dir / "refine_parked.png", park_img)
 
             stack = acquire_stack(session, refine_n, method="median")
             gray = stack.combined
             ro = dict(stack.readouts)
-            sharp_score = laplacian_variance(gray)
-            sharp_notes["refine_laplacian"] = sharp_score
             if out_dir is not None:
                 save_png16(out_dir / "refine.png", gray)
             assert_untilted_for_geometry(session.get_controls())
@@ -1221,6 +1518,7 @@ def run_staged_hunt(
             pixel = float(
                 ro.get("pixel") or (float(ro.get("hfw", 0.127 / cfg.refine_mag)) / w)
             )
+            rx, ry = _stage_now(ro)
             spec = LocatePromptSpec(
                 task_id=cfg.task_id,
                 briefing=cfg.briefing,
@@ -1230,8 +1528,8 @@ def run_staged_hunt(
                 mag=float(cfg.refine_mag),
                 hfw_m=float(ro.get("hfw") or (0.127 / cfg.refine_mag)),
                 pixel_m=pixel,
-                stage_x_m=float(ro.get("stageX", best["stage_x"])),
-                stage_y_m=float(ro.get("stageY", best["stage_y"])),
+                stage_x_m=rx,
+                stage_y_m=ry,
             )
             _hits, refine_filtered, refine_raw, usage_total, _raw, refine_retry = (
                 _locate_filtered_with_retry(
@@ -1243,8 +1541,8 @@ def run_staged_hunt(
                     log=log,
                     session=session,
                     phase="vision_refine",
-                    stage_x=float(ro.get("stageX", best["stage_x"])),
-                    stage_y=float(ro.get("stageY", best["stage_y"])),
+                    stage_x=rx,
+                    stage_y=ry,
                     pixel=pixel,
                     width=w,
                     height=h,
@@ -1255,7 +1553,8 @@ def run_staged_hunt(
                     },
                     out_path=(out_dir / "refine_raw.json") if out_dir else None,
                     usage_total=usage_total,
-                    event_extra={"sharp_laplacian": sharp_score},
+                    event_extra={"stage": [rx, ry]},
+                    limits=limits,
                 )
             )
             m.notes["vision_retry"] = refine_retry
@@ -1275,15 +1574,22 @@ def run_staged_hunt(
             )
             if refine_best is not None:
                 _within()
-                session.set(
-                    stageX=float(refine_best["stage_x"]),
-                    stageY=float(refine_best["stage_y"]),
-                )
-                proposed = {
-                    "x": float(refine_best["stage_x"]),
-                    "y": float(refine_best["stage_y"]),
-                }
                 m.notes["refine_hit"] = refine_best
+                if _slew(
+                    refine_best["stage_x"], refine_best["stage_y"], phase="refine"
+                ):
+                    proposed = _pose_from_hit(refine_best, cfg)
+                    if proposed is None:
+                        identity_fail = (
+                            identity_fail
+                            or "refine hit has no pixel length for this measure task"
+                        )
+                else:
+                    identity_fail = (
+                        identity_fail
+                        or "stage did not reach the refine target (clamped)"
+                    )
+                    proposed = None
             else:
                 # Never fall back to coarse for submit when require_refine_hit.
                 if cfg.require_refine_hit:
@@ -1294,90 +1600,140 @@ def run_staged_hunt(
                     m.notes["fallback"] = "refused_no_refine_hit"
                     proposed = None
                 else:
-                    proposed = {
-                        "x": float(best["stage_x"]),
-                        "y": float(best["stage_y"]),
-                    }
+                    proposed = _pose_from_hit(best, cfg)
                     m.notes["fallback"] = "coarse_best"
         except RuntimeError as exc:
             m.notes["soft_stop"] = str(exc)
             if proposed is None and not cfg.require_refine_hit:
-                proposed = {
-                    "x": float(best["stage_x"]),
-                    "y": float(best["stage_y"]),
-                }
+                proposed = _pose_from_hit(best, cfg)
         m.close(session)
         stages.append(m)
 
-    # --- Sharpness / size gate ---
-    gate_ok = True
-    gate_reasons: list[str] = []
-    baseline = 0.0
-    for key in ("fine", "mid", "coarse"):
-        block = focus_notes.get(key) or {}
-        if block.get("baseline_score"):
-            baseline = float(block["baseline_score"])
-            break
-    best_focus_score = 0.0
-    for key in ("fine", "mid", "coarse"):
-        block = focus_notes.get(key) or {}
-        if block.get("best_score"):
-            best_focus_score = max(best_focus_score, float(block["best_score"]))
-    refine_lap = float(sharp_notes.get("refine_laplacian") or 0.0)
-    if cfg.manual_focus and baseline > 0:
-        focus_gain = best_focus_score / baseline if baseline > 0 else 1.0
-        sharp_notes["focus_gain"] = focus_gain
-        parked = float(sharp_notes.get("parked_laplacian") or 0.0)
-        # Prefer parked (same dwell as refine) over fast-sweep scores.
-        ref_sharp = parked if parked > 0 else best_focus_score
-        if focus_gain >= cfg.sharp_ratio or (
-            parked > 0 and parked >= baseline * 0.9
-        ):
-            # Stacking smooths high-freq — allow drop vs parked single frame.
-            if refine_lap < ref_sharp * 0.35:
-                if (
-                    early_abort is None
-                    and cfg.profile == "deep"
-                    and _can_focus_step()
-                ):
-                    m = _start_meter(session, "focus_retry")
+    # --- Confirm the answer pose ---
+    # The twin accepts a locate only with the target in view and sharp. Park on
+    # the answer and score pairs of frames there: structure must survive noise
+    # cancelling, and a focus step to either side must not score clearly better.
+    if proposed is not None and early_abort is None:
+        m = _start_meter(session, "confirm")
+        gain = float(ManualFocusConfig().gain_sigma)
+
+        def _pair() -> tuple[np.ndarray, float, float]:
+            frame_a, _ = session.acquire()
+            frame_b, _ = session.acquire()
+            sc, sg = cross_gradient_energy(frame_a, frame_b)
+            mean = (np.asarray(frame_a, dtype=np.float64) + np.asarray(frame_b)) / 2.0
+            return mean, sc, sg
+
+        try:
+            _within()
+            ax, ay = _stage_now()
+            at_answer = math.hypot(
+                ax - float(proposed["x"]), ay - float(proposed["y"])
+            ) <= float(cfg.slew_tol_m)
+            if not at_answer:
+                at_answer = _slew(proposed["x"], proposed["y"], phase="confirm")
+            sharp_notes["at_answer"] = at_answer
+            view, signal, sigma = _pair()
+            focus_at_peak: bool | None = None
+            f0 = session.get_controls().get("focus")
+            if cfg.manual_focus and f0 is not None and _can_focus_step():
+                better: tuple[float, float] | None = None
+                side_scores: list[dict[str, float]] = []
+                for delta in (float(cfg.focus_check_m), -float(cfg.focus_check_m)):
+                    session.set(focus=float(f0) + delta)
+                    _, sc, sg = _pair()
+                    side_scores.append({"delta": delta, "score": sc, "sigma": sg})
+                    if sc > signal + gain * math.hypot(sg, sigma) and (
+                        better is None or sc > better[0]
+                    ):
+                        better = (sc, sg)
+                session.set(focus=float(f0))
+                sharp_notes["focus_check"] = side_scores
+                focus_at_peak = better is None
+                if better is not None and _can_focus_step():
+                    # Focus is off the peak. Sweep once more with the target centred.
                     focuser = ManualFocusSweep(
                         config=ManualFocusConfig(
-                            coarse_steps=5, fine_steps=11, do_stig=True
+                            coarse_steps=9,
+                            fine_steps=11,
+                            do_stig=False,
+                            dwell_s=min(float(cfg.refine_dwell_s), 1.0e-6),
                         ),
                         logger=log,
                         can_continue=_can_focus_step,
                     )
                     fr = focuser.run(session)
-                    focus_notes["retry"] = fr.as_dict()
-                    session.set(dwell=float(cfg.refine_dwell_s))
-                    park_img, _ = session.acquire()
-                    parked = laplacian_variance(park_img)
-                    sharp_notes["parked_laplacian_retry"] = parked
-                    stack = acquire_stack(
-                        session, max(2, cfg.refine_stack_frames // 2), method="median"
+                    focus_notes["answer"] = fr.as_dict()
+                    view, signal, sigma = _pair()
+                    focus_at_peak = signal >= better[0] - gain * math.hypot(
+                        sigma, better[1]
                     )
-                    gray = stack.combined
-                    refine_lap = laplacian_variance(gray)
-                    sharp_notes["refine_laplacian_retry"] = refine_lap
-                    if out_dir is not None:
-                        save_png16(out_dir / "refine_retry.png", gray)
-                    m.notes = fr.as_dict()
-                    m.close(session)
-                    stages.append(m)
-                    ref_sharp = parked if parked > 0 else ref_sharp
-                if refine_lap < ref_sharp * 0.35:
-                    gate_ok = False
-                    gate_reasons.append(
-                        f"sharpness gate: refine={refine_lap:.3g} < 0.35×ref="
-                        f"{ref_sharp:.3g} (gain={focus_gain:.2f})"
+            sharp_notes["answer_signal"] = signal
+            sharp_notes["answer_sigma"] = sigma
+            sharp_notes["answer_resolved"] = is_significant(signal, sigma)
+            sharp_notes["focus_at_peak"] = focus_at_peak
+            if out_dir is not None:
+                save_png16(out_dir / "answer.png", view)
+            m.notes = {
+                "stage": [ax, ay],
+                **{
+                    key: sharp_notes.get(key)
+                    for key in (
+                        "at_answer",
+                        "answer_signal",
+                        "answer_sigma",
+                        "answer_resolved",
+                        "focus_at_peak",
+                        "focus_check",
                     )
-        elif focus_gain < 0.85 and parked > 0 and parked < baseline * 0.85:
+                },
+            }
+            log.event(
+                "answer_confirm",
+                m.notes,
+                actions_used=session.actions_used,
+                time_s_used=session.time_s_used,
+            )
+        except RuntimeError as exc:
+            m.notes["soft_stop"] = str(exc)
+        m.close(session)
+        stages.append(m)
+
+    # --- Answer gate: reachable, parked, resolved, identity, size ---
+    gate_ok = True
+    gate_reasons: list[str] = []
+    baseline = 0.0
+    best_focus_score = 0.0
+    for key in ("fine", "mid", "coarse"):
+        block = focus_notes.get(key) or {}
+        if block:
+            baseline = float(block.get("baseline_score") or 0.0)
+            best_focus_score = float(block.get("best_score") or 0.0)
+            break
+    sharp_notes["focus_moved"] = {
+        key: bool((focus_notes.get(key) or {}).get("moved"))
+        for key in ("coarse", "mid", "fine")
+        if key in focus_notes
+    }
+    if proposed is not None:
+        if limits is not None and not limits.contains(
+            float(proposed["x"]), float(proposed["y"]), tol_m=float(cfg.slew_tol_m)
+        ):
+            gate_ok = False
+            gate_reasons.append("answer is outside the stage range")
+        if not sharp_notes.get("at_answer", False):
+            gate_ok = False
+            gate_reasons.append("stage is not parked on the answer")
+        if not sharp_notes.get("answer_resolved", False):
             gate_ok = False
             gate_reasons.append(
-                f"focus worsened sharpness: gain={focus_gain:.2f} parked={parked:.3g}"
+                "no resolved structure at the answer pose "
+                f"(signal={float(sharp_notes.get('answer_signal') or 0.0):.3g}, "
+                f"sigma={float(sharp_notes.get('answer_sigma') or 0.0):.3g})"
             )
-        # else: flat metric (e.g. FakeSEM) — allow; twin judges live sharpness
+        if sharp_notes.get("focus_at_peak") is False:
+            gate_ok = False
+            gate_reasons.append("focus is off the sharpness peak at the answer pose")
     if identity_fail:
         gate_ok = False
         gate_reasons.append(identity_fail)
@@ -1450,7 +1806,8 @@ def run_staged_hunt(
     m = _start_meter(session, "submit" if submit else "propose")
     refuse_submit = False
     refuse_reason = ""
-    if submit and proposed is not None:
+    public = _public_answer(proposed, cfg)
+    if submit and public is not None:
         if not gate_ok:
             refuse_submit = True
             refuse_reason = "; ".join(gate_reasons) or "sharpness/size gate failed"
@@ -1462,11 +1819,11 @@ def run_staged_hunt(
         if refuse_submit:
             log.event(
                 "submit_refused",
-                {"answer": proposed, "reason": refuse_reason, "sharp": sharp_notes},
+                {"answer": public, "reason": refuse_reason, "sharp": sharp_notes},
                 actions_used=session.actions_used,
                 time_s_used=session.time_s_used,
             )
-            m.notes = {"answer": proposed, "refused": refuse_reason}
+            m.notes = {"answer": public, "refused": refuse_reason}
         else:
             assert_within(
                 _total_a() if gov else session.actions_used,
@@ -1474,12 +1831,12 @@ def run_staged_hunt(
                 budget,
                 for_submit=True,
             )
-            submit_result = session.submit(x=float(proposed["x"]), y=float(proposed["y"]))
+            submit_result = session.submit(**public)
             submitted = True
             log.event(
                 "submit",
                 {
-                    "answer": proposed,
+                    "answer": public,
                     "result": dict(submit_result),
                     "prompt_version": LOCATE_PROMPT_VERSION,
                     "sharp": sharp_notes,
@@ -1487,12 +1844,12 @@ def run_staged_hunt(
                 actions_used=session.actions_used,
                 time_s_used=session.time_s_used,
             )
-            m.notes = {"answer": proposed, "result": dict(submit_result)}
+            m.notes = {"answer": public, "result": dict(submit_result)}
     else:
         log.event(
             "proposed_answer",
             {
-                "answer": proposed,
+                "answer": public,
                 "prompt_version": LOCATE_PROMPT_VERSION,
                 "sharp": sharp_notes,
                 "gate_ok": gate_ok,
@@ -1500,7 +1857,7 @@ def run_staged_hunt(
             actions_used=session.actions_used,
             time_s_used=session.time_s_used,
         )
-        m.notes = {"answer": proposed, "gate_ok": gate_ok, "gate_reasons": gate_reasons}
+        m.notes = {"answer": public, "gate_ok": gate_ok, "gate_reasons": gate_reasons}
     m.close(session)
     stages.append(m)
 
@@ -1512,13 +1869,14 @@ def run_staged_hunt(
         conversions=conversions,
         session=session,
         config=cfg,
-        proposed=proposed,
+        proposed=public,
         recovery=recovery.as_dict(),
         submitted=submitted,
         submit_result=submit_result,
         governor=gov,
         focus=focus_notes,
         sharp=sharp_notes,
+        stage_limits=limits,
     )
 
 
@@ -1538,6 +1896,7 @@ def _result(
     governor: BudgetGovernor | None = None,
     focus: Mapping[str, Any] | None = None,
     sharp: Mapping[str, Any] | None = None,
+    stage_limits: StageLimits | None = None,
 ) -> dict[str, Any]:
     stage_dicts = [s.as_dict() for s in stages]
     gov_dict = None
@@ -1563,6 +1922,7 @@ def _result(
         "focus": dict(focus) if focus else None,
         "sharp": dict(sharp) if sharp else None,
         "governor": gov_dict,
+        "stage_limits": stage_limits.as_dict() if stage_limits is not None else None,
         "budget": {
             "time_s": config.budget.time_s,
             "actions": config.budget.actions,

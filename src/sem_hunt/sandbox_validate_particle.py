@@ -16,6 +16,10 @@ from PIL import Image
 
 
 DEFAULT_MIN_STD = 5.0
+# Twin stage travel (schema ``stageX`` / ``stageY`` min/max). Used when a
+# result predates ``stage_limits``; the twin clamps requests past it silently.
+DEFAULT_STAGE_LIMIT_M = 6.0e-4
+STAGE_TOL_M = 0.5e-6
 
 
 def _load_json(path: Path) -> dict[str, Any]:
@@ -59,6 +63,42 @@ def _raw_hit_count(path: Path) -> int:
         if isinstance(dets, list):
             return len(dets)
     return 0
+
+
+def _answer_xy(result: dict[str, Any]) -> tuple[float, float] | None:
+    """Proposed stage answer in metres, when the result carries one."""
+    for key in ("answer", "proposed"):
+        value = result.get(key)
+        if not isinstance(value, dict):
+            continue
+        try:
+            return float(value["x"]), float(value["y"])
+        except (KeyError, TypeError, ValueError):
+            continue
+    return None
+
+
+def _out_of_range(result: dict[str, Any]) -> str | None:
+    """Reason text when the answer is a pose the stage cannot reach."""
+    xy = _answer_xy(result)
+    if xy is None:
+        return None
+    lim = result.get("stage_limits")
+    if not isinstance(lim, dict):
+        lim = {}
+    bounds = (
+        ("x", xy[0], "x_min", "x_max"),
+        ("y", xy[1], "y_min", "y_max"),
+    )
+    for axis, value, lo_key, hi_key in bounds:
+        lo = float(lim.get(lo_key, -DEFAULT_STAGE_LIMIT_M))
+        hi = float(lim.get(hi_key, DEFAULT_STAGE_LIMIT_M))
+        if not (lo - STAGE_TOL_M <= value <= hi + STAGE_TOL_M):
+            return (
+                f"answer {axis}={value * 1e6:.1f} um is outside the stage range "
+                f"[{lo * 1e6:.0f}, {hi * 1e6:.0f}] um"
+            )
+    return None
 
 
 def _trace_mid_hits(trial_dir: Path) -> int:
@@ -130,6 +170,10 @@ def score_trial(
     reasons: list[str] = []
     if answer is None:
         reasons.append("answer is null")
+    range_reason = _out_of_range(result)
+    out["in_stage_range"] = range_reason is None
+    if range_reason:
+        reasons.append(range_reason)
     if not gate_ok:
         reasons.append("gate_ok is false")
     if mid_hits < 1:

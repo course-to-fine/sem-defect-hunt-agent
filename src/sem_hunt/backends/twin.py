@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import os
+import sys
 import time
 from pathlib import Path
 from typing import Any, Mapping
 
 import numpy as np
+
+from sem_hunt.geometry import stage_xy_from_readouts
 
 DEFAULT_URL = "https://virtual-sem-hackathon.bracara-photonics.com"
 
@@ -40,8 +43,72 @@ def _resolve_url_key(
     return resolved_url, resolved_key
 
 
+# twin-api.md: ``busy`` / ``capacity`` / ``rate_limited`` → sleep Retry-After, retry.
+RETRY_STATUSES = (429, 503)
+RETRY_CODES = ("busy", "capacity", "rate_limited")
+DEFAULT_RETRY_ATTEMPTS = 6
+DEFAULT_RETRY_MAX_SLEEP_S = 30.0
+
+
+def retry_delay_s(
+    exc: BaseException,
+    attempt: int,
+    *,
+    max_sleep_s: float = DEFAULT_RETRY_MAX_SLEEP_S,
+) -> float | None:
+    """Seconds to wait before retrying ``exc``, or ``None`` when it is not retryable.
+
+    Retryable means the server refused the request outright (429 / 503), so the
+    request was not applied and repeating it cannot double-spend an action.
+    """
+    status = getattr(exc, "status", None)
+    code = getattr(exc, "code", None)
+    if status not in RETRY_STATUSES and code not in RETRY_CODES:
+        return None
+    hinted = getattr(exc, "retry_after", None)
+    if hinted is not None:
+        try:
+            return min(max(float(hinted), 0.0), float(max_sleep_s))
+        except (TypeError, ValueError):
+            pass
+    return min(2.0 * (2 ** max(0, int(attempt))), float(max_sleep_s))
+
+
+def with_retry(
+    request: Any,
+    *,
+    attempts: int = DEFAULT_RETRY_ATTEMPTS,
+    sleep: Any = time.sleep,
+    max_sleep_s: float = DEFAULT_RETRY_MAX_SLEEP_S,
+) -> Any:
+    """Wrap ``Client.request`` so busy / rate-limit refusals are retried.
+
+    Other errors (422 refusals, 409 run state, 404) propagate at once. After
+    ``attempts`` tries the last error propagates.
+    """
+
+    def _request(method: str, path: str, **kw: Any) -> Any:
+        for attempt in range(max(1, int(attempts))):
+            try:
+                return request(method, path, **kw)
+            except Exception as exc:  # noqa: BLE001 — filtered by retry_delay_s
+                delay = retry_delay_s(exc, attempt, max_sleep_s=max_sleep_s)
+                if delay is None or attempt + 1 >= max(1, int(attempts)):
+                    raise
+                print(
+                    f"[twin] {exc}; retry {attempt + 1}/{int(attempts) - 1} "
+                    f"in {delay:.0f} s",
+                    file=sys.stderr,
+                    flush=True,
+                )
+                sleep(delay)
+        raise RuntimeError("unreachable")  # pragma: no cover
+
+    return _request
+
+
 def make_client(*, url: str | None = None, key: str | None = None) -> Any:
-    """Build an authenticated ``semtwin.Client``."""
+    """Build an authenticated ``semtwin.Client`` whose requests retry when busy."""
     try:
         from semtwin import Client  # type: ignore[import-untyped]
     except ImportError as exc:
@@ -49,7 +116,9 @@ def make_client(*, url: str | None = None, key: str | None = None) -> Any:
             "semtwin is not installed; run: uv sync --group live"
         ) from exc
     resolved_url, resolved_key = _resolve_url_key(url, key)
-    return Client(resolved_url, resolved_key)
+    client = Client(resolved_url, resolved_key)
+    client.request = with_retry(client.request)
+    return client
 
 
 def auth_me(*, url: str | None = None, key: str | None = None) -> dict[str, Any]:
@@ -75,6 +144,9 @@ class SemTwinSession:
     :meth:`open_challenge` / constructor with a challenge id calls
     ``Client.start`` and must not be used until Phase 2+.
     """
+
+    # Values applied by the most recent ``set`` (after instrument clamping).
+    last_applied: Mapping[str, Any] = {}
 
     def __init__(
         self,
@@ -190,9 +262,17 @@ class SemTwinSession:
     def get_controls(self) -> Mapping[str, Any]:
         return self._session.get()
 
-    def set(self, **controls: float) -> None:
-        self._session.set(**controls)
+    def set(self, **controls: float) -> Mapping[str, Any]:
+        """Set controls. Returns the values the instrument applied.
+
+        The twin clamps out-of-range values silently, so the applied value can
+        differ from the request (stage travel is the case that matters).
+        """
+        reply = self._session.set(**controls)
         self._actions_used += 1
+        applied = reply.get("applied") if isinstance(reply, Mapping) else None
+        self.last_applied = dict(applied) if isinstance(applied, Mapping) else {}
+        return self.last_applied
 
     def wait(self, seconds: float) -> None:
         self._session.wait(seconds)
@@ -206,7 +286,14 @@ class SemTwinSession:
         image, readouts = self._session.acquire()
         # Local accounting only; server does not charge an action for wait/image.
         self._instrument_s += float(readouts.get("frameTime", 0.1) or 0.1)
-        return image, dict(readouts)
+        out = dict(readouts)
+        # Readouts report the stage as ``stage: {x, y}``. Mirror it under the
+        # control names so callers read the actual position, not the request.
+        xy = stage_xy_from_readouts(out)
+        if xy is not None:
+            out.setdefault("stageX", xy[0])
+            out.setdefault("stageY", xy[1])
+        return image, out
 
     def submit(self, **answer: float) -> Mapping[str, Any]:
         if self._mode == "sandbox":

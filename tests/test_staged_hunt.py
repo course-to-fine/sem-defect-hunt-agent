@@ -75,7 +75,8 @@ def test_deep_hunt_config_defaults():
     cfg = deep_hunt_config(task_id="try-hunt-particle-find")
     assert cfg.profile == "deep"
     assert cfg.manual_focus is True
-    assert cfg.coarse_mag == 100.0
+    assert cfg.coarse_mag == 200.0
+    assert cfg.coarse_coverage is True
     assert cfg.grid_half == 2
     assert cfg.min_radius_px == 4.0
     assert cfg.min_confidence == 0.25
@@ -83,6 +84,7 @@ def test_deep_hunt_config_defaults():
     assert cfg.require_strong_consensus is True
     assert cfg.allow_singleton_large is True
     assert cfg.singleton_size_ratio == 1.0
+    assert cfg.singleton_min_confidence == 0.45
     assert cfg.mid_mag == 400.0
     assert cfg.refine_mag == 1000.0
     assert cfg.max_radius_px == 80.0
@@ -423,6 +425,64 @@ def test_deep_singleton_large_allows_slew(tmp_path: Path):
     assert sharp.get("early_abort") != "weak_consensus"
 
 
+def test_deep_low_conf_singleton_skips_slew(tmp_path: Path):
+    """conf 0.3 singleton is not large-ok (a12); abort weak_consensus, no slew."""
+    from sem_hunt.budget_governor import make_governor
+    from sem_hunt.staged_hunt import deep_hunt_config
+    from sem_hunt.vision_detect import VisionHit
+    from sem_hunt.vision_prompts import LocatePromptSpec
+
+    plant = (12e-6, -35e-6)
+    session = FakeSEMSession(task="try-hunt-particle-find", particle_xy=plant)
+    session.set(tilt=0.0, rot=0.0, srot=0.0, focus=0.0112, wd=0.0112)
+    session.set(stageX=plant[0], stageY=plant[1])
+    log = TraceLogger(tmp_path / "lowconf.jsonl", also_stdout=False)
+    calls = {"n": 0}
+
+    def vision_low_conf(gray, spec: LocatePromptSpec, readouts):
+        import json
+
+        calls["n"] += 1
+        if calls["n"] != 5:
+            return [], {"input_tokens": 0, "output_tokens": 0}, '{"detections":[]}'
+        h, w = int(gray.shape[0]), int(gray.shape[1])
+        hit = VisionHit(
+            u=w / 2.0,
+            v=h / 2.0,
+            radius_px=28.0,
+            label="loose particle",
+            confidence=0.3,
+            note="Compact oval bead",
+        )
+        return [hit], {"input_tokens": 0, "output_tokens": 0}, json.dumps(
+            {"detections": [hit.as_dict()]}
+        )
+
+    cfg = deep_hunt_config(
+        task_id="try-hunt-particle-find",
+        grid_half=1,
+        refine_stack_frames=2,
+        burn_to_target=False,
+        dual_detector_confirm=False,
+        manual_focus=False,
+        vision_retry_max=0,
+        governor=make_governor(use_phase2_prior=False),
+        out_dir=tmp_path / "lowconf_staged",
+    )
+    result = run_staged_hunt(
+        session,
+        config=cfg,
+        vision=vision_low_conf,
+        logger=log,
+        submit=False,
+    )
+    session.close()
+    stage_names = [s["name"] for s in result["stages"]]
+    assert "slew" not in stage_names
+    sharp = result.get("sharp") or {}
+    assert sharp.get("early_abort") == "weak_consensus"
+
+
 def test_deep_max_radius_filter_drops_fov_blob(tmp_path: Path):
     """FOV-wide radius hits are dropped by max_radius_px before ranking."""
     from sem_hunt.staged_hunt import StagedHuntConfig, _apply_hit_filters
@@ -526,3 +586,125 @@ def test_run_trial_staged_dry(tmp_path: Path):
     assert result["budget_delta"] is not None
     assert (tmp_path / "trial" / "result.json").is_file()
     assert result.get("prompt_version") == LOCATE_PROMPT_VERSION
+
+
+def test_unetched_dry_run_proposes_a_length(tmp_path: Path):
+    result = run_trial(
+        task_id="try-hunt-patch-unetched",
+        specimen="metalens",
+        twin_seed=7,
+        master_rng=np.random.default_rng(7),
+        budget=PRACTICE_BUDGET,
+        max_proposals=1,
+        trial_dir=tmp_path / "unetched",
+        dry_run=True,
+        quiet=True,
+        engine="staged-vision",
+        grid_half=1,
+        stack_frames=1,
+        profile="default",
+    )
+    answer = result["answer"]
+    assert answer is not None
+    assert answer["value"] > 0
+    assert "x" not in answer and "y" not in answer
+    assert result["dry_run"] is True
+
+
+def test_etched_dry_run_proposes_a_centre(tmp_path: Path):
+    result = run_trial(
+        task_id="try-hunt-patch-etched",
+        specimen="metalens",
+        twin_seed=8,
+        master_rng=np.random.default_rng(8),
+        budget=PRACTICE_BUDGET,
+        max_proposals=1,
+        trial_dir=tmp_path / "etched",
+        dry_run=True,
+        quiet=True,
+        engine="staged-vision",
+        grid_half=1,
+        stack_frames=1,
+        profile="default",
+    )
+    answer = result["answer"]
+    assert answer is not None
+    assert "x" in answer and "y" in answer
+    assert "value" not in answer
+
+
+def test_gate_refuses_answer_on_blank_view(tmp_path: Path):
+    """Vision names a spot with nothing there: no structure at the answer pose."""
+    session = FakeSEMSession(task="try-hunt-particle-find", particle_xy=(3.0e-4, 3.0e-4))
+    log = TraceLogger(tmp_path / "blank.jsonl", also_stdout=False)
+    result = run_staged_hunt(
+        session,
+        config=StagedHuntConfig(
+            task_id="try-hunt-particle-find",
+            budget=PRACTICE_BUDGET,
+            grid_half=1,
+            stack_frames=2,
+        ),
+        vision=mock_planted_vision((12e-6, -35e-6)),
+        logger=log,
+        submit=True,
+    )
+    session.close()
+    assert result["answer"] is not None
+    assert result["submitted"] is False
+    assert session.last_submit is None
+    assert result["sharp"]["answer_resolved"] is False
+    assert result["sharp"]["gate_ok"] is False
+    assert any("no resolved structure" in r for r in result["sharp"]["gate_reasons"])
+
+
+class _DefocusFakeSEM(FakeSEMSession):
+    """FakeSEM whose frames blur with ``|focus - best_focus|``."""
+
+    best_focus = 0.0111
+
+    def acquire(self):
+        image, readouts = super().acquire()
+        width = 1 + 2 * int(abs(float(self._controls["focus"]) - self.best_focus) / 25e-6)
+        if width > 1:
+            kernel = np.ones(width) / width
+            blurred = np.apply_along_axis(
+                lambda r: np.convolve(r, kernel, mode="same"), 1, image.astype(np.float64)
+            )
+            image = np.clip(blurred, 0, 65535).astype(np.uint16)
+        return image, readouts
+
+
+def test_deep_hunt_parks_in_focus_before_answer(tmp_path: Path):
+    from sem_hunt.budget_governor import make_governor
+    from sem_hunt.staged_hunt import deep_hunt_config
+
+    plant = (12e-6, -35e-6)
+    session = _DefocusFakeSEM(task="try-hunt-particle-find", particle_xy=plant)
+    # Sample surface 100 um above the stage reference; start 600 um defocused.
+    session.set(focus=0.0118, wd=0.0112)
+    session.set(stageX=plant[0], stageY=plant[1])
+    log = TraceLogger(tmp_path / "defocus.jsonl", also_stdout=False)
+    result = run_staged_hunt(
+        session,
+        config=deep_hunt_config(
+            task_id="try-hunt-particle-find",
+            coarse_coverage=False,
+            grid_half=1,
+            refine_stack_frames=2,
+            burn_to_target=False,
+            dual_detector_confirm=False,
+            require_strong_consensus=False,
+            governor=make_governor(use_phase2_prior=False),
+        ),
+        vision=mock_planted_vision(plant),
+        logger=log,
+        submit=False,
+    )
+    focus = float(session.get_controls()["focus"])
+    session.close()
+    assert result["answer"] is not None
+    assert abs(focus - _DefocusFakeSEM.best_focus) < 60e-6
+    assert result["sharp"]["answer_resolved"] is True
+    assert result["sharp"]["focus_at_peak"] is True
+    assert result["sharp"]["gate_ok"] is True

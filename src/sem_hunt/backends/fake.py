@@ -21,10 +21,19 @@ class FakeSEMSession:
         particle_value: float = 5e-6,
         image_shape: tuple[int, int] = (64, 96),
         seed: int = 0,
+        stage_limit_m: float | None = None,
+        twin_readouts: bool = False,
     ) -> None:
+        """``stage_limit_m`` clamps stage requests silently, as the twin does.
+
+        ``twin_readouts`` reports the stage as ``stage: {x, y}`` only, the twin
+        readout shape, instead of echoing ``stageX`` / ``stageY``.
+        """
         self.task = get_task(task) if isinstance(task, str) else task
         self.truth = Answer(x=particle_xy[0], y=particle_xy[1], value=particle_value)
         self._shape = image_shape
+        self._stage_limit = None if stage_limit_m is None else abs(float(stage_limit_m))
+        self._twin_readouts = bool(twin_readouts)
         self._rng = np.random.default_rng(seed)
         self._controls: dict[str, Any] = {
             "mag": 500.0,
@@ -65,9 +74,22 @@ class FakeSEMSession:
         self._tick_action(time_s=0.01)
         for key, value in controls.items():
             if isinstance(value, (int, float)) and not isinstance(value, bool):
-                self._controls[key] = float(value)
+                v = float(value)
+                if self._stage_limit is not None and key in ("stageX", "stageY"):
+                    v = min(max(v, -self._stage_limit), self._stage_limit)
+                self._controls[key] = v
             else:
                 self._controls[key] = value
+
+    def schema(self) -> Mapping[str, Any]:
+        """Twin-shaped schema: a list of controls with ``min`` / ``max``."""
+        controls: list[dict[str, Any]] = []
+        if self._stage_limit is not None:
+            for key in ("stageX", "stageY"):
+                controls.append(
+                    {"key": key, "min": -self._stage_limit, "max": self._stage_limit}
+                )
+        return {"controls": controls, "actions": ["beamShiftReset"]}
 
     def wait(self, seconds: float) -> None:
         if self._closed:
@@ -108,11 +130,15 @@ class FakeSEMSession:
             x0, x1 = max(0, cx - rad), min(w, cx + rad + 1)
             if y0 < y1 and x0 < x1:
                 image[y0:y1, x0:x1] = 50000
-        readouts: dict[str, float] = {
+        readouts: dict[str, Any] = {
             **self._controls,
             "hfw": hfw,
             "pixel": pixel,
         }
+        if self._twin_readouts:
+            readouts.pop("stageX", None)
+            readouts.pop("stageY", None)
+            readouts["stage"] = {"x": sx, "y": sy}
         return image, readouts
 
     def submit(self, **answer: float) -> Mapping[str, Any]:

@@ -9,9 +9,9 @@ description: >-
 
 # Valency campaign research
 
-**Canonical protocol:** `/home/plastic/src/gaia-data-science/.cursor/skills/valency-handbook-research/SKILL.md`
+**Optional external protocol:** `gaia-data-science` skill `valency-handbook-research` (`SKILL.md` under that repo’s `.cursor/skills/`). When that file is on the machine, follow its cite-audit and result-validation steps. When it is absent, the in-repo protocol below is sufficient.
 
-Follow that skill’s cite-audit + result-validation protocols unchanged. Only the claim SoT, categories, and report paths differ (below). Do not invent Bracara API behavior from papers.
+Only the claim SoT, categories, and report paths differ (below). Do not invent Bracara API behavior from papers.
 
 This skill lives in **sem-defect-hunt-agent**. Research SoT is this repo’s `docs/`. Do not write campaign research into the robo-microscopy catalog.
 
@@ -70,9 +70,9 @@ Hedge `candidate_novelty` as “not found as a quantified twin for this twin/API
 
 ## Valency access
 
-Prefer IDE MCP namespace `user-valency` / `valency` when authenticated (reload window after login if missing).
+Prefer the IDE’s Valency MCP (`user-valency` / `valency`) when it is authenticated. Grok Build and Claude Code each use their own MCP login. Do not assume a Cursor-only binary path.
 
-If IDE tools are unavailable, use the CLI token bridge:
+If IDE tools are unavailable, use the CLI token bridge from this repo:
 
 ```bash
 uv run python scripts/valency_mcp_bridge.py list_sources
@@ -81,7 +81,7 @@ uv run python scripts/valency_mcp_bridge.py semantic_search_papers \
   --arg limit=8 --arg 'sources=["arxiv"]'
 ```
 
-Login from repo root:
+Grok Build / Cursor login from repo root (this binary path is that runtime only; Claude Code uses its own MCP auth):
 
 ```bash
 AGENT=$(ls -1d ~/.config/Cursor/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/.local/share/cursor-agent/versions/*/cursor-agent | sort | tail -1)
@@ -89,4 +89,4 @@ AGENT=$(ls -1d ~/.config/Cursor/User/globalStorage/anysphere.cursor-agent-worker
 "$AGENT" mcp login valency
 ```
 
-Tokens → `~/.cursor/projects/.../mcp-auth.json` (gitignored; never commit).
+Tokens stay in the runtime’s gitignored MCP auth file. Never commit them.

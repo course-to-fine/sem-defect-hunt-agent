@@ -158,7 +158,8 @@ def clamp_controls(
                 v = max(float(lo), v)
             if hi is not None:
                 v = min(float(hi), v)
-            clamped[key] = v
+            # Keep the original value (and its int type) unless a bound moved it.
+            clamped[key] = v if v != float(value) else value
         else:
             clamped[key] = value
     return clamped
@@ -171,13 +172,6 @@ def apply_adversity(session: SemSession, adversity: StartAdversity) -> None:
 
 def _schema_control_catalog(schema: Mapping[str, Any]) -> dict[str, Mapping[str, Any]]:
     """Normalize twin ``schema()`` shapes into ``{name: {min,max,...}}``."""
-    raw = schema.get("controls", schema)
-    if not isinstance(raw, Mapping):
-        return {}
-    out: dict[str, Mapping[str, Any]] = {}
-    for name, meta in raw.items():
-        if isinstance(meta, Mapping):
-            out[str(name)] = meta
-        else:
-            out[str(name)] = {}
-    return out
+    from sem_hunt.geometry import schema_control_catalog
+
+    return schema_control_catalog(schema)

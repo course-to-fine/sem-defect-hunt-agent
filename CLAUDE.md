@@ -2,7 +2,9 @@
 
 @AGENTS.md
 
-This repo was scaffolded and researched in **Cursor**. Use **Claude Code** to polish demo reliability, honest summary framing, and agent UX — not prize chasing.
+This repo was scaffolded and researched in **Cursor / Grok Build**. Use **Claude Code** to polish demo reliability, honest summary framing, and agent UX — not prize chasing.
+
+Project skills are the same files Grok Build loads. Claude Code discovers them via [`.claude/skills/`](.claude/skills/) (symlinks to [`.cursor/skills/`](.cursor/skills/)). Prefer artifact close-out: operator-status lines while a run is live, and `report.md` / `campaign_report.md` before declaring done. Ask a human only for irreversible twin actions (milestones phase gates, `--restart`, scarce submit). Harness + campaign assessment: [docs/campaigns/agentic-harness-assessment.md](docs/campaigns/agentic-harness-assessment.md).
 
 ## Before you change code
 
@@ -36,9 +38,9 @@ make smoke
 4. **Do not** open scored `hunt-*` tasks; **do not** invent OpenAPI behavior; respect Phase gates in milestones.
 5. Prefer small diffs; keep [phase1-sandbox-review.md](docs/campaigns/phase1-sandbox-review.md) and freeze rules intact.
 
-## After Phase 1 (sandbox done)
+## Phase clock
 
-Phase 1 sandbox validate is **done** — see [milestones.md](docs/campaigns/milestones.md) and [phase1-sandbox-review.md](docs/campaigns/phase1-sandbox-review.md). Do **not** start practice challenges until Phase 2 (human OK).
+Follow [milestones.md](docs/campaigns/milestones.md). Phase 1 sandbox validate is **done**. Phase 2 practice on `try-hunt-particle-find` is **current**. Scored `hunt-*` stays frozen until Phase 4. Do not open a challenge the milestones still gate.
 
 Demo / re-check (sandbox only; no challenge start):
 
