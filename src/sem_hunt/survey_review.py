@@ -49,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     """Delegate to ``sem_hunt.report`` with survey-oriented argv shape."""
     args = build_parser().parse_args(argv)
     cmd = [str(args.run_dir)]
-    if args.rebuild_overview:
+        if args.rebuild_overview:
         cmd.append("--rebuild-overview")
         cmd.extend(["--overview-phase", str(args.overview_phase)])
     return report_main(cmd)

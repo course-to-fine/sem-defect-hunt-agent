@@ -9,7 +9,7 @@ Challenge rules: [playing-field.md](../research/playing-field.md). Constants: [`
 | Lane | Budget | Typical cost | Role |
 | --- | --- | --- | --- |
 | Sandbox survey / mosaic | Operator soft caps only | Extent ~50 act / ~64 s; mosaic ~208 act / ~268 s | Measure unit costs; map specimen; **never** spends practice clock |
-| Practice hunt (`try-hunt-*`) | $1200\,\mathrm{s}$ / 420 act / 3 | Scripted ~6 wire acts; `BlobHuntPolicy` worst ~40 steps + focus + submit ≈ **~42** acts | Live scarce submits; hierarchical / sparse search |
+| Practice hunt (`try-hunt-*`) | $1200\,\mathrm{s}$ / 420 act / 3 | Scripted ~6 wire acts; `VisionHuntPolicy` worst ~40 steps + focus + submit ≈ **~42** acts (one Claude locate per acquired frame) | Live scarce submits; hierarchical / sparse search |
 
 Mosaics inform practice **strategy** (borders, BSE-first review, dwell/frames). They are not a template to replay inside a challenge run. Phase 2 practice is still gated after Phase 1 ([milestones.md](milestones.md)).
 
@@ -81,7 +81,7 @@ uv run python -m sem_hunt.survey_campaign \
 ### Practice hunt (when Phase 2 opens)
 
 - Reserve 1 action for submit (`agent_action_cap`).
-- Keep explore grids sparse (`BlobHuntPolicy` `max_steps` / `grid_half`); AF before dense explore.
+- Keep explore grids sparse (`VisionHuntPolicy` `max_steps` / `grid_half`); focus before dense explore.
 - Stack soft-cap ~5% of scored $600\,\mathrm{s}$ (~$30\,\mathrm{s}$) per [DC-001](../research/decision-cards/DC-001-frame-denoise.md).
 - Prefer ROI after coarse find over full-FOV mosaics.
 - Treat live submits as scarce: [attempt-ledger.md](challenges/attempt-ledger.md).
@@ -90,7 +90,15 @@ Also: [DC-002](../research/decision-cards/DC-002-instrument-snr-controls.md), [D
 
 ## Staged vision hunt (estimate)
 
-`estimate_vision_hunt(grid_half=1, stack_frames=2)` (write-oriented): adversity+recovery+coarse $3\times3$+slew+refine ≈ **16** actions; instrument proxy $n_{\mathrm{frames}}\times 0.5\,\mathrm{s}$ with $n_{\mathrm{frames}}=1+9\cdot 2+2=21$ → ~$10.5\,\mathrm{s}$ (refine after live meter). Vision calls ≈ $10$ (9 coarse + 1 refine). Soft-cap well under practice $420$ / $1200\,\mathrm{s}$.
+`estimate_vision_hunt(grid_half=1, stack_frames=2)` (write-oriented, **staged-vision** only): adversity+recovery+coarse $3\times3$+slew+refine ≈ **16** actions; instrument proxy $n_{\mathrm{frames}}\times 1.4\,\mathrm{s}$ with $n_{\mathrm{frames}}=1+9\cdot 2+2=21$ → ~$29.4\,\mathrm{s}$ (calibrated from live staged-vision ~2026-12-16). Vision calls ≈ $10$ (9 coarse + 1 refine). Soft-cap well under practice $420$ / $1200\,\mathrm{s}$.
+
+`VisionHuntPolicy` (`--engine vision`) is a different meter: one Claude call per acquired frame, no median stack, `max_steps` $40$ plus focus and submit. Do not plan a deep burn with that estimate.
+
+**Deep profile** (`--profile deep`): survey mag ~200, default `grid_half` 3 (7×7), manual focus/stig sweeps, mid+fine relocate, long-dwell refine stack, sharpness gate, burn toward 80–90% of practice. Live sandbox rehearse 2026-12-16 (`traces/adversity-try-hunt-particle-find-20261216T011200Z/`): ~177 actions / ~55 s instrument with `grid_half=2` (focus-dominated writes).
+
+**Governor (live resume).** `BudgetGovernor` seeds prior from twin `run.actions_used` and `run.time_used` / `wall_used` (see `extract_twin_usage`). Soft ≈ 85%, hard ≈ 90% of practice caps. Past hard or failed sharpness gate → `submit_refused` (no twin attempt spent). When prior wall is already high, shrink `grid_half` (e.g. 1) and expect focus sweeps to dominate writes; do not plan a full 7×7 + burn.
+
+Live deep resume 2026-12-15 (`traces/phase2-live-particle-find-a3-submit/`): prior ≈ 254 act / 499 s; session ≈ 127 act / 337 s; totals past hard actions; gate refused submit (refine stack soft vs parked).
 
 ```bash
 uv run python -m sem_hunt.sandbox_adversity --estimate-only
@@ -104,3 +112,4 @@ Reconcile from trial `result.json` → `budget_delta` after each live staged run
 | --- | --- |
 | 2026-12-15 | v0 from mems/soimems extent + soimems mosaics |
 | 2026-12-15 | staged vision hunt preflight (`estimate_vision_hunt`) |
+| 2026-12-15 | governor reads twin `time_used`/`wall_used`; deep resume refuse lessons |

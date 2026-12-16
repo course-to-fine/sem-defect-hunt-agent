@@ -12,7 +12,8 @@ from sem_hunt.agent import run_scripted_hunt
 from sem_hunt.backends.fake import FakeSEMSession
 from sem_hunt.budget import PRACTICE_BUDGET
 from sem_hunt.focus import NullFocus
-from sem_hunt.policy import BlobHuntPolicy
+from sem_hunt.policy import VisionHuntPolicy
+from sem_hunt.staged_hunt import mock_planted_vision
 from sem_hunt.sandbox_adversity import resolve_specimen, run_trial
 from sem_hunt.trace import TraceLogger
 
@@ -78,7 +79,9 @@ def test_run_scripted_hunt_propose_without_submit(tmp_path: Path):
     result = run_scripted_hunt(
         session,
         focus=NullFocus(logger=log),
-        policy=BlobHuntPolicy(logger=log, max_steps=50),
+        policy=VisionHuntPolicy(
+            mock_planted_vision(plant), logger=log, max_steps=50
+        ),
         logger=log,
         submit=False,
         max_proposals=1,

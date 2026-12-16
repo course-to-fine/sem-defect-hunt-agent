@@ -50,9 +50,17 @@ Displayed score is $0$. Constants shown in the briefing: base $1$, $t_{\mathrm{r
 
 ## Exploration policy
 
-1. Dry-run FakeSEM / sandbox first.
-2. Live practice only when ready; log burns in [attempt-ledger.md](attempt-ledger.md).
-3. Never `Start` the scored twin until Phase 4.
+1. Sandbox adversity first (no `Client.start`): [sandbox-adversity.md](../sandbox-adversity.md). Default engine is staged-vision; `--engine vision` is frame-by-frame Claude locate (dry-run mock, no stack).
+2. Live practice only in **Phase 3** (after Phase 2 `try-hunt-particle-find`); log burns in [attempt-ledger.md](attempt-ledger.md).
+3. Live entrypoint (staged-vision; never `autoFocus`):
+
+```bash
+uv run python -m sem_hunt.practice --live --task try-hunt-gap-particle \
+  --trace traces/phase3-live-gap-particle.jsonl \
+  --out-dir traces/phase3-live-gap-particle
+```
+
+4. Never `Start` the scored twin until Phase 4.
 
 ## Scored twin (FROZEN)
 

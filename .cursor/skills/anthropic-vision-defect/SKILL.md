@@ -31,6 +31,8 @@ Do **not** send a raw single acquire when a stack is available.
 2. Reduce with **median** (`imaging.combine_stack` / `acquire_stack`) unless measuring SI size (then stack-only; no spatial/DL denoise).
 3. Only then call vision. Pass `--prepared` on the CLI so `probe.json` records that prep.
 
+Staged hunt follows this stack rule. `VisionHuntPolicy` (`--engine vision`) does not: the explore loop has one frame per step and sends that frame. Do not add a stack inside the policy unless the hunt loop acquires one.
+
 **Caveat (2026-12-15).** The first token probe used `traces/sandbox-particle-find-frame.png` **without** median stacking. Treat that run as plumbing only; re-probe on stacked frames for real defect-ID / token baselines.
 
 Preferred prepared artifact when available: `traces/sandbox-mems-stack8-median.png` (vs `-single.png`).
@@ -69,6 +71,17 @@ uv run python -m sem_hunt.vision_detect --list-models
 | Hard / ambiguous | `claude-opus-5-5` or `claude-fable-5-2` | Conflicting ETD vs BSE, weak SNR |
 
 All current active Claude API models report `capabilities.image_input.supported`. Prefer Sonnet 5.5 for vision JSON defect contracts (speed vs quality). Re-run `--list-models` after Anthropic retirements; do not hard-code retired dated ids.
+
+## Hunt wiring
+
+Locate hunts call `live_claude_vision` (`staged_hunt.py`), which uses `call_anthropic_vision` and the locate-prompt contract. They do not start a challenge. Prompt wording stays in [sem-vision-prompt](../sem-vision-prompt/SKILL.md).
+
+| Engine | Prep | Command |
+| --- | --- | --- |
+| `staged-vision` (default) | Median stack, then Claude | `sem_hunt.practice` / `sandbox_adversity` |
+| `vision` (`VisionHuntPolicy`) | Current acquire; no stack | `--engine vision` |
+
+Dry-run passes `mock_planted_vision` and does not spend API tokens. Live default model is `claude-sonnet-5-5` (`--model`).
 
 ## CLI recipes
 

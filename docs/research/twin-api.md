@@ -111,8 +111,10 @@ Locked automatic procedures are refused as `unknown_action` (instrument never se
 | `GET .../readouts` / `state` / `image` / `ping` | Status / PNG / render locale | none |
 | `WS .../stream` | Scan-line chunks | rate limit on auth msg |
 | `GET /v1/challenges` / `{id}` | Track + full description | none |
-| `POST .../challenges/{id}/start` | Open or continue scored run | session |
-| `POST .../challenges/{id}/restart` | New try; OpenAPI: keeps best score, deletes ending try’s action log | closes old session |
+| `POST .../challenges/{id}/start` | Open or **resume** an open run (same sample / remaining budget) | session |
+| `POST .../challenges/{id}/restart` | New **try** on a new sample; OpenAPI: keeps best score, deletes ending try’s action log; fresh budget | closes old session |
+
+Challenge `state.run` (Defect Hunt) exposes absolute usage for governors: `time_used` / `wall_used` [s], `actions_used`, `attempts_used`. Prefer these over client-local counters when resuming. `GET /v1/scores` rows use `tries` (restart count) separately from submit attempts.
 | `POST .../submit` | Answer | 1 action + 1 attempt |
 | `POST .../give-up` | Abandon run | score 0 |
 | `POST|GET .../feedback` | Rate challenge | — |

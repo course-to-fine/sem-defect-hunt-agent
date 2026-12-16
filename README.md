@@ -34,6 +34,9 @@ Requires [uv](https://docs.astral.sh/uv/) and Python ≥ 3.10. Package name `sem
 uv sync --group dev
 uv run pytest
 uv run python -m sem_hunt.practice --dry-run --task try-hunt-particle-find
+# default engine is staged-vision (mock vision offline). Frame-by-frame Claude
+# locate (dry-run mock, live Messages API):
+# uv run python -m sem_hunt.practice --dry-run --engine vision --task try-hunt-particle-find
 # console scripts also: sem-hunt-practice, sem-hunt-validate, sem-hunt-survey,
 #   sem-hunt-sandbox-adversity
 ```
@@ -69,10 +72,12 @@ uv run python -m sem_hunt.validate --frames 8 --combine median \
 uv run pytest -m live
 ```
 
-Live practice challenge (Phase 2+, after human OK on sandbox review):
+Live practice challenge (Phase 2+, after human OK on sandbox review). Default engine: staged-vision (recover → Claude locate → submit; never `autoFocus`):
 
 ```bash
-uv run python -m sem_hunt.practice --live --task try-hunt-particle-find
+uv run python -m sem_hunt.practice --live --task try-hunt-particle-find \
+  --trace traces/phase2-live-particle-find.jsonl \
+  --out-dir traces/phase2-live-particle-find
 ```
 
 Vendored wheel: [`vendor/semtwin-0.3.0-py3-none-any.whl`](vendor/) (CECILL-B; see `vendor/NOTICE`).

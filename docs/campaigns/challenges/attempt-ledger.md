@@ -8,10 +8,16 @@ Log every **live** practice burn (`try-hunt-*` on Bracara) — one ledger row pe
 
 | Date | Operator | Task ID | Attempt # in run | Result | Trace / notes |
 | --- | --- | --- | --- | --- | --- |
-| — | — | — | — | — | (no live burns yet) |
+| 2026-12-15 | CoarseToFine | try-hunt-particle-find | 1 | incorrect (`not at the target`); score 0; attempts_left=2; run `open` | `traces/phase2-live-particle-find.jsonl` + out-dir; staged-vision mag 600/2500 |
+| 2026-12-15 | CoarseToFine | try-hunt-particle-find | 2 | incorrect (`target not sharp`); score 0; attempts_left=1 | `traces/phase2-live-particle-find-a2.jsonl`; then run ended `budget-time` (wall) before a 3rd submit on that sample |
+| 2026-12-15 | CoarseToFine | try-hunt-particle-find | 1 (new sample after `restart`) | incorrect (`not at the target`); score 0; attempts_left=2; run `open` | `traces/phase2-live-particle-find-a3.jsonl` + out-dir; `--profile deep` grid_half=3; gate_ok; ~260 actions / ~960 s wall (~62% / ~80%) |
+| 2026-12-15 | CoarseToFine | try-hunt-particle-find | — (same restarted sample) | **no submit** — `submit_refused` (sharpness gate; also past hard action band) | `traces/phase2-live-particle-find-a3-submit.jsonl` + out-dir; `--profile deep --grid-half 1`; mid hit then gate fail; attempts_left still **2** |
 
 **Notes**
 
 - **Attempt** = one submit inside the run (practice: up to 3). Wrong submit scores 0 and consumes one attempt.
-- **Burn** / row = the whole live practice run. Restart (practice) starts a new sample / run — open a new ledger row.
+- **Try / restart** = wire `tries` on `GET /v1/scores` — each practice `POST …/restart` opens a new sample with a fresh 3-attempt budget. Do not confuse with attempts left.
+- **Resume** = `Client.start` without restart; same sample, remaining wall/actions/attempts. **Restart** = new sample + full budget (discards remaining attempts on the old sample).
+- **Burn** / row = the whole live practice run. Restart starts a new sample — open a new ledger row (or mark “new sample after restart”).
+- Client-side sharp gate / governor refuse is **not** a twin attempt — log it, but do not decrement attempts_left.
 - Never log API keys or invite codes.

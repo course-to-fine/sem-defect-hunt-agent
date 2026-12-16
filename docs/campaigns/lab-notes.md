@@ -55,6 +55,8 @@ Light chronological log of sandbox experiments. Hard numbers stay in the decisio
 
 **Setup.** New campaign [`sandbox-adversity.md`](sandbox-adversity.md): sample challenge-like `start.controls`, open sandbox (or FakeSEM `--dry-run`), `NullFocus` + `BlobHuntPolicy`, record proposed $(x, y)$ only. Soft caps $1200\,\mathrm{s}$ / $420$ actions.
 
+**Later.** Brightness `BlobHuntPolicy` was replaced by `VisionHuntPolicy` (`--engine vision`); staged-vision stays the default. See [sandbox-adversity.md](sandbox-adversity.md).
+
 **Artifacts.** `traces/adversity-try-hunt-gap-particle-<utc>/` (gitignored) after a dry-run or live sandbox invocation.
 
 **Result.** Code path landed; live trials not yet logged here.
@@ -72,6 +74,66 @@ Light chronological log of sandbox experiments. Hard numbers stay in the decisio
 **Result.** Code path landed; live Claude+twin trial not yet logged here.
 
 **Does not claim.** Twin-graded locate quality or that Claude finds in-gap particles on `soimems`.
+
+## 2026-12-15 — Practice staged-vision wire (Gate 1)
+
+**Question.** Can live practice use the same recover→Claude locate→pixel→stage path as adversity, with submit under challenge locks?
+
+**Setup.** `sem_hunt.practice --engine staged-vision` (default): dry-run FakeSEM + mock vision + submit; live uses `SemTwinSession.open_challenge` + Claude + submit. Recovery never calls `autoFocus`.
+
+**Artifacts.** Code in `src/sem_hunt/practice.py` / `staged_hunt.py` (`submit=` flag). Trace paths for Phase 2: `traces/phase2-live-particle-find.jsonl`.
+
+**Result.** Offline dry-run path green under pytest. Live Phase 2 burn logged separately in [attempt-ledger.md](challenges/attempt-ledger.md) when executed.
+
+**Does not claim.** That Claude locate quality is ready for gap-particle (Phase 3).
+
+## 2026-12-15 — Deep-profile live attempt (particle-find restart)
+
+**Question.** With manual focus + budget burn toward ~80–90% of practice caps, can one deep submit pass twin locate?
+
+**Setup.** Prior run hit `budget-time` (wall). `POST .../restart` new sample. `practice --live --profile deep --grid-half 3`. Wall metering on challenge sessions; governor soft 85% / hard 90%.
+
+**Artifacts.** `traces/phase2-live-particle-find-a3/` (refine + parked + coarse grid). ~260 actions / ~960 s wall; sharp gate passed (`focus_gain`≈1.35).
+
+**Result.** Submit incorrect: `not at the target`. Location/search still wrong despite focus OK. Stopped; 2 attempts remain on this restarted run.
+
+**Does not claim.** A solved practice particle-find.
+
+## 2026-12-15 — Deep resume refused submit (same restarted sample)
+
+**Question.** With wall already spent on the restarted sample, can a lean deep resume (`grid_half=1`) still clear the sharp gate and submit?
+
+**Setup.** Resume (no `--restart`). `practice --live --profile deep --grid-half 1`. Governor prior from twin `run.time_used` / `actions_used`.
+
+**Artifacts.** `traces/phase2-live-particle-find-a3-submit/` (+ jsonl). Mid-mag hit; refine stack laplacian far below parked; `submit_refused`.
+
+**Result.** No twin attempt spent. Totals ~381 actions / ~836 s (past hard action band). Run still open with 2 attempts left. Lesson: lean grid is not enough if focus+gate fail late; watch hard band before another deep sweep.
+
+**Does not claim.** That the proposed stage was the loose particle.
+
+## 2026-12-15 — Deep-profile sandbox rehearse (particle-find)
+
+**Question.** Does `--profile deep` (manual focus, mid/fine locate, sharp gate) produce a usable refine frame under the practice envelope without submit?
+
+**Setup.** Live sandbox adversity, task `try-hunt-particle-find`, `grid_half=2`, staged-vision deep, submit=False. Trace `traces/adversity-try-hunt-particle-find-20261216T011200Z/`.
+
+**Artifacts.** Trial `trial-000-seed944905/staged/refine.png` (+ parked/retry). ~177 actions / ~55 s instrument; focus_gain ≈ 2.0; first gate compared fast-sweep scores to long-dwell stacks (too strict) — gate logic updated to score at refine dwell.
+
+**Result.** Pipeline ran end-to-end (recover→focus→mid→refine→propose). Refine FOV was an edge/line field on that seed, not an obvious large particle — treat as plumbing OK, not locate-quality OK. Ready for attempt-3 live only after gate fix.
+
+**Does not claim.** Twin-graded sharp locate or that the proposed stage is the loose particle.
+
+## 2026-12-15 — Identity-gate sandbox validate (particle-find deep)
+
+**Question.** After mid/refine corroboration gates, does staged-vision deep refuse when mid/refine find no particle (A3 failure mode)?
+
+**Setup.** Live sandbox adversity, `mems`, `--engine staged-vision --profile deep`, `--master-seed 11`, submit=False. Closed orphan sandbox first (429). Model `claude-sonnet-5-5`.
+
+**Artifacts.** `traces/adversity-try-hunt-particle-find-20261216T020617Z/trial-000-seed133802/` (+ `report.md`). Writeup: [phase2-particle-find-sandbox-validation.md](phase2-particle-find-sandbox-validation.md).
+
+**Result.** Pipeline completed. Mid/refine hits empty on featureless FOVs; `gate_ok=false`, `answer=null` (no coarse fallback). Coarse still over-labels cells. **CONDITIONAL GO** for live resume with operator PNG veto.
+
+**Does not claim.** Twin-graded locate or that coarse hits were real particles.
 
 ## 2026-12-15 — Vision token probe (Claude)
 

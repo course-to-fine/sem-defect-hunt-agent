@@ -16,7 +16,18 @@ Bracara terms of art for contest surface area:
 | Zero-point track | **Practice challenge** / **practice run** | `try-hunt-*`; 3 attempts; restart OK; formula `"0"` | `…/challenges/{id}/start` |
 | Points track | **Scored challenge** / **scored run** | `hunt-*`; 1 attempt; no restart | same `start` |
 
-Supporting nouns: **track**, **briefing**, **start**, **run**, **restart**, **submit**. An **attempt** is one **submit** when limited — not a whole live outing. A **budget** is `time` / `actions` / `attempts` (optional `dose`). **Phase N** is our campaign gate only ([milestones.md](../campaigns/milestones.md)), not a Bracara product term. **Playtest** means organiser drafts — never our practice lane.
+Supporting nouns: **track**, **briefing**, **start**, **run**, **resume**, **restart**, **submit**, **try**. An **attempt** is one **submit** when limited — not a whole live outing. A practice **try** is one start→end (or until restart); wire `scores.tries` counts tries/restarts. A **budget** is `time` / `actions` / `attempts` (optional `dose`). **Phase N** is our campaign gate only ([milestones.md](../campaigns/milestones.md)), not a Bracara product term. **Playtest** means organiser drafts — never our practice lane.
+
+### Resume vs restart
+
+| | Resume | Restart (practice only) |
+| --- | --- | --- |
+| How | `Client.start` / `practice --live` (no `--restart`) | `POST …/restart` then `start` (`practice --restart`) |
+| Sample | Same | New |
+| Budget | Remaining wall / actions / attempts | Fresh practice envelope ($1200\,\mathrm{s}$ / 420 / 3) |
+| Ledger | Same run row | New sample / new ledger annotation |
+
+UI: ☰ Challenges detaches and pauses the UI clock; the run stays open for resume. Do not restart just to “get time back” if attempts remain on a useful sample.
 
 Internal helpers: **dry-run** = FakeSEM offline hunt (no twin); **burn** / **live burn** = informal ledger label for one live practice **run**.
 
@@ -152,6 +163,8 @@ High-level: `semtwin.Client` / `Session` (`start`, `set`, `wait`, `act`, `acquir
 | Phase 1 sandbox validate | `python -m sem_hunt.validate` |
 | Live practice challenge (Phase 2+) | `python -m sem_hunt.practice --live --task try-hunt-particle-find` |
 | Live pytest | `pytest -m live` (skips without `SEMTWIN_KEY`) |
+
+Locate engines (Claude on a live run; planted mock on dry-run): `--engine staged-vision` (default) or `--engine vision` (`VisionHuntPolicy`). [sandbox-adversity.md](../campaigns/sandbox-adversity.md).
 
 ## Related docs
 

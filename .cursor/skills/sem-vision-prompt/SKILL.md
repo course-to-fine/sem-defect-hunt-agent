@@ -19,7 +19,7 @@ Never invent tilt-corrected pixel→stage maps. Recovery must set `tilt=rot=srot
 
 - Adding or editing a **task cue** (e.g. gap-particle in electrode fingers).
 - Changing the **JSON detection schema** or coordinate wording.
-- Ensuring mosaic probe and staged hunt share the same contract.
+- Ensuring the mosaic probe, staged hunt, and `VisionHuntPolicy` share the same contract.
 
 Do **not** use this skill for median stacking, dual ETD/BSE CLI recipes, or model listing — that is anthropic-vision-defect.
 
@@ -41,7 +41,7 @@ Constants: `COORDINATE_CONTRACT`, `JSON_DETECTION_SCHEMA`, `LOCATE_PROMPT_VERSIO
 1. Add a short cue string to `_CUE_BY_VARIANT` in `vision_prompts.py` (keys: cue id and/or `try-hunt-*`).
 2. Keep cues task-specific; do **not** put geometry rules in the cue (they live in `COORDINATE_CONTRACT`).
 3. Prefer `LocatePromptSpec(task_id=…, cue_variant=…)` over free-form system text.
-4. Run `uv run pytest tests/test_vision_prompts.py tests/test_vision_detect.py`.
+4. Run `uv run pytest tests/test_vision_prompts.py tests/test_vision_detect.py tests/test_vision_hunt.py`.
 
 ## Builder API
 
@@ -65,6 +65,22 @@ bundle = build_locate_prompts(
 ```
 
 Mosaic / probe callers may keep using `vision_detect.build_vision_prompts` (wrapper).
+
+## Callers
+
+Both hunt engines use `LocatePromptSpec` and stamp `prompt_version` on the trace. Geometry is `hit_to_stage` only after `tilt=rot=srot=0`.
+
+| Caller | Frames sent | Backend |
+| --- | --- | --- |
+| Staged hunt (`--engine staged-vision`, default) | Median stack per grid site | `live_claude_vision` or `mock_planted_vision` |
+| `VisionHuntPolicy` (`--engine vision`) | The current acquire (no stack) | Same `VisionFn` |
+| `vision_detect` CLI | Prepared file or tile | `call_anthropic_vision` |
+
+Dry-run does not call the Messages API. `mock_planted_vision` projects the FakeSEM plant with the twin inverse of the map above.
+
+## Live practice note
+
+Staged hunt + deep profile may refuse submit on a local sharpness gate even when vision returns a hit — that is ops/`staged_hunt`, not a prompt-contract failure. `VisionHuntPolicy` has no sharpness gate. Practice resume/restart and ledger rules: [sem-practice-burn](../sem-practice-burn/SKILL.md).
 
 ## Agent checklist
 

@@ -29,7 +29,7 @@ Date: 2026-12-14. Offline precursor only. **Live gate is Phase 1 sandbox validat
 
 - Sign of stage↔image axes (may need flip on real twin).
 - `autoFocus` / actions locked in practice.
-- Blob threshold too strict on noisy SE images.
+- Brightness-threshold misses — **retired** with `BlobHuntPolicy` (2026-12-15). Current locate is Claude (`staged-vision` or `vision`).
 - Action budget if survey grid is large.
 
 ## Resume path (after Phase 1 sandbox OK)
@@ -42,3 +42,7 @@ uv run python -m sem_hunt.practice --live --task try-hunt-particle-find \
 ```
 
 Log the burn in [challenges/attempt-ledger.md](challenges/attempt-ledger.md).
+
+## Current code (2026-12-15)
+
+The pass row above records the 2026-12-14 FakeSEM run. `BlobHuntPolicy` (brightness threshold) is retired. Image locate is Claude: default `--engine staged-vision`, or `--engine vision` (`VisionHuntPolicy`). Dry-run uses `mock_planted_vision`. The resume command above takes the default engine.

@@ -4,6 +4,8 @@ Date: 2026-12-14. **HARD STOP** after this note — do not start Phase 2 (live p
 
 Unscored sandbox only (`Client.session()` / `POST /v1/sessions`). Do **not** call `Client.start(challenge)`, `submit`, or give-up.
 
+Visual report (embedded frames, gitignored): [`traces/phase1-sandbox/report.md`](../../traces/phase1-sandbox/report.md).
+
 Dry-run precursor: [phase0b-dry-run-review.md](phase0b-dry-run-review.md). Clock: [milestones.md](milestones.md).
 
 ## Exit criteria

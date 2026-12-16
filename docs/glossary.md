@@ -64,6 +64,10 @@ Offline hunt on [FakeSEM](#fakesem), with no twin session. [playing-field.md](re
 
 Campaign gate that keeps scored `hunt-*` tasks closed until Phase 4. [milestones.md](campaigns/milestones.md) · [playing-field.md](research/playing-field.md#modes-and-budgets-glossary)
 
+### hunt engine
+
+Which locate loop practice and sandbox adversity run. **staged-vision** (default) recovers an untilted pose, median-stacks a coarse grid, asks Claude, slews, then refines. **vision** (`VisionHuntPolicy`, `--engine vision`) asks Claude on each acquired frame and slews with the same untilted map. Dry-run substitutes a planted mock for the Messages API. The brightness policy `BlobHuntPolicy` is retired. [sandbox-adversity.md](campaigns/sandbox-adversity.md)
+
 ### locate
 
 Answer kind: stage $(x, y)$ in metres that centres the defect. [playing-field.md](research/playing-field.md#budgets)
@@ -90,11 +94,19 @@ Zero-point `try-hunt-*` run. Restarts are allowed and the score formula is `"0"`
 
 ### restart
 
-Wire flag that opens a practice challenge again on a new sample. [playing-field.md](research/playing-field.md#practice-vs-scored-challenges)
+`POST …/challenges/{id}/restart` (practice): closes the current try and opens a **new sample** with a **fresh** time / actions / attempts budget. Discards remaining attempts on the old sample. CLI: `practice --restart`. Wire `scores.tries` increments. [playing-field.md](research/playing-field.md#resume-vs-restart)
+
+### resume
+
+`Client.start` / `practice --live` **without** `--restart`: continue the open try on the same sample with remaining wall, actions, and attempts. [playing-field.md](research/playing-field.md#resume-vs-restart)
 
 ### run
 
 One outing from start until the session ends. [playing-field.md](research/playing-field.md#modes-and-budgets-glossary)
+
+### try (practice)
+
+One practice outing between start and end (or restart). Wire field `tries` on `GET /v1/scores` counts how many times the operator has opened a try (including restarts). Not the same as an **attempt** (one submit).
 
 ### sandbox
 

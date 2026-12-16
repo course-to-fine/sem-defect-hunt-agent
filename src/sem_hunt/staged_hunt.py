@@ -1,7 +1,8 @@
-"""Vision-led staged locate hunt for sandbox adversity rehearsal.
+"""Vision-led staged locate hunt.
 
-Stages: recover → coarse grid (stack + Claude) → slew → refine → propose.
-Never submits. Never starts a challenge. Autos stay off.
+Stages: recover → coarse grid (stack + Claude) → slew → refine → propose
+(or submit when ``submit=True``). Sandbox adversity keeps ``submit=False``.
+Practice live path may submit. Never starts a challenge itself. Autos stay off.
 """
 
 from __future__ import annotations
@@ -14,10 +15,17 @@ from typing import Any, Callable, Mapping, Protocol, Sequence
 import numpy as np
 
 from sem_hunt.budget import PRACTICE_BUDGET, Budget, assert_within
+from sem_hunt.budget_governor import BudgetGovernor, make_governor
 from sem_hunt.geometry import assert_untilted_for_geometry, hit_to_stage, pose_is_untilted
 from sem_hunt.imaging import acquire_stack, save_png16
+from sem_hunt.manual_focus import ManualFocusConfig, ManualFocusSweep, laplacian_variance
 from sem_hunt.recovery import recover_pose
 from sem_hunt.trace import TraceLogger
+from sem_hunt.vision_filter import (
+    cluster_consensus,
+    filter_geometry_hits,
+    hit_rank_physical,
+)
 from sem_hunt.vision_detect import (
     VisionHit,
     add_usage,
@@ -34,9 +42,12 @@ from sem_hunt.vision_prompts import (
 
 DEFAULT_COARSE_MAG = 600.0
 DEFAULT_REFINE_MAG = 2500.0
+DEFAULT_MID_MAG = 1000.0
 DEFAULT_STACK_FRAMES = 2
 DEFAULT_GRID_HALF = 1  # 3×3
 DEFAULT_MODEL = "claude-sonnet-5-5"
+DEFAULT_MIN_RADIUS_PX = 8.0
+DEFAULT_SHARP_RATIO = 1.15  # best / baseline after focus
 
 
 class _HuntSession(Protocol):
@@ -54,6 +65,8 @@ class _HuntSession(Protocol):
 
     def get_controls(self) -> Mapping[str, Any]: ...
 
+    def submit(self, **answer: float) -> Mapping[str, Any]: ...
+
     def close(self) -> None: ...
 
 
@@ -68,17 +81,93 @@ VisionFn = Callable[
 class StagedHuntConfig:
     task_id: str = "try-hunt-gap-particle"
     budget: Budget = PRACTICE_BUDGET
+    profile: str = "default"  # or "deep"
     coarse_mag: float = DEFAULT_COARSE_MAG
+    mid_mag: float = DEFAULT_MID_MAG
     refine_mag: float = DEFAULT_REFINE_MAG
     stack_frames: int = DEFAULT_STACK_FRAMES
+    refine_stack_frames: int = DEFAULT_STACK_FRAMES
     grid_half: int = DEFAULT_GRID_HALF
     detector: str = "etd"
     hv: float = 15000.0
     dwell_s: float = 1.0e-6
+    refine_dwell_s: float = 5.0e-6
     model: str = DEFAULT_MODEL
     beam_shift_reset: bool = True
     briefing: str = ""
     out_dir: Path | None = None
+    manual_focus: bool = False
+    prefer_largest: bool = False
+    min_radius_px: float = DEFAULT_MIN_RADIUS_PX
+    min_confidence: float = 0.35
+    min_extent_px: float = 15.0  # twin accept: ≥15 px across at submit
+    sharp_ratio: float = DEFAULT_SHARP_RATIO
+    burn_to_target: bool = False
+    governor: BudgetGovernor | None = None
+    reject_geometry: bool = False
+    require_mid_hit: bool = False
+    require_refine_hit: bool = False
+    consensus_um: float = 5.0
+    dual_detector_confirm: bool = False
+
+
+def deep_hunt_config(**overrides: Any) -> StagedHuntConfig:
+    """Budgeted sharp-locate profile (~80–90% practice envelope)."""
+    base = dict(
+        profile="deep",
+        coarse_mag=150.0,
+        mid_mag=1000.0,
+        refine_mag=2000.0,
+        grid_half=2,
+        stack_frames=2,
+        refine_stack_frames=6,
+        dwell_s=0.5e-6,
+        refine_dwell_s=5.0e-6,
+        manual_focus=True,
+        prefer_largest=True,
+        burn_to_target=True,
+        min_radius_px=8.0,
+        min_confidence=0.35,
+        min_extent_px=15.0,
+        sharp_ratio=1.15,
+        reject_geometry=True,
+        require_mid_hit=True,
+        require_refine_hit=True,
+        consensus_um=5.0,
+        dual_detector_confirm=True,
+        governor=make_governor(use_phase2_prior=True),
+    )
+    base.update(overrides)
+    return StagedHuntConfig(**base)
+
+
+def _hit_rank(conv: Mapping[str, Any], *, prefer_largest: bool) -> float:
+    size, conf = hit_rank_physical(conv, prefer_largest=prefer_largest)
+    # Single float for comparisons: size dominates when prefer_largest.
+    if prefer_largest:
+        return size * 1e12 + conf
+    return conf * 1e6 + size * 1e12
+
+
+def _extent_px(conv: Mapping[str, Any]) -> float:
+    return 2.0 * float(conv.get("radius_px") or 0.0)
+
+
+def _apply_hit_filters(
+    hits: Sequence[Mapping[str, Any]],
+    *,
+    cfg: StagedHuntConfig,
+    pixel: float | None = None,
+) -> list[dict[str, Any]]:
+    enriched: list[dict[str, Any]] = []
+    for h in hits:
+        d = dict(h)
+        if pixel is not None and d.get("pixel") is None:
+            d["pixel"] = float(pixel)
+        enriched.append(d)
+    if cfg.reject_geometry:
+        return filter_geometry_hits(enriched, reject_geometry=True)
+    return enriched
 
 
 @dataclass
@@ -222,28 +311,59 @@ def run_staged_hunt(
     vision: VisionFn | None = None,
     logger: TraceLogger | None = None,
     schema: Mapping[str, Any] | None = None,
+    submit: bool = False,
 ) -> dict[str, Any]:
-    """Execute recover → coarse → slew → refine → propose (no submit)."""
+    """Execute recover → coarse → slew → refine → propose (or submit).
+
+    When ``submit`` is False (sandbox rehearsal), only log ``proposed_answer``.
+    When True, reserve one action and call ``session.submit(x=…, y=…)``.
+    Deep profile adds manual focus, mid-mag pass, sharpness gate, and budget burn.
+    """
     cfg = config or StagedHuntConfig()
     log = logger or TraceLogger(also_stdout=False)
     if vision is None:
         raise ValueError("vision backend required (live_claude_vision or mock_planted_vision)")
 
     budget = cfg.budget
+    gov = cfg.governor
+    reserve = 1 if submit else 0
     stages: list[StageMeter] = []
     usage_total: dict[str, int] = {}
     conversions: list[dict[str, Any]] = []
+    focus_notes: dict[str, Any] = {}
+    sharp_notes: dict[str, Any] = {}
     out_dir = Path(cfg.out_dir) if cfg.out_dir else None
     if out_dir is not None:
         out_dir.mkdir(parents=True, exist_ok=True)
 
+    def _total_a() -> int:
+        return gov.total_actions(session.actions_used) if gov else session.actions_used
+
+    def _total_t() -> float:
+        return gov.total_time_s(session.time_s_used) if gov else session.time_s_used
+
     def _within() -> None:
+        # Absolute practice envelope (prior+session when governor present).
         assert_within(
+            _total_a() if gov else session.actions_used,
+            _total_t() if gov else session.time_s_used,
+            budget,
+            reserve_submit=reserve,
+        )
+        if gov is not None and gov.past_hard(session.actions_used, session.time_s_used):
+            raise RuntimeError(
+                f"past hard budget band: actions={_total_a()} time={_total_t():.1f}s"
+            )
+
+    def _can_focus_step() -> bool:
+        if gov is None:
+            return True
+        return gov.can_spend(
             session.actions_used,
             session.time_s_used,
-            budget,
-            reserve_submit=0,
-        )
+            extra_actions=1,
+            reserve_submit=reserve,
+        ) and not gov.past_hard(session.actions_used, session.time_s_used)
 
     # --- Stage 1: recover ---
     m = _start_meter(session, "recover")
@@ -345,6 +465,7 @@ def run_staged_hunt(
                 + "\n",
                 encoding="utf-8",
             )
+        raw_convs: list[dict[str, Any]] = []
         for hit in hits:
             conv = hit_to_stage(
                 hit.u,
@@ -358,35 +479,58 @@ def run_staged_hunt(
             )
             conv["confidence"] = hit.confidence
             conv["label"] = hit.label
+            conv["note"] = hit.note
             conv["radius_px"] = hit.radius_px
+            conv["pixel"] = pixel
             conv["prompt_version"] = LOCATE_PROMPT_VERSION
             conv["cell"] = i
             conversions.append(conv)
-            coarse_hits.append(conv)
-            if best is None or float(hit.confidence) > float(best.get("confidence", 0)):
-                best = conv
+            raw_convs.append(conv)
+        filtered = _apply_hit_filters(raw_convs, cfg=cfg, pixel=pixel)
+        coarse_hits.extend(filtered)
 
-    m.notes = {"grid_n": len(grid), "n_hits": len(coarse_hits)}
+    weak_consensus = False
+    if coarse_hits:
+        best, strong, cluster = cluster_consensus(
+            coarse_hits, consensus_um=float(cfg.consensus_um)
+        )
+        weak_consensus = not strong
+        if best is not None:
+            best = dict(best)
+            best["weak_consensus"] = weak_consensus
+            best["consensus_n"] = len(cluster)
+
+    m.notes = {
+        "grid_n": len(grid),
+        "n_hits": len(coarse_hits),
+        "prefer_largest": cfg.prefer_largest,
+        "reject_geometry": cfg.reject_geometry,
+        "weak_consensus": weak_consensus,
+    }
     m.close(session)
     stages.append(m)
 
     if best is None:
         return _result(
             ok=False,
-            error="no vision hits on coarse grid",
+            error="no vision hits on coarse grid (after geometry filter)",
             stages=stages,
             usage=usage_total,
             conversions=conversions,
             session=session,
             config=cfg,
             proposed=None,
+            governor=gov,
         )
 
-    # --- Stage 3: slew ---
+    # --- Stage 3: slew to coarse best ---
     m = _start_meter(session, "slew")
     _within()
     session.set(stageX=float(best["stage_x"]), stageY=float(best["stage_y"]))
-    m.notes = {"target": {"x": best["stage_x"], "y": best["stage_y"]}}
+    m.notes = {
+        "target": {"x": best["stage_x"], "y": best["stage_y"]},
+        "weak_consensus": weak_consensus,
+    }
     m.close(session)
     stages.append(m)
     log.event(
@@ -396,20 +540,256 @@ def run_staged_hunt(
         time_s_used=session.time_s_used,
     )
 
-    # --- Stage 4: refine ---
-    m = _start_meter(session, "refine")
+    # --- Stage 3b: manual focus at candidate (deep) ---
+    if cfg.manual_focus:
+        m = _start_meter(session, "focus_coarse")
+        try:
+            _within()
+            session.set(mag=float(cfg.coarse_mag), dwell=float(cfg.dwell_s))
+            focuser = ManualFocusSweep(
+                config=ManualFocusConfig(
+                    coarse_steps=13 if cfg.profile == "deep" else 7,
+                    fine_steps=9 if cfg.profile == "deep" else 5,
+                    do_stig=cfg.profile == "deep",
+                    dwell_s=float(cfg.dwell_s),
+                ),
+                logger=log,
+                can_continue=_can_focus_step,
+            )
+            focus_result = focuser.run(session)
+            focus_notes["coarse"] = focus_result.as_dict()
+            m.notes = focus_result.as_dict()
+        except RuntimeError as exc:
+            m.notes["soft_stop"] = str(exc)
+        m.close(session)
+        stages.append(m)
+
+    # --- Stage 4a: optional mid-mag relocate (deep) ---
     proposed: dict[str, float] | None = None
+    refine_best: dict[str, Any] | None = None
+    identity_fail: str | None = None
+    if cfg.profile == "deep":
+        m = _start_meter(session, "mid_refine")
+        try:
+            _within()
+            session.set(
+                mag=float(cfg.mid_mag),
+                detector=cfg.detector,
+                hv=float(cfg.hv),
+                dwell=float(cfg.dwell_s),
+            )
+            stack = acquire_stack(session, cfg.stack_frames, method="median")
+            gray = stack.combined
+            ro = dict(stack.readouts)
+            if out_dir is not None:
+                save_png16(out_dir / "mid_refine.png", gray)
+            assert_untilted_for_geometry(session.get_controls())
+            h, w = int(gray.shape[0]), int(gray.shape[1])
+            pixel = float(ro.get("pixel") or (float(ro.get("hfw", 0.127 / cfg.mid_mag)) / w))
+            spec = LocatePromptSpec(
+                task_id=cfg.task_id,
+                briefing=cfg.briefing,
+                width_px=w,
+                height_px=h,
+                detectors=(cfg.detector,),
+                mag=float(cfg.mid_mag),
+                hfw_m=float(ro.get("hfw") or (0.127 / cfg.mid_mag)),
+                pixel_m=pixel,
+                stage_x_m=float(ro.get("stageX", best["stage_x"])),
+                stage_y_m=float(ro.get("stageY", best["stage_y"])),
+            )
+            hits, usage, raw = vision(gray, spec, ro)
+            usage_total = add_usage(usage_total, usage)
+            log.event(
+                "vision_mid",
+                {"n_hits": len(hits), "usage": usage, "prompt_version": LOCATE_PROMPT_VERSION},
+                actions_used=session.actions_used,
+                time_s_used=session.time_s_used,
+            )
+            if out_dir is not None:
+                (out_dir / "mid_refine_raw.json").write_text(
+                    json.dumps(
+                        {"raw": raw, "usage": usage, "hits": [h.as_dict() for h in hits]},
+                        indent=2,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+            mid_convs: list[dict[str, Any]] = []
+            for hit in hits:
+                conv = hit_to_stage(
+                    hit.u,
+                    hit.v,
+                    stage_x=float(ro.get("stageX", best["stage_x"])),
+                    stage_y=float(ro.get("stageY", best["stage_y"])),
+                    pixel=pixel,
+                    width=w,
+                    height=h,
+                    pose=session.get_controls(),
+                )
+                conv["confidence"] = hit.confidence
+                conv["label"] = hit.label
+                conv["note"] = hit.note
+                conv["radius_px"] = hit.radius_px
+                conv["pixel"] = pixel
+                conv["phase"] = "mid"
+                conversions.append(conv)
+                mid_convs.append(conv)
+            mid_filtered = _apply_hit_filters(mid_convs, cfg=cfg, pixel=pixel)
+            mid_best, _, _ = cluster_consensus(
+                mid_filtered, consensus_um=float(cfg.consensus_um)
+            )
+            # Dual-detector confirm at mid FOV (ETD then BSE).
+            if cfg.dual_detector_confirm and _can_focus_step():
+                alt = "bse" if str(cfg.detector).lower() != "bse" else "etd"
+                session.set(detector=alt, mag=float(cfg.mid_mag))
+                stack_b = acquire_stack(session, cfg.stack_frames, method="median")
+                gray_b = stack_b.combined
+                ro_b = dict(stack_b.readouts)
+                if out_dir is not None:
+                    save_png16(out_dir / f"mid_refine_{alt}.png", gray_b)
+                hb, wb = int(gray_b.shape[0]), int(gray_b.shape[1])
+                pix_b = float(
+                    ro_b.get("pixel") or (float(ro_b.get("hfw", 0.127 / cfg.mid_mag)) / wb)
+                )
+                spec_b = LocatePromptSpec(
+                    task_id=cfg.task_id,
+                    briefing=cfg.briefing,
+                    width_px=wb,
+                    height_px=hb,
+                    detectors=(alt,),
+                    mag=float(cfg.mid_mag),
+                    hfw_m=float(ro_b.get("hfw") or (0.127 / cfg.mid_mag)),
+                    pixel_m=pix_b,
+                    stage_x_m=float(ro_b.get("stageX", best["stage_x"])),
+                    stage_y_m=float(ro_b.get("stageY", best["stage_y"])),
+                )
+                hits_b, usage_b, raw_b = vision(gray_b, spec_b, ro_b)
+                usage_total = add_usage(usage_total, usage_b)
+                log.event(
+                    "vision_mid_dual",
+                    {
+                        "detector": alt,
+                        "n_hits": len(hits_b),
+                        "usage": usage_b,
+                        "prompt_version": LOCATE_PROMPT_VERSION,
+                    },
+                    actions_used=session.actions_used,
+                    time_s_used=session.time_s_used,
+                )
+                if out_dir is not None:
+                    (out_dir / f"mid_refine_{alt}_raw.json").write_text(
+                        json.dumps(
+                            {
+                                "raw": raw_b,
+                                "usage": usage_b,
+                                "hits": [hh.as_dict() for hh in hits_b],
+                            },
+                            indent=2,
+                        )
+                        + "\n",
+                        encoding="utf-8",
+                    )
+                dual_convs: list[dict[str, Any]] = []
+                for hit in hits_b:
+                    conv = hit_to_stage(
+                        hit.u,
+                        hit.v,
+                        stage_x=float(ro_b.get("stageX", best["stage_x"])),
+                        stage_y=float(ro_b.get("stageY", best["stage_y"])),
+                        pixel=pix_b,
+                        width=wb,
+                        height=hb,
+                        pose=session.get_controls(),
+                    )
+                    conv["confidence"] = hit.confidence
+                    conv["label"] = hit.label
+                    conv["note"] = hit.note
+                    conv["radius_px"] = hit.radius_px
+                    conv["pixel"] = pix_b
+                    conv["phase"] = f"mid_{alt}"
+                    conversions.append(conv)
+                    dual_convs.append(conv)
+                dual_f = _apply_hit_filters(dual_convs, cfg=cfg, pixel=pix_b)
+                dual_best, _, _ = cluster_consensus(
+                    dual_f, consensus_um=float(cfg.consensus_um)
+                )
+                m.notes["dual_detector"] = alt
+                m.notes["dual_hit"] = dual_best
+                # Prefer primary mid_best; if missing, use dual.
+                if mid_best is None and dual_best is not None:
+                    mid_best = dual_best
+                session.set(detector=cfg.detector)
+
+            if mid_best is not None:
+                session.set(
+                    stageX=float(mid_best["stage_x"]),
+                    stageY=float(mid_best["stage_y"]),
+                )
+                best = mid_best
+                m.notes["mid_hit"] = mid_best
+            elif cfg.require_mid_hit:
+                m.notes["mid_miss"] = True
+                identity_fail = "mid vision returned no particle-like hit"
+            if cfg.manual_focus and _can_focus_step():
+                focuser = ManualFocusSweep(
+                    config=ManualFocusConfig(
+                        coarse_steps=7,
+                        fine_steps=9,
+                        do_stig=True,
+                        dwell_s=float(cfg.dwell_s),
+                    ),
+                    logger=log,
+                    can_continue=_can_focus_step,
+                )
+                fr = focuser.run(session)
+                focus_notes["mid"] = fr.as_dict()
+                m.notes["focus"] = fr.as_dict()
+        except RuntimeError as exc:
+            m.notes["soft_stop"] = str(exc)
+        m.close(session)
+        stages.append(m)
+
+    # --- Stage 4b: fine refine ---
+    m = _start_meter(session, "refine")
     try:
         _within()
+        refine_dwell = float(cfg.refine_dwell_s if cfg.profile == "deep" else cfg.dwell_s)
+        refine_n = int(cfg.refine_stack_frames if cfg.profile == "deep" else cfg.stack_frames)
         session.set(
             mag=float(cfg.refine_mag),
             detector=cfg.detector,
             hv=float(cfg.hv),
-            dwell=float(cfg.dwell_s),
+            dwell=refine_dwell,
         )
-        stack = acquire_stack(session, cfg.stack_frames, method="median")
+        parked_sharp = 0.0
+        if cfg.manual_focus and _can_focus_step():
+            focuser = ManualFocusSweep(
+                config=ManualFocusConfig(
+                    coarse_steps=9 if cfg.profile == "deep" else 5,
+                    fine_steps=11 if cfg.profile == "deep" else 5,
+                    do_stig=cfg.profile == "deep",
+                    dwell_s=min(refine_dwell, 1.0e-6),
+                ),
+                logger=log,
+                can_continue=_can_focus_step,
+            )
+            fr = focuser.run(session)
+            focus_notes["fine"] = fr.as_dict()
+            m.notes["focus"] = fr.as_dict()
+            # Score sharpness at the *refine* dwell (sweep used fast frames).
+            session.set(dwell=refine_dwell)
+            park_img, _ = session.acquire()
+            parked_sharp = laplacian_variance(park_img)
+            sharp_notes["parked_laplacian"] = parked_sharp
+            if out_dir is not None:
+                save_png16(out_dir / "refine_parked.png", park_img)
+
+        stack = acquire_stack(session, refine_n, method="median")
         gray = stack.combined
         ro = dict(stack.readouts)
+        sharp_score = laplacian_variance(gray)
+        sharp_notes["refine_laplacian"] = sharp_score
         if out_dir is not None:
             save_png16(out_dir / "refine.png", gray)
         assert_untilted_for_geometry(session.get_controls())
@@ -435,17 +815,26 @@ def run_staged_hunt(
                 "n_hits": len(hits),
                 "usage": usage,
                 "prompt_version": LOCATE_PROMPT_VERSION,
+                "sharp_laplacian": sharp_score,
             },
             actions_used=session.actions_used,
             time_s_used=session.time_s_used,
         )
         if out_dir is not None:
             (out_dir / "refine_raw.json").write_text(
-                json.dumps({"raw": raw, "usage": usage, "hits": [h.as_dict() for h in hits]}, indent=2)
+                json.dumps(
+                    {
+                        "raw": raw,
+                        "usage": usage,
+                        "hits": [hh.as_dict() for hh in hits],
+                        "sharp_laplacian": sharp_score,
+                    },
+                    indent=2,
+                )
                 + "\n",
                 encoding="utf-8",
             )
-        refine_best: dict[str, Any] | None = None
+        refine_convs: list[dict[str, Any]] = []
         for hit in hits:
             conv = hit_to_stage(
                 hit.u,
@@ -459,12 +848,17 @@ def run_staged_hunt(
             )
             conv["confidence"] = hit.confidence
             conv["label"] = hit.label
+            conv["note"] = hit.note
             conv["radius_px"] = hit.radius_px
+            conv["pixel"] = pixel
             conv["prompt_version"] = LOCATE_PROMPT_VERSION
             conv["phase"] = "refine"
             conversions.append(conv)
-            if refine_best is None or hit.confidence > float(refine_best.get("confidence", 0)):
-                refine_best = conv
+            refine_convs.append(conv)
+        refine_filtered = _apply_hit_filters(refine_convs, cfg=cfg, pixel=pixel)
+        refine_best, _, _ = cluster_consensus(
+            refine_filtered, consensus_um=float(cfg.consensus_um)
+        )
         if refine_best is not None:
             _within()
             session.set(
@@ -477,31 +871,212 @@ def run_staged_hunt(
             }
             m.notes["refine_hit"] = refine_best
         else:
-            # Fall back to coarse centre.
-            proposed = {"x": float(best["stage_x"]), "y": float(best["stage_y"])}
-            m.notes["fallback"] = "coarse_best"
+            # Never fall back to coarse for submit when require_refine_hit.
+            if cfg.require_refine_hit:
+                identity_fail = identity_fail or "refine vision returned no particle-like hit"
+                m.notes["fallback"] = "refused_no_refine_hit"
+                proposed = None
+            else:
+                proposed = {"x": float(best["stage_x"]), "y": float(best["stage_y"])}
+                m.notes["fallback"] = "coarse_best"
     except RuntimeError as exc:
         m.notes["soft_stop"] = str(exc)
-        if proposed is None:
+        if proposed is None and not cfg.require_refine_hit:
             proposed = {"x": float(best["stage_x"]), "y": float(best["stage_y"])}
     m.close(session)
     stages.append(m)
 
-    # --- Stage 5: propose ---
-    m = _start_meter(session, "propose")
+    # --- Sharpness / size gate ---
+    gate_ok = True
+    gate_reasons: list[str] = []
+    baseline = 0.0
+    for key in ("fine", "mid", "coarse"):
+        block = focus_notes.get(key) or {}
+        if block.get("baseline_score"):
+            baseline = float(block["baseline_score"])
+            break
+    best_focus_score = 0.0
+    for key in ("fine", "mid", "coarse"):
+        block = focus_notes.get(key) or {}
+        if block.get("best_score"):
+            best_focus_score = max(best_focus_score, float(block["best_score"]))
+    refine_lap = float(sharp_notes.get("refine_laplacian") or 0.0)
+    if cfg.manual_focus and baseline > 0:
+        focus_gain = best_focus_score / baseline if baseline > 0 else 1.0
+        sharp_notes["focus_gain"] = focus_gain
+        parked = float(sharp_notes.get("parked_laplacian") or 0.0)
+        # Prefer parked (same dwell as refine) over fast-sweep scores.
+        ref_sharp = parked if parked > 0 else best_focus_score
+        if focus_gain >= cfg.sharp_ratio or (
+            parked > 0 and parked >= baseline * 0.9
+        ):
+            # Stacking smooths high-freq — allow drop vs parked single frame.
+            if refine_lap < ref_sharp * 0.35:
+                if cfg.profile == "deep" and _can_focus_step():
+                    m = _start_meter(session, "focus_retry")
+                    focuser = ManualFocusSweep(
+                        config=ManualFocusConfig(
+                            coarse_steps=5, fine_steps=11, do_stig=True
+                        ),
+                        logger=log,
+                        can_continue=_can_focus_step,
+                    )
+                    fr = focuser.run(session)
+                    focus_notes["retry"] = fr.as_dict()
+                    session.set(dwell=float(cfg.refine_dwell_s))
+                    park_img, _ = session.acquire()
+                    parked = laplacian_variance(park_img)
+                    sharp_notes["parked_laplacian_retry"] = parked
+                    stack = acquire_stack(
+                        session, max(2, cfg.refine_stack_frames // 2), method="median"
+                    )
+                    gray = stack.combined
+                    refine_lap = laplacian_variance(gray)
+                    sharp_notes["refine_laplacian_retry"] = refine_lap
+                    if out_dir is not None:
+                        save_png16(out_dir / "refine_retry.png", gray)
+                    m.notes = fr.as_dict()
+                    m.close(session)
+                    stages.append(m)
+                    ref_sharp = parked if parked > 0 else ref_sharp
+                if refine_lap < ref_sharp * 0.35:
+                    gate_ok = False
+                    gate_reasons.append(
+                        f"sharpness gate: refine={refine_lap:.3g} < 0.35×ref="
+                        f"{ref_sharp:.3g} (gain={focus_gain:.2f})"
+                    )
+        elif focus_gain < 0.85 and parked > 0 and parked < baseline * 0.85:
+            gate_ok = False
+            gate_reasons.append(
+                f"focus worsened sharpness: gain={focus_gain:.2f} parked={parked:.3g}"
+            )
+        # else: flat metric (e.g. FakeSEM) — allow; twin judges live sharpness
+    if identity_fail:
+        gate_ok = False
+        gate_reasons.append(identity_fail)
+    if cfg.require_refine_hit and refine_best is None:
+        gate_ok = False
+        gate_reasons.append("require_refine_hit but refine_best is None")
+    if cfg.require_mid_hit and cfg.profile == "deep" and identity_fail and "mid" in identity_fail:
+        gate_ok = False
+    if refine_best is not None:
+        if float(refine_best.get("radius_px") or 0) < cfg.min_radius_px:
+            gate_ok = False
+            gate_reasons.append(
+                f"radius {refine_best.get('radius_px')} < min {cfg.min_radius_px}"
+            )
+        if _extent_px(refine_best) < float(cfg.min_extent_px):
+            gate_ok = False
+            gate_reasons.append(
+                f"extent {_extent_px(refine_best):.1f}px < min {cfg.min_extent_px}"
+            )
+        if float(refine_best.get("confidence") or 0) < cfg.min_confidence:
+            gate_ok = False
+            gate_reasons.append(
+                f"confidence {refine_best.get('confidence')} < min {cfg.min_confidence}"
+            )
+    if weak_consensus and cfg.profile == "deep":
+        sharp_notes["weak_consensus"] = True
+    sharp_notes["gate_ok"] = gate_ok
+    sharp_notes["gate_reasons"] = gate_reasons
+    sharp_notes["baseline"] = baseline
+    sharp_notes["best_focus_score"] = best_focus_score
+    sharp_notes["identity_fail"] = identity_fail
     log.event(
-        "proposed_answer",
-        {"answer": proposed, "prompt_version": LOCATE_PROMPT_VERSION},
+        "sharp_gate",
+        sharp_notes,
         actions_used=session.actions_used,
         time_s_used=session.time_s_used,
     )
-    m.notes = {"answer": proposed}
+
+    # Burn remaining time/actions toward 80% if gated and under target (deep).
+    if (
+        cfg.burn_to_target
+        and gate_ok
+        and gov is not None
+        and gov.under_target(session.actions_used, session.time_s_used)
+        and not gov.past_soft(session.actions_used, session.time_s_used)
+    ):
+        m = _start_meter(session, "burn_snr")
+        try:
+            while (
+                gov.under_target(session.actions_used, session.time_s_used)
+                and not gov.past_soft(session.actions_used, session.time_s_used)
+                and _can_focus_step()
+            ):
+                session.set(dwell=float(cfg.refine_dwell_s), mag=float(cfg.refine_mag))
+                acquire_stack(session, 2, method="median")
+                if gov.past_soft(session.actions_used, session.time_s_used):
+                    break
+        except RuntimeError as exc:
+            m.notes["soft_stop"] = str(exc)
+        m.notes["governor"] = gov.as_dict(session.actions_used, session.time_s_used)
+        m.close(session)
+        stages.append(m)
+
+    # --- Stage 5: propose or submit ---
+    submit_result: Mapping[str, Any] | None = None
+    submitted = False
+    m = _start_meter(session, "submit" if submit else "propose")
+    refuse_submit = False
+    refuse_reason = ""
+    if submit and proposed is not None:
+        if not gate_ok:
+            refuse_submit = True
+            refuse_reason = "; ".join(gate_reasons) or "sharpness/size gate failed"
+        elif gov is not None:
+            ok_sub, reason = gov.allow_submit(session.actions_used, session.time_s_used)
+            if not ok_sub:
+                refuse_submit = True
+                refuse_reason = reason
+        if refuse_submit:
+            log.event(
+                "submit_refused",
+                {"answer": proposed, "reason": refuse_reason, "sharp": sharp_notes},
+                actions_used=session.actions_used,
+                time_s_used=session.time_s_used,
+            )
+            m.notes = {"answer": proposed, "refused": refuse_reason}
+        else:
+            assert_within(
+                _total_a() if gov else session.actions_used,
+                _total_t() if gov else session.time_s_used,
+                budget,
+                for_submit=True,
+            )
+            submit_result = session.submit(x=float(proposed["x"]), y=float(proposed["y"]))
+            submitted = True
+            log.event(
+                "submit",
+                {
+                    "answer": proposed,
+                    "result": dict(submit_result),
+                    "prompt_version": LOCATE_PROMPT_VERSION,
+                    "sharp": sharp_notes,
+                },
+                actions_used=session.actions_used,
+                time_s_used=session.time_s_used,
+            )
+            m.notes = {"answer": proposed, "result": dict(submit_result)}
+    else:
+        log.event(
+            "proposed_answer",
+            {
+                "answer": proposed,
+                "prompt_version": LOCATE_PROMPT_VERSION,
+                "sharp": sharp_notes,
+                "gate_ok": gate_ok,
+            },
+            actions_used=session.actions_used,
+            time_s_used=session.time_s_used,
+        )
+        m.notes = {"answer": proposed, "gate_ok": gate_ok, "gate_reasons": gate_reasons}
     m.close(session)
     stages.append(m)
 
     return _result(
-        ok=True,
-        error=None,
+        ok=True if (not submit or submitted or not refuse_submit) else False,
+        error=refuse_reason or None,
         stages=stages,
         usage=usage_total,
         conversions=conversions,
@@ -509,6 +1084,11 @@ def run_staged_hunt(
         config=cfg,
         proposed=proposed,
         recovery=recovery.as_dict(),
+        submitted=submitted,
+        submit_result=submit_result,
+        governor=gov,
+        focus=focus_notes,
+        sharp=sharp_notes,
     )
 
 
@@ -523,14 +1103,25 @@ def _result(
     config: StagedHuntConfig,
     proposed: Mapping[str, float] | None = None,
     recovery: Mapping[str, Any] | None = None,
+    submitted: bool = False,
+    submit_result: Mapping[str, Any] | None = None,
+    governor: BudgetGovernor | None = None,
+    focus: Mapping[str, Any] | None = None,
+    sharp: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     stage_dicts = [s.as_dict() for s in stages]
+    gov_dict = None
+    if governor is not None:
+        gov_dict = governor.as_dict(session.actions_used, session.time_s_used)
     return {
         "ok": ok,
         "proposed": True if proposed else False,
+        "submitted": submitted,
         "answer": dict(proposed) if proposed else None,
+        "submit_result": dict(submit_result) if submit_result else None,
         "error": error,
         "engine": "staged-vision",
+        "profile": config.profile,
         "task_id": config.task_id,
         "prompt_version": LOCATE_PROMPT_VERSION,
         "actions_used": session.actions_used,
@@ -539,6 +1130,9 @@ def _result(
         "vision_usage": dict(usage),
         "conversions": [dict(c) for c in conversions],
         "recovery": dict(recovery) if recovery else None,
+        "focus": dict(focus) if focus else None,
+        "sharp": dict(sharp) if sharp else None,
+        "governor": gov_dict,
         "budget": {
             "time_s": config.budget.time_s,
             "actions": config.budget.actions,

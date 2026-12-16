@@ -42,7 +42,17 @@ _GAP_PARTICLE_CUE = (
     "Locate a particle smaller than 1 µm in a gap between MEMS / SOI electrode "
     "fingers. Prefer a compact foreign body sitting in the gap — not the "
     "electrode edges, finger tips, or regular etch scallops. Ignore dust far "
-    "from finger gaps when a clearer in-gap candidate exists."
+    "from finger gaps when a clearer in-gap candidate exists. Reject bright "
+    "pad corners, finger tips, and etch scallops that are not in a finger gap."
+)
+
+_PARTICLE_FIND_CUE = (
+    "Locate the centre of the large loose particle on the sample. Prefer an "
+    "isolated compact foreign body (bead, oval blob, debris) sitting on or "
+    "above the patterned surface — clearly larger than dust speckles. "
+    "Reject die geometry: pad corners, L-junctions, track edges, etched "
+    "windows, finger tips, and bright rectilinear borders. Do not report an "
+    "edge or corner as the particle. Report the particle centre only."
 )
 
 _CUE_BY_VARIANT: Mapping[str, str] = {
@@ -50,6 +60,8 @@ _CUE_BY_VARIANT: Mapping[str, str] = {
     "contaminant": _GENERIC_CUE,
     "gap_particle": _GAP_PARTICLE_CUE,
     "try-hunt-gap-particle": _GAP_PARTICLE_CUE,
+    "particle_find": _PARTICLE_FIND_CUE,
+    "try-hunt-particle-find": _PARTICLE_FIND_CUE,
 }
 
 
@@ -74,8 +86,10 @@ class LocatePromptSpec:
         key = (self.cue_variant or self.task_id or "generic").strip()
         if key in _CUE_BY_VARIANT:
             return _CUE_BY_VARIANT[key]
-        if key.startswith("try-hunt-gap"):
+        if key.startswith("try-hunt-gap") or key.startswith("hunt-gap"):
             return _GAP_PARTICLE_CUE
+        if key.startswith("try-hunt-particle") or key.startswith("hunt-particle"):
+            return _PARTICLE_FIND_CUE
         return _GENERIC_CUE
 
 

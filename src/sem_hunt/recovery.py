@@ -75,6 +75,8 @@ def recover_pose(
         "tilt": 0.0,
         "rot": 0.0,
         "srot": 0.0,
+        "stigX": 0.0,
+        "stigY": 0.0,
     }
     if wd is not None:
         controls["focus"] = wd

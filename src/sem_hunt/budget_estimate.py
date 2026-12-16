@@ -313,7 +313,8 @@ def estimate_vision_hunt(
     slew_sets: int = 2,
     vision_calls_per_cell: int = 1,
     refine_vision_calls: int = 1,
-    frame_instrument_s: float = 0.5,
+    # Live adversity staged-vision ~2026-12-16: ~30 s / ~21 frames ≈ 1.4 s/frame.
+    frame_instrument_s: float = 1.4,
     extra_assumptions: Mapping[str, Any] | None = None,
 ) -> Estimate:
     """Preflight for staged vision hunt (recover → coarse → slew → refine).

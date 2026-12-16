@@ -1,8 +1,9 @@
 """Sandbox adversity campaign: challenge-like starts without Client.start / submit.
 
 Default rehearsal target is ``try-hunt-gap-particle`` (specimen ``soimems``,
-practice budget, locate ``(x, y)``). Default engine is vision-led staged hunt;
-``--engine blob`` keeps the classical FakeSEM-friendly path.
+practice budget, locate ``(x, y)``). Default engine is vision-led staged hunt.
+``--engine vision`` is frame-by-frame Claude locate (``VisionHuntPolicy``);
+dry-run uses the planted mock instead of the Messages API.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from sem_hunt.budget import PRACTICE_BUDGET, Budget
 from sem_hunt.budget_estimate import estimate_vision_hunt, format_estimate_report, reconcile
 from sem_hunt.focus import NullFocus
 from sem_hunt.imaging import save_png16
-from sem_hunt.policy import BlobHuntPolicy
+from sem_hunt.policy import VisionHuntPolicy
 from sem_hunt.staged_hunt import (
     StagedHuntConfig,
     live_claude_vision,
@@ -40,6 +41,7 @@ from sem_hunt.vision_detect import load_challenge_briefing
 
 # Challenge index specimen for electrode-gap (practice + scored).
 TASK_SPECIMEN: Mapping[str, str] = {
+    "try-hunt-particle-find": "mems",
     "try-hunt-gap-particle": "soimems",
     "try-hunt-pad-crack": "soimems",
     "try-hunt-track-crack": "asic",
@@ -91,11 +93,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument(
         "--engine",
-        choices=("staged-vision", "blob"),
+        choices=("staged-vision", "vision"),
         default=DEFAULT_ENGINE,
         help=(
             "Hunt engine (default: staged-vision). "
-            "blob = classical BlobHunt (useful FakeSEM dry-run)."
+            "vision = VisionHuntPolicy (live Claude; dry-run mock projection)."
         ),
     )
     p.add_argument(
@@ -121,13 +123,19 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-proposals",
         type=int,
         default=1,
-        help="Proposed answers per trial before stop (blob engine; default: 1).",
+        help="Proposed answers per trial before stop (vision engine; default: 1).",
+    )
+    p.add_argument(
+        "--profile",
+        choices=("default", "deep"),
+        default="default",
+        help="staged-vision profile (deep = manual focus + wide survey; submit still off).",
     )
     p.add_argument(
         "--grid-half",
         type=int,
-        default=1,
-        help="Coarse grid half-width (staged-vision; 1 → 3×3).",
+        default=None,
+        help="Coarse grid half-width (staged-vision; default 1, or 3 for --profile deep).",
     )
     p.add_argument(
         "--stack-frames",
@@ -138,7 +146,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--model",
         default="claude-sonnet-5-5",
-        help="Anthropic model id for staged-vision (live).",
+        help="Anthropic model id for live vision engines.",
     )
     p.add_argument(
         "--out-root",
@@ -175,9 +183,13 @@ def main(argv: list[str] | None = None) -> int:
 
     load_dotenv()
 
+    grid_half = args.grid_half
+    if grid_half is None:
+        grid_half = 3 if args.profile == "deep" else 1
+
     if args.estimate_only:
         est = estimate_vision_hunt(
-            grid_half=args.grid_half,
+            grid_half=grid_half,
             stack_frames=args.stack_frames,
         )
         print(format_estimate_report(est, title="staged vision hunt estimate"))
@@ -209,7 +221,7 @@ def main(argv: list[str] | None = None) -> int:
     campaign_dir.mkdir(parents=True, exist_ok=True)
 
     budget_estimate = estimate_vision_hunt(
-        grid_half=args.grid_half,
+        grid_half=grid_half,
         stack_frames=args.stack_frames,
     ).as_dict()
 
@@ -242,10 +254,11 @@ def main(argv: list[str] | None = None) -> int:
                 dry_run=args.dry_run,
                 quiet=args.quiet,
                 engine=args.engine,
-                grid_half=args.grid_half,
+                grid_half=grid_half,
                 stack_frames=args.stack_frames,
                 model=args.model,
                 budget_estimate=budget_estimate,
+                profile=args.profile,
             )
             trials_out.append(result)
         except Exception as exc:  # noqa: BLE001 — continue campaign
@@ -323,6 +336,7 @@ def run_trial(
     stack_frames: int = 2,
     model: str = "claude-sonnet-5-5",
     budget_estimate: Mapping[str, Any] | None = None,
+    profile: str = "default",
 ) -> dict[str, Any]:
     trial_dir.mkdir(parents=True, exist_ok=True)
     logger = TraceLogger(trial_dir / "trace.jsonl", also_stdout=not quiet)
@@ -404,10 +418,17 @@ def run_trial(
                 stack_frames=stack_frames,
                 model=model,
                 schema=schema,
+                profile=profile,
             )
         else:
-            hunt = _run_blob(
+            if dry_run:
+                vision = mock_planted_vision(planted_xy or (12e-6, -35e-6))
+            else:
+                vision = live_claude_vision(model=model)
+            hunt = _run_vision(
                 session,
+                vision=vision,
+                task_id=task_id,
                 budget=budget,
                 logger=logger,
                 max_proposals=max_proposals,
@@ -485,15 +506,17 @@ def run_trial(
         session.close()
 
 
-def _run_blob(
+def _run_vision(
     session: Any,
     *,
+    vision: Any,
+    task_id: str,
     budget: Budget,
     logger: TraceLogger,
     max_proposals: int,
 ) -> dict[str, Any]:
-    def _make_policy() -> BlobHuntPolicy:
-        return BlobHuntPolicy(logger=logger)
+    def _make_policy() -> VisionHuntPolicy:
+        return VisionHuntPolicy(vision, logger=logger, task_id=task_id)
 
     return dict(
         run_scripted_hunt(
@@ -522,7 +545,11 @@ def _run_staged(
     stack_frames: int,
     model: str,
     schema: Mapping[str, Any] | None,
+    profile: str = "default",
 ) -> dict[str, Any]:
+    from sem_hunt.budget_governor import make_governor
+    from sem_hunt.staged_hunt import deep_hunt_config
+
     briefing = ""
     try:
         briefing = load_challenge_briefing(task_id)
@@ -540,21 +567,36 @@ def _run_staged(
     else:
         vision = live_claude_vision(model=model)
 
-    cfg = StagedHuntConfig(
-        task_id=task_id,
-        budget=budget,
-        grid_half=grid_half,
-        stack_frames=stack_frames,
-        model=model,
-        briefing=briefing,
-        out_dir=trial_dir / "staged",
-    )
+    if profile == "deep":
+        # Sandbox: no phase-2 prior; dry-run shrinks focus steps via smaller grid.
+        cfg = deep_hunt_config(
+            task_id=task_id,
+            budget=budget,
+            grid_half=grid_half if not dry_run else min(grid_half, 1),
+            stack_frames=stack_frames,
+            model=model,
+            briefing=briefing,
+            out_dir=trial_dir / "staged",
+            governor=make_governor(use_phase2_prior=False),
+            burn_to_target=not dry_run,
+        )
+    else:
+        cfg = StagedHuntConfig(
+            task_id=task_id,
+            budget=budget,
+            grid_half=grid_half,
+            stack_frames=stack_frames,
+            model=model,
+            briefing=briefing,
+            out_dir=trial_dir / "staged",
+        )
     return run_staged_hunt(
         session,
         config=cfg,
         vision=vision,
         logger=logger,
         schema=schema,
+        submit=False,
     )
 
 

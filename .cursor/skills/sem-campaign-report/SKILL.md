@@ -18,8 +18,11 @@ Interactive `review.html` is **retired**. Do not regenerate HTML review UIs.
 ## When to use
 
 - After a survey / mosaic / detect / vision run under `traces/`
-- After an adversity / staged-vision trial or campaign
+- After an adversity trial or campaign (`staged-vision` or `vision`)
+- After Phase 1 sandbox validation frames (manual `traces/phase1-sandbox/report.md` beside PNGs)
 - When the operator asks for a human-readable campaign report
+
+Phase 1 / loose sandbox frames have no `map.json` — write `report.md` by hand (embed reps, link JSONL); do not invent a survey CLI target.
 
 ## CLI
 
@@ -40,7 +43,7 @@ Compatibility shim: `sem-hunt-survey-review` still works but only writes `report
 | Target | Output | Embed | Link |
 | --- | --- | --- | --- |
 | Survey (`map.json`) | `report.md` | `overview.png`, ≤4 rep tiles, optional vision/detect mosaic highlight | `tiles/`, vision/, detect/ |
-| Adversity trial (`result.json`) | `report.md` | start/end frames, one coarse, refine | `staged/`, JSON/JSONL |
+| Adversity trial (`result.json`) | `report.md` | start/end frames; coarse + refine when `staged/` exists | `staged/` (staged-vision), JSON/JSONL |
 | Adversity campaign | `campaign_report.md` | — | per-trial `report.md` |
 
 - Paths are **relative** to the report file (open from the run dir).

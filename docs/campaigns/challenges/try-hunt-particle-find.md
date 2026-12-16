@@ -50,9 +50,24 @@ Displayed score is $0$. Constants shown in the briefing: base $1$, $t_{\mathrm{r
 
 ## Exploration policy
 
-1. Dry-run FakeSEM / sandbox first.
-2. Live practice only when ready; log burns in [attempt-ledger.md](attempt-ledger.md).
-3. Never `Start` the scored twin until Phase 4.
+1. Dry-run FakeSEM first (`--engine staged-vision` default; mock vision offline). `--engine vision` is the frame-by-frame Claude policy (`VisionHuntPolicy`); it is not the deep profile.
+2. Live practice only when Phase 2 human OK is ticked; log burns in [attempt-ledger.md](attempt-ledger.md).
+3. Live entrypoint (staged-vision; never `autoFocus`):
+
+```bash
+# Resume open run (same sample / remaining budget) — default
+uv run python -m sem_hunt.practice --live --task try-hunt-particle-find \
+  --profile deep --grid-half 1 \
+  --trace traces/phase2-live-particle-find.jsonl \
+  --out-dir traces/phase2-live-particle-find
+
+# New sample + fresh 1200 s / 420 / 3 (discards remaining attempts on current sample)
+uv run python -m sem_hunt.practice --live --task try-hunt-particle-find --restart …
+```
+
+4. **Resume vs restart.** Resume continues the open run. Restart (`--restart` / `POST …/restart`) is a new try on a new sample. Wire `scores.tries` counts restarts; `attempts` / attempts_left are submits on the **current** try.
+5. **Deep profile.** Manual focus + sharpness gate + governor (soft ~85% / hard ~90%). Twin `run.time_used` / `wall_used` / `actions_used` seed the governor on resume. Gate fail or past-hard → `submit_refused` (does **not** spend a twin attempt). Prefer lean `grid_half` when wall is already high.
+6. Never `Start` the scored twin until Phase 4.
 
 ## Scored twin (FROZEN)
 

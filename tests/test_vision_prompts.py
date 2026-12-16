@@ -54,6 +54,9 @@ def test_locate_prompt_deterministic():
 def test_gap_cue_and_generic_cue():
     assert "gap" in cue_for_task("try-hunt-gap-particle").lower()
     assert "particle" in cue_for_task("generic").lower() or "bead" in cue_for_task("generic").lower()
+    particle = cue_for_task("try-hunt-particle-find").lower()
+    assert "loose particle" in particle or "large" in particle
+    assert "corner" in particle or "reject" in particle
 
 
 def test_wrapper_build_vision_prompts_still_json():

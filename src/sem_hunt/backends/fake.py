@@ -93,7 +93,8 @@ class FakeSEMSession:
         sy = self._controls.get("stageY", 0.0)
         tx = self.truth.x or 0.0
         ty = self.truth.y or 0.0
-        # Project particle into the FOV (image +X ↔ +stageX for BlobHuntPolicy).
+        # Visual plant only (image +X follows +stageX). Locate policies use
+        # twin geometry via mock_planted_vision, not this paint sign.
         ox = tx - sx
         oy = ty - sy
         half_x = hfw / 2

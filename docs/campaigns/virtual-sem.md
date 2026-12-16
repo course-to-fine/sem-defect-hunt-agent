@@ -82,6 +82,6 @@ Official MLM3 timeline, agenda, and awards scrape: [mlm3-hackathon.md](mlm3-hack
 **Clock + phase checkboxes:** [milestones.md](milestones.md) (SoT for progress).  
 **MLM3 hub scrape:** [mlm3-hackathon.md](mlm3-hackathon.md) · **Agent map:** [`AGENTS.md`](../../AGENTS.md) · **Checklist:** [submission.md](../submission.md).
 
-Phase 0 research + dry-run precursor done. **Phase 1 sandbox validate done** — **pause for human review** before Phase 2. Live practice is Phase 2+. Scoring only in Phase 4 (late hours). Team **CoarseToFine**. Status SoT: [milestones.md](milestones.md).
+Phase 0–1 done. **Phase 2 current:** live `try-hunt-particle-find` (restarted sample; attempts remain — see [attempt-ledger.md](challenges/attempt-ledger.md)). Scoring only in Phase 4 (late hours). Team **CoarseToFine**. Status SoT: [milestones.md](milestones.md).
 
 Sandbox sample survey (borders / die repeats / anomaly map, no challenge start): [sandbox-survey.md](sandbox-survey.md).
