@@ -264,7 +264,7 @@ Named beam setting for a mosaic (detector, HV, dwell, magnification, frames), su
 
 ### review page
 
-`review.html` for one survey directory: click the overview, pan the mosaic, store annotations. [sandbox-survey.md](campaigns/sandbox-survey.md)
+Plaintext `report.md` for one survey or adversity directory: embedded representative frames plus links to the full image collection. [sandbox-survey.md](campaigns/sandbox-survey.md); skill [sem-campaign-report](../.cursor/skills/sem-campaign-report/SKILL.md) (repo root `.cursor/skills/`).
 
 ## Research process
 

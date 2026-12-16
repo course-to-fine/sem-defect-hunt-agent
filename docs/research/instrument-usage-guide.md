@@ -133,7 +133,7 @@ Sandbox survey tiles store `stage_x`, `stage_y`, `mag`, `hfw`, `pixel`, and imag
 Rebuild overview after a hi-res mosaic:
 
 ```bash
-uv run python -m sem_hunt.survey_review traces/survey-mems-mosaic --rebuild-overview
+uv run python -m sem_hunt.report traces/survey-mems-mosaic --rebuild-overview
 ```
 
 Sandbox survey notes: [sandbox-survey.md](../campaigns/sandbox-survey.md).
@@ -160,4 +160,4 @@ UI SOP for the browser panel: [tutorial-operate-sem.md](../campaigns/challenges/
 | Image 1024×768, row 0 top; stage $+X$ → content right; centre formula | Official `/guide` (scraped `.local/raw_guide.md`); [twin-api.md](twin-api.md) § Image and stage geometry |
 | `hfw = 0.127/\mathrm{mag}`, `pixel = \mathrm{hfw}/1024` | Same |
 | Stage ±0.6 mm | Live schema / twin-api digest |
-| Survey stitch / review flip | This repo’s `survey_map.build_overview_stage_stitch`, `survey_review` (matches §2.4) |
+| Survey stitch / report | This repo’s `survey_map.build_overview_stage_stitch`, `report` (matches §2.4) |

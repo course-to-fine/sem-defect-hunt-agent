@@ -283,7 +283,7 @@ def run_survey(
     budget_estimate: Mapping[str, Any] | None = None,
     logger: TraceLogger | None = None,
 ) -> SurveyMap:
-    """Execute phases A–D; write tiles + map.json + review.html under ``out_dir``."""
+    """Execute phases A–D; write tiles + map.json + report.md under ``out_dir``."""
     out_dir = Path(out_dir)
     tiles_dir = out_dir / "tiles"
     tiles_dir.mkdir(parents=True, exist_ok=True)
@@ -557,12 +557,12 @@ def run_survey(
         _attach_run(kind="extent")
         survey.write_json(out_dir / "map.json")
         try:
-            from sem_hunt.survey_review import build_review_html
+            from sem_hunt.report import write_survey_report
 
-            review_path = build_review_html(out_dir)
-            log.event("review_html", {"path": str(review_path.name)})
+            report_path = write_survey_report(out_dir)
+            log.event("report_md", {"path": str(report_path.name)})
         except Exception as exc:  # noqa: BLE001
-            survey.notes.append(f"review.html skipped: {exc}")
+            survey.notes.append(f"report.md skipped: {exc}")
             survey.write_json(out_dir / "map.json")
         log.event(
             "survey_done",
@@ -767,12 +767,12 @@ def run_survey(
     _attach_run(kind="extent")
     survey.write_json(out_dir / "map.json")
     try:
-        from sem_hunt.survey_review import build_review_html
+        from sem_hunt.report import write_survey_report
 
-        review_path = build_review_html(out_dir)
-        log.event("review_html", {"path": str(review_path.name)})
+        report_path = write_survey_report(out_dir)
+        log.event("report_md", {"path": str(report_path.name)})
     except Exception as exc:  # noqa: BLE001
-        survey.notes.append(f"review.html skipped: {exc}")
+        survey.notes.append(f"report.md skipped: {exc}")
         survey.write_json(out_dir / "map.json")
 
     log.event(
@@ -918,9 +918,9 @@ def main(argv: list[str] | None = None) -> int:
             if survey.run is not None:
                 survey.run["budget_delta"] = delta.as_dict()
                 survey.write_json(out_dir / "map.json")
-        review = out_dir / "review.html"
-        if review.is_file():
-            summary["review"] = str(review)
+        report = out_dir / "report.md"
+        if report.is_file():
+            summary["report"] = str(report)
     except Exception as exc:  # noqa: BLE001
         logger.event("error", {"error": str(exc)})
         summary["error"] = str(exc)

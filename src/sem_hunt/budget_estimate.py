@@ -300,6 +300,69 @@ def estimate_campaign(
     )
 
 
+def estimate_vision_hunt(
+    *,
+    grid_half: int = 1,
+    stack_frames: int = 2,
+    refine_stacks: int = 1,
+    adversity_sets: int = 1,
+    recovery_sets: int = 1,
+    recovery_acts: int = 1,
+    coarse_beam_setup: int = 1,
+    refine_beam_setup: int = 1,
+    slew_sets: int = 2,
+    vision_calls_per_cell: int = 1,
+    refine_vision_calls: int = 1,
+    frame_instrument_s: float = 0.5,
+    extra_assumptions: Mapping[str, Any] | None = None,
+) -> Estimate:
+    """Preflight for staged vision hunt (recover → coarse → slew → refine).
+
+    Live twin: ``acquire`` does not consume an action; FakeSEM does — this
+    estimate counts **writes** (set/act) for the practice action envelope and
+    instrument time as ``n_frames * frame_instrument_s``.
+    """
+    half = max(0, int(grid_half))
+    n_cells = (2 * half + 1) ** 2
+    frames_i = max(1, int(stack_frames))
+    # Writes: adversity + recovery set (+ optional beamShiftReset) + coarse
+    # beam + one set per cell + refine beam + slews.
+    actions = (
+        int(adversity_sets)
+        + int(recovery_sets)
+        + int(recovery_acts)
+        + int(coarse_beam_setup)
+        + n_cells  # stage set per cell
+        + int(refine_beam_setup)
+        + int(slew_sets)
+    )
+    # Acquires: 1 HFW probe + cells×frames + refine×frames
+    n_frames = 1 + n_cells * frames_i + int(refine_stacks) * frames_i
+    instrument_s = float(n_frames) * float(frame_instrument_s)
+    vision_calls = n_cells * int(vision_calls_per_cell) + int(refine_vision_calls)
+    assumptions: dict[str, Any] = {
+        "grid_half": half,
+        "n_cells": n_cells,
+        "stack_frames": frames_i,
+        "n_frames": n_frames,
+        "vision_calls": vision_calls,
+        "frame_instrument_s": float(frame_instrument_s),
+        "note": (
+            "Action count is write-oriented (live twin). "
+            "Instrument time uses frame_instrument_s proxy until reconciled."
+        ),
+    }
+    if extra_assumptions:
+        assumptions.update(dict(extra_assumptions))
+    return Estimate(
+        kind="vision_hunt",
+        actions=actions,
+        instrument_s=instrument_s,
+        n_tiles=n_cells,
+        assumptions=assumptions,
+    )
+
+
 def reconcile(
     estimate: Estimate | CampaignEstimate | Mapping[str, Any],
     *,

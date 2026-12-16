@@ -95,7 +95,7 @@ def test_hires_dry_run(tmp_path: Path):
     data = json.loads((out / "map.json").read_text(encoding="utf-8"))
     assert any(t["phase"] == "hires" for t in data["tiles"])
     assert any(t["phase"] == "overview" for t in data["tiles"])
-    assert (out / "review.html").is_file()
+    assert (out / "report.md").is_file()
 
 
 def test_mosaic_dry_run_covers_borders(tmp_path: Path):
@@ -167,5 +167,5 @@ def test_mosaic_dry_run_covers_borders(tmp_path: Path):
     assert max(xs) >= 1.5e-4
     assert min(ys) <= -0.5e-4
     assert max(ys) >= 0.5e-4
-    assert (out / "review.html").is_file()
+    assert (out / "report.md").is_file()
     assert any("mosaic" in n for n in data.get("notes") or [])

@@ -24,6 +24,16 @@ def test_autofocus_count():
     assert autofocus_count(3, 1) == 3
 
 
+def test_estimate_vision_hunt_under_practice():
+    from sem_hunt.budget_estimate import estimate_vision_hunt
+
+    est = estimate_vision_hunt(grid_half=1, stack_frames=2)
+    d = est.as_dict()
+    assert est.kind == "vision_hunt"
+    assert d["vs_practice"]["actions_frac"] < 0.2
+    assert est.assumptions["n_cells"] == 9
+
+
 def test_extent_baseline_49_tiles():
     est = estimate_extent(n_tiles=49, frames=1)
     assert est.actions == 50

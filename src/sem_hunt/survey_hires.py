@@ -34,7 +34,7 @@ from sem_hunt.survey_map import (
     tile_filename,
     tile_texture,
 )
-from sem_hunt.survey_review import build_review_html
+from sem_hunt.report import write_survey_report
 from sem_hunt.trace import TraceLogger
 
 _DEFAULT_HIRES_MAG = 1200.0
@@ -563,9 +563,9 @@ def run_hires_pass(
     )
     survey.write_json(out_dir / "map.json")
     try:
-        build_review_html(out_dir)
+        write_survey_report(out_dir)
     except Exception as exc:  # noqa: BLE001
-        survey.notes.append(f"review.html skipped: {exc}")
+        survey.notes.append(f"report.md skipped: {exc}")
         survey.write_json(out_dir / "map.json")
     log.event(
         "hires_done",
@@ -832,7 +832,7 @@ def main(argv: list[str] | None = None) -> int:
         summary["n_tiles"] = len(survey.tiles)
         summary["n_hires"] = sum(1 for t in survey.tiles if t.phase == "hires")
         summary["n_candidates"] = len(survey.candidates)
-        summary["review"] = str(out_dir / "review.html")
+        summary["report"] = str(out_dir / "report.md")
         timing = (survey.run or {}).get("timing") or {}
         if "actions" in timing and "instrument_s" in timing:
             delta = reconcile(

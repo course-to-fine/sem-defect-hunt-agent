@@ -31,7 +31,7 @@ from sem_hunt.survey_detect import (
     render_mosaic_highlights,
 )
 from sem_hunt.survey_map import Candidate
-from sem_hunt.survey_review import build_review_html
+from sem_hunt.report import write_survey_report
 
 # Default for defect-ID: Sonnet 5.5 (active, image_input, speed/intelligence).
 # Refresh with ``list_vision_models`` / ``--list-models`` when Anthropic retires IDs.
@@ -200,48 +200,23 @@ def build_vision_prompts(
     *,
     tile_meta: dict[str, Any] | None = None,
     detectors: list[str] | None = None,
+    task_id: str = "generic",
+    cue_variant: str | None = None,
 ) -> tuple[str, str]:
-    """Return (system, user) prompts requesting JSON-only detections."""
-    meta = tile_meta or {}
-    w = int((meta.get("shape") or [0, 0])[1] or meta.get("width") or 0)
-    h = int((meta.get("shape") or [0, 0])[0] or meta.get("height") or 0)
-    size_line = f"Image size: width={w} px, height={h} px (u=column, v=row).\n" if w and h else ""
-    dets = [d.upper() for d in (detectors or []) if d]
-    if len(dets) >= 2:
-        view_line = (
-            f"You are given aligned views in order: {', '.join(dets)}. "
-            "ETD emphasizes topography (particles, cracks, relief); "
-            "BSE emphasizes materials / Z contrast. "
-            "Prefer contaminants visible or corroborated across views; "
-            "report coordinates on the first (primary) image grid.\n"
-        )
-        inspect = "Inspect the provided SEM detector views "
-    elif len(dets) == 1:
-        view_line = f"Detector channel: {dets[0]}.\n"
-        inspect = "Inspect one grayscale SEM tile "
-    else:
-        view_line = ""
-        inspect = "Inspect one grayscale SEM tile "
-    system = (
-        "You are an SEM defect-hunt assistant. "
-        f"{inspect}"
-        "for foreign contaminants (loose particles, beads, splatters). "
-        "Do not invent regular die features as contaminants. "
-        "Respond with JSON only — no markdown fences, no prose."
+    """Return (system, user) prompts requesting JSON-only detections.
+
+    Delegates to ``sem_hunt.vision_prompts`` (locate-prompt-v1 contract).
+    """
+    from sem_hunt.vision_prompts import build_locate_prompts_from_tile_meta
+
+    bundle = build_locate_prompts_from_tile_meta(
+        briefing,
+        tile_meta=tile_meta,
+        detectors=detectors,
+        task_id=task_id,
+        cue_variant=cue_variant,
     )
-    user = (
-        "Challenge / task briefing (context only; this is a sandbox tile):\n"
-        f"{briefing.strip()}\n\n"
-        f"{view_line}"
-        f"{size_line}"
-        "Return a JSON object:\n"
-        '{"detections":[{"u":<float>,"v":<float>,"radius_px":<float>,'
-        '"label":<string>,"confidence":<0..1>,"note":<string>}]}\n'
-        "Coordinates use top-left origin: u = column (px), v = row (px). "
-        "radius_px is approximate half-width of the contaminant. "
-        "If none, return {\"detections\":[]}."
-    )
-    return system, user
+    return bundle.system, bundle.user
 
 
 def load_gray_image(path: Path | str) -> np.ndarray:
@@ -400,8 +375,17 @@ def pixel_to_stage(
     height: int,
 ) -> tuple[float, float]:
     """Twin geometry: image left/top ↔ +stage X/Y (§2.4 instrument-usage-guide)."""
-    cx, cy = width / 2.0, height / 2.0
-    return stage_x - (u - cx) * pixel, stage_y - (v - cy) * pixel
+    from sem_hunt.geometry import pixel_to_stage as _pixel_to_stage
+
+    return _pixel_to_stage(
+        u,
+        v,
+        stage_x=stage_x,
+        stage_y=stage_y,
+        pixel=pixel,
+        width=width,
+        height=height,
+    )
 
 
 def package_tile_rgb8(
@@ -786,7 +770,7 @@ def run_vision_detect(
         data["notes"] = notes
         map_path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
         try:
-            build_review_html(run_dir)
+            write_survey_report(run_dir)
         except Exception:  # noqa: BLE001
             pass
 

@@ -26,7 +26,7 @@ Light chronological log of sandbox experiments. Hard numbers stay in the decisio
 
 **Setup.** Sandbox, specimen `mems`, seed 1. Presets `etd_15kv`, `etd_5kv`, `bse_15kv`, `etd_15kv_dwell` (mag 500, two frames). Table of knobs: [sandbox-survey.md](sandbox-survey.md).
 
-**Artifacts.** `traces/survey-mems-mosaic-etd_15kv/`, `traces/survey-mems-mosaic-etd_5kv/`, `traces/survey-mems-mosaic-bse_15kv/`, `traces/survey-mems-mosaic-etd_15kv_dwell/`. Open `review.html` in each directory. Extent map: `traces/survey-mems-extent/`.
+**Artifacts.** `traces/survey-mems-mosaic-etd_15kv/`, `traces/survey-mems-mosaic-etd_5kv/`, `traces/survey-mems-mosaic-bse_15kv/`, `traces/survey-mems-mosaic-etd_15kv_dwell/`. Open `report.md` in each directory (HTML review retired). Extent map: `traces/survey-mems-extent/`.
 
 **Result.** Operator review: material defects are easier to pick out on the `bse_15kv` mosaic. The ETD mosaics keep surface relief (particles, cracks, shape). Review order for material-contrast defects is to open `bse_15kv` first. That is a look at frames already acquired. It does not change the hunt survey default in DC-003 (about 15 kV ETD, then BSE when Z-contrast is the question).
 
@@ -60,6 +60,18 @@ Light chronological log of sandbox experiments. Hard numbers stay in the decisio
 **Result.** Code path landed; live trials not yet logged here.
 
 **Does not claim.** A twin-graded locate, electrode-gap detectability, or Phase 2 readiness.
+
+## 2026-12-15 — Staged vision adversity (scaffold)
+
+**Question.** Can a vision-led recover→coarse→slew→refine→propose loop rehearse gap-particle adversity under the practice envelope with metered actions and Claude token usage?
+
+**Setup.** Engine `staged-vision` (default): untilt / zero `rot`/`srot` / `focus=wd`; `locate-prompt-v1` contract; guide `pixel_to_stage`. Dry-run uses mock planted projection. Live needs twin + Anthropic. Skill: [sem-vision-prompt](../../.cursor/skills/sem-vision-prompt/SKILL.md).
+
+**Artifacts.** `traces/adversity-try-hunt-gap-particle-<utc>/` with `budget_estimate` / `budget_delta` / `stages` / `vision_usage`.
+
+**Result.** Code path landed; live Claude+twin trial not yet logged here.
+
+**Does not claim.** Twin-graded locate quality or that Claude finds in-gap particles on `soimems`.
 
 ## 2026-12-15 — Vision token probe (Claude)
 

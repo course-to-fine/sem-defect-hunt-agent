@@ -68,4 +68,7 @@ This repository is **sem-defect-hunt-agent**: Bracara Virtual SEM Defect Hunt (3
 | Skill | Owns |
 | --- | --- |
 | [valency-campaign-research](.cursor/skills/valency-campaign-research/SKILL.md) | Literature audit via Valency; defers to Gaia valency-handbook-research protocol |
+| [anthropic-vision-defect](.cursor/skills/anthropic-vision-defect/SKILL.md) | Vision prep / dual-detector CLI / model choice; never starts a challenge |
+| [sem-vision-prompt](.cursor/skills/sem-vision-prompt/SKILL.md) | Versioned locate prompt contract + task cues; pixel axes SoT |
+| [sem-campaign-report](.cursor/skills/sem-campaign-report/SKILL.md) | Markdown campaign reports (survey + adversity); replaces review.html |
 | [anthropic-vision-defect](.cursor/skills/anthropic-vision-defect/SKILL.md) | Prepared SEM → Anthropic defect ID (median stack; ETD+BSE; model list / token usage) |

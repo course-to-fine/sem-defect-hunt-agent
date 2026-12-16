@@ -88,8 +88,19 @@ uv run python -m sem_hunt.survey_campaign \
 
 Also: [DC-002](../research/decision-cards/DC-002-instrument-snr-controls.md), [DC-003](../research/decision-cards/DC-003-hv-detector-wd.md), [sem-operator-controls.md](../research/sem-operator-controls.md).
 
+## Staged vision hunt (estimate)
+
+`estimate_vision_hunt(grid_half=1, stack_frames=2)` (write-oriented): adversity+recovery+coarse $3\times3$+slew+refine ≈ **16** actions; instrument proxy $n_{\mathrm{frames}}\times 0.5\,\mathrm{s}$ with $n_{\mathrm{frames}}=1+9\cdot 2+2=21$ → ~$10.5\,\mathrm{s}$ (refine after live meter). Vision calls ≈ $10$ (9 coarse + 1 refine). Soft-cap well under practice $420$ / $1200\,\mathrm{s}$.
+
+```bash
+uv run python -m sem_hunt.sandbox_adversity --estimate-only
+```
+
+Reconcile from trial `result.json` → `budget_delta` after each live staged run; refine `frame_instrument_s` here when actuals land.
+
 ## Refine log
 
 | Date | Change |
 | --- | --- |
 | 2026-12-15 | v0 from mems/soimems extent + soimems mosaics |
+| 2026-12-15 | staged vision hunt preflight (`estimate_vision_hunt`) |

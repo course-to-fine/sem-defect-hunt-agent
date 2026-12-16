@@ -11,6 +11,8 @@ description: >-
 
 Code: [`src/sem_hunt/vision_detect.py`](../../../src/sem_hunt/vision_detect.py). Denoise: [`imaging.py`](../../../src/sem_hunt/imaging.py) + [DC-001](../../../docs/research/decision-cards/DC-001-frame-denoise.md). Detectors: [sem-operator-controls.md](../../../docs/research/sem-operator-controls.md).
 
+**Prompt authoring** (coordinate contract, task cues, version bumps): [sem-vision-prompt](../sem-vision-prompt/SKILL.md) → [`vision_prompts.py`](../../../src/sem_hunt/vision_prompts.py). This skill owns prep/ops only.
+
 Never start a challenge. Never print or commit API keys.
 
 ## Auth

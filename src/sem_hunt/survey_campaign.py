@@ -369,7 +369,7 @@ def main(argv: list[str] | None = None) -> int:
                     "borders": survey.borders.as_dict() if survey.borders else None,
                     "sample": (survey.run or {}).get("sample"),
                     "timing": timing,
-                    "review": str(extent_dir / "review.html"),
+                    "report": str(extent_dir / "report.md"),
                 }
                 _attach_budget_fields(
                     entry,
@@ -519,7 +519,7 @@ def main(argv: list[str] | None = None) -> int:
                         "mag": preset.mag,
                         "sample": (survey.run or {}).get("sample"),
                         "timing": timing,
-                        "review": str(out_dir / "review.html"),
+                        "report": str(out_dir / "report.md"),
                     }
                     _attach_budget_fields(
                         entry,

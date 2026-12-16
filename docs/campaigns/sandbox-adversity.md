@@ -2,37 +2,52 @@
 
 Rehearse challenge **start conditions** in a **sandbox** session: no `Client.start`, no `submit`, no attempt-ledger burn. Default target is [`try-hunt-gap-particle`](challenges/try-hunt-gap-particle.md) (specimen `soimems`, locate $(x, y)$, practice soft caps).
 
-Modes glossary: [playing-field.md](../research/playing-field.md#modes-and-budgets-glossary). Mosaic survey stays separate: [sandbox-survey.md](sandbox-survey.md).
+Default engine is **staged-vision** (recover → coarse Claude locate → pixel→stage → refine → propose). Classical `BlobHunt` remains as `--engine blob`.
+
+Modes glossary: [playing-field.md](../research/playing-field.md#modes-and-budgets-glossary). Mosaic survey stays separate: [sandbox-survey.md](sandbox-survey.md). Prompt contract: [sem-vision-prompt](../../.cursor/skills/sem-vision-prompt/SKILL.md). Prep/ops: [anthropic-vision-defect](../../.cursor/skills/anthropic-vision-defect/SKILL.md).
 
 ## Shared start conditions → twin knobs
 
 | Condition | Sandbox approach |
 | --- | --- |
 | Stage off-centre, tilted, rotated | Sample `stageX`/`stageY`, `tilt`, `rot`, `srot` and `set` after open |
-| Column misaligned | Vary twin **seed** (hidden misalignments); sample `stigX`/`stigY`, `bsX`/`bsY`; leave `gt`/`gs`/`ap`/`sc` at $0$ as in challenge scrapes |
+| Column misaligned | Vary twin **seed**; sample `stigX`/`stigY`, `bsX`/`bsY`; leave align knobs at $0$ |
 | Out of focus | Sample mismatched `focus` vs `wd` |
 | Dust / defects | No API knob — sandbox already full dust |
-| Autos off | Never call locked `auto*`; hunt uses `NullFocus` |
+| Autos off | Never call locked `auto*`; recovery uses `focus=wd` (not AF) |
 
-Sampler ranges follow scraped `start.controls` neighbourhoods from particle-find (gap-particle list entries had `start: null` until a run is opened). Live twin: clamp via `session.schema()` when available.
+## Staged-vision pipeline
+
+1. **Recover** — `tilt=rot=srot=0`, `focus=wd` (batched); optional `beamShiftReset`. Pixel→stage is **refused** until untilted ([instrument-usage-guide.md](../research/instrument-usage-guide.md) §2.4).
+2. **Coarse** — mag ~600 ETD, $3\times3$ grid (`--grid-half 1`), DC-001 median stack, Claude locate with `locate-prompt-v1`.
+3. **Slew** — `pixel_to_stage` (guide sign) → `set(stageX, stageY)`.
+4. **Refine** — higher mag, stack, Claude again, slew to centre.
+5. **Propose** — log proposed $(x,y)$; never submit.
 
 ## Budget (soft caps)
 
-Practice envelope from [`PRACTICE_BUDGET`](../../src/sem_hunt/budget.py): $1200\,\mathrm{s}$ / $420$ actions / $3$ proposed answers. Sandbox does **not** enforce the twin challenge clock; we stop the agent when the soft caps are hit. Tolerance $0.45\,\mu\mathrm{m}$ is metadata only — no server grade.
+Practice envelope: $1200\,\mathrm{s}$ / $420$ actions / $3$ proposals. Preflight:
+
+```bash
+uv run python -m sem_hunt.sandbox_adversity --estimate-only --grid-half 1 --stack-frames 2
+```
+
+Trial `result.json` stores `budget_estimate`, actuals, `budget_delta`, per-stage meters, and `vision_usage` tokens. Conservation log: [budget-conservation.md](budget-conservation.md).
 
 ## Run
 
 ```bash
 uv sync --group dev
-# Dry-run (FakeSEM planted blob; proves loop + adversity apply)
-uv run python -m sem_hunt.sandbox_adversity --dry-run --trials 2 --master-seed 1
+# Dry-run: FakeSEM + mock planted projection (geometry/metering; not vision quality)
+uv run python -m sem_hunt.sandbox_adversity --dry-run --engine staged-vision --trials 1
 
-# Live sandbox (needs SEMTWIN_KEY; never starts a challenge)
-uv sync --group live
-uv run python -m sem_hunt.sandbox_adversity --trials 3 --master-seed 1
+# Classical blob path (FakeSEM-friendly)
+uv run python -m sem_hunt.sandbox_adversity --dry-run --engine blob --trials 1
+
+# Live sandbox + Claude (SEMTWIN_KEY + ANTHROPIC_API_KEY; never starts a challenge)
+uv sync --group live --group vision
+uv run python -m sem_hunt.sandbox_adversity --trials 1 --master-seed 1 --model claude-sonnet-5-5
 ```
-
-Useful flags: `--task try-hunt-gap-particle`, `--specimen soimems`, `--seed 12 34 56` (explicit twin seeds), `--max-proposals 1` (default; up to $3$), `--out-root traces`, `--force`.
 
 ## Artifacts
 
@@ -45,17 +60,27 @@ traces/adversity-try-hunt-gap-particle-<utc>/
     start_frame.png
     end_frame.png
     trace.jsonl
-    result.json          # proposed answer; ok/grade is never twin-scored
+    result.json          # proposed answer + budget_* + stages + vision_usage
+    report.md            # plaintext trial report (embedded frames + staged/ links)
+    staged/              # coarse_*.png, refine.png, raw vision JSON
+  campaign_report.md     # index of trials
+```
+
+Regenerate reports:
+
+```bash
+uv run python -m sem_hunt.report traces/adversity-try-hunt-gap-particle-<utc>
 ```
 
 ## Hard rules
 
-- Sandbox only: `SemTwinSession.open_sandbox`. Never `Client.start`, never `submit`.
-- Does **not** unlock Phase 2 practice — this is free-instrument adversity rehearsal.
+- Sandbox only. Never `Client.start`, never `submit`.
+- Does **not** unlock Phase 2 practice.
 - Secrets stay out of git; traces are gitignored.
+- Do not invent tilted pixel→stage maps.
 
 ## Notes
 
-- FakeSEM dry-run is a bright blob, not MEMS finger-gap geometry; it checks the propose-only loop and adversity `set`, not live twin acceptance (FOV / sharpness).
+- Dry-run staged vision re-centres near the FakeSEM plant after adversity so the mock FOV can see it; that step is offline-only.
+- Live twin uses guide geometry (image left/top ↔ higher stage $X$/$Y$).
 - Challenge dust fraction is organiser-only; sandbox dust is always on.
-- `act("misalign")` is available in sandbox but locked on challenges; this campaign relies on seed + start-like stig/beam-shift instead.

@@ -29,10 +29,15 @@ class FakeSEMSession:
         self._controls: dict[str, Any] = {
             "mag": 500.0,
             "focus": 11.2e-3,
+            "wd": 11.2e-3,
             "stageX": 0.0,
             "stageY": 0.0,
             "stigX": 0.0,
             "stigY": 0.0,
+            "tilt": 0.0,
+            "rot": 0.0,
+            "srot": 0.0,
+            "detector": "etd",
         }
         self._actions_used = 0
         self._time_s_used = 0.0
@@ -46,6 +51,9 @@ class FakeSEMSession:
     @property
     def time_s_used(self) -> float:
         return self._time_s_used
+
+    def get_controls(self) -> Mapping[str, Any]:
+        return dict(self._controls)
 
     def _tick_action(self, *, time_s: float = 0.0) -> None:
         if self._closed:
@@ -69,7 +77,10 @@ class FakeSEMSession:
     def act(self, name: str) -> None:
         self._tick_action(time_s=0.05)
         if name == "autoFocus":
-            self._controls["focus"] = 11.2e-3
+            self._controls["focus"] = float(self._controls.get("wd", 11.2e-3))
+        elif name == "beamShiftReset":
+            self._controls["bsX"] = 0.0
+            self._controls["bsY"] = 0.0
 
     def acquire(self) -> tuple[np.ndarray, Mapping[str, float]]:
         self._tick_action(time_s=0.1)

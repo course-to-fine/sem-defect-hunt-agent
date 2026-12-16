@@ -64,34 +64,31 @@ Dedup key: stage rounded to $1\,\mu\mathrm{m}$, mag, hv, detector (overview / pi
 traces/survey-<specimen>-<seed>-<utc>/
   survey.jsonl
   map.json              # borders, lattice, tiles (+ hv/detector), overview_meta, candidates
-  review.html           # click overview → mag/HV gallery; export annotations.json
+  report.md             # plaintext campaign report (embedded reps + collection links)
   tiles/*.png
   overview.png
 ```
 
 Each tile record: path, stage $x$/$y$, `mag`, `hfw`, `pixel`, `hv`, `detector`, optional `res`/`dwell`, shape, phase, optional score/labels.
 
-`overview_meta` maps the sidebar image → stage for click-to-zoom.
 After a hi-res mosaic, the overview is a **stage-space stitch** of those FOVs
 (correct aspect, SEM +X/+Y toward image left/top)—not a square contact sheet of
 the old low-mag extent pass. Rebuild anytime with:
 
 ```bash
-uv run python -m sem_hunt.survey_review traces/survey-mems-mosaic --rebuild-overview
+uv run python -m sem_hunt.report traces/survey-mems-mosaic --rebuild-overview
 ```
 
-## Review
+## Report (markdown)
 
-Current keep under gitignored `traces/`: **`survey-mems-mosaic`** (plus Phase‑1 JSONL/PNGs and `control-snr` / `control-hv` for decision cards).
+Interactive `review.html` is retired. Human review is plaintext `report.md` beside the PNGs (skill: [sem-campaign-report](../../.cursor/skills/sem-campaign-report/SKILL.md)).
 
 ```bash
-uv run python -m sem_hunt.survey_review traces/survey-mems-mosaic
-# Open review.html:
-# - stage-space mosaic: zoom out shows neighboring FOVs, not a lone shrunk tile
-# - click overview → zooms mosaic on that stage point
-# - drag to pan; scroll to zoom (focus follows view centre)
-# - Mark sphere (or press s): click bead centre, drag to rim, Save sphere
-#   → annotations store stage centre + radius_m (export JSON)
+uv run python -m sem_hunt.report traces/survey-mems-mosaic-bse_15kv
+# Open report.md:
+# - embedded overview.png + a few representative tiles
+# - tables for borders / candidates / budget when present
+# - links to tiles/ (full collection), not every frame embedded
 ```
 
 ## Hi-res / denoise pass (after extent)
@@ -118,7 +115,7 @@ uv run python -m sem_hunt.survey_hires \
   --out traces/survey-mems-mosaic-etd_15kv \
   --mosaic --hires-mag 500 --frames 2 --hv 15000 --detector etd \
   --autofocus-every 4 --max-tiles 80 --max-instrument-s 1800
-open traces/survey-mems-mosaic-etd_15kv/review.html
+# open traces/survey-mems-mosaic-etd_15kv/report.md
 ```
 
 ### Multi-setting mosaic presets
@@ -152,7 +149,7 @@ uv run python -m sem_hunt.survey_campaign \
   --out-root traces --seed 1 \
   --max-tiles 80 --max-instrument-s 1800
 # subset: --specimens asic metalens --only bse_15kv etd_15kv
-open traces/survey-asic-mosaic-bse_15kv/review.html   # prefer BSE for defects
+# open traces/survey-asic-mosaic-bse_15kv/report.md   # prefer BSE for defects
 ```
 
 Layout:
@@ -210,7 +207,7 @@ gallery.html
 raw_responses.jsonl            # model text + per-call usage (no API keys)
 ```
 
-Also merges `vision:*` candidates into `map.json` (keeps non-vision entries) and refreshes `review.html`.
+Also merges `vision:*` candidates into `map.json` (keeps non-vision entries) and refreshes `report.md`.
 
 ### Classical detect (cheap prior / overlay helper only)
 

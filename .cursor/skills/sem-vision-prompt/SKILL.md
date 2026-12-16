@@ -1,0 +1,75 @@
+---
+name: sem-vision-prompt
+description: >-
+  Authors and extends versioned SEM locate vision prompts with a locked twin
+  coordinate contract (u/v top-left, pixel→stage). Use when changing Claude
+  defect-locate prompts, adding a task cue (gap-particle, crack, …), or
+  debugging inconsistent vision JSON. Ops/prep stays in anthropic-vision-defect.
+---
+
+# SEM vision locate prompts
+
+Code: [`src/sem_hunt/vision_prompts.py`](../../../src/sem_hunt/vision_prompts.py).  
+Geometry SoT: [`docs/research/instrument-usage-guide.md`](../../../docs/research/instrument-usage-guide.md) §2.  
+Prep / API ops: [anthropic-vision-defect](../anthropic-vision-defect/SKILL.md).
+
+Never invent tilt-corrected pixel→stage maps. Recovery must set `tilt=rot=srot=0` before converting pixels to stage.
+
+## When to use
+
+- Adding or editing a **task cue** (e.g. gap-particle in electrode fingers).
+- Changing the **JSON detection schema** or coordinate wording.
+- Ensuring mosaic probe and staged hunt share the same contract.
+
+Do **not** use this skill for median stacking, dual ETD/BSE CLI recipes, or model listing — that is anthropic-vision-defect.
+
+## Locked contract (`locate-prompt-v1`)
+
+Every locate prompt must include:
+
+1. **Image axes** — top-left origin; `u` = column (right); `v` = row (down).
+2. **Centre** — `u_c = width/2`, `v_c = height/2`.
+3. **Twin map** — image left/top ↔ higher stage $X$/$Y$:  
+   $x = x_0 - (u-u_c)\cdot\mathrm{pixel}$, $y = y_0 - (v-v_c)\cdot\mathrm{pixel}$.
+4. **JSON only** — `detections[]` with `u`, `v`, `radius_px`, `label`, `confidence`, `note`.
+5. **Version stamp** — `LOCATE_PROMPT_VERSION` in system text and trace meta.
+
+Constants: `COORDINATE_CONTRACT`, `JSON_DETECTION_SCHEMA`, `LOCATE_PROMPT_VERSION` in `vision_prompts.py`. Unit tests assert these substrings — bump the version string when the contract changes.
+
+## How to add a task cue
+
+1. Add a short cue string to `_CUE_BY_VARIANT` in `vision_prompts.py` (keys: cue id and/or `try-hunt-*`).
+2. Keep cues task-specific; do **not** put geometry rules in the cue (they live in `COORDINATE_CONTRACT`).
+3. Prefer `LocatePromptSpec(task_id=…, cue_variant=…)` over free-form system text.
+4. Run `uv run pytest tests/test_vision_prompts.py tests/test_vision_detect.py`.
+
+## Builder API
+
+```python
+from sem_hunt.vision_prompts import LocatePromptSpec, build_locate_prompts
+
+bundle = build_locate_prompts(
+    LocatePromptSpec(
+        task_id="try-hunt-gap-particle",
+        width_px=1024,
+        height_px=768,
+        detectors=("etd",),
+        mag=800,
+        pixel_m=1e-7,
+        stage_x_m=0.0,
+        stage_y_m=0.0,
+        briefing="…optional challenge markdown…",
+    )
+)
+# bundle.system, bundle.user, bundle.version, bundle.as_dict()
+```
+
+Mosaic / probe callers may keep using `vision_detect.build_vision_prompts` (wrapper).
+
+## Agent checklist
+
+- [ ] Cue does not contradict coordinate contract
+- [ ] Image width/height passed so size + centre appear in the user prompt
+- [ ] Trace stamps `prompt_version`
+- [ ] No `auto*` / no tilted geometry invention
+- [ ] Secrets never appear in prompts or logs

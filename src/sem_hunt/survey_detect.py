@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 from sem_hunt.survey_map import Candidate
-from sem_hunt.survey_review import build_review_html
+from sem_hunt.report import write_survey_report
 
 _DEFAULT_MIN_RADIUS_PX = 8.0
 _DEFAULT_MAX_RADIUS_PX = 100.0
@@ -529,7 +529,7 @@ def run_detect(
         data["notes"] = notes
         map_path.write_text(json.dumps(data, indent=2, default=str), encoding="utf-8")
         try:
-            build_review_html(run_dir)
+            write_survey_report(run_dir)
         except Exception:  # noqa: BLE001
             pass
 
@@ -569,7 +569,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--no-update-map",
         action="store_true",
-        help="Do not rewrite map.json candidates / review.html.",
+        help="Do not rewrite map.json candidates / report.md.",
     )
     return p
 

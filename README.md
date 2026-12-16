@@ -38,10 +38,11 @@ uv run python -m sem_hunt.practice --dry-run --task try-hunt-particle-find
 #   sem-hunt-sandbox-adversity
 ```
 
-Sandbox adversity rehearsal (challenge-like start; no `Client.start` / submit). Details: [`docs/campaigns/sandbox-adversity.md`](docs/campaigns/sandbox-adversity.md).
+Sandbox adversity rehearsal (challenge-like start; no `Client.start` / submit). Default engine: staged-vision (recover → Claude locate → pixel→stage → propose). Details: [`docs/campaigns/sandbox-adversity.md`](docs/campaigns/sandbox-adversity.md).
 
 ```bash
-uv run python -m sem_hunt.sandbox_adversity --dry-run --trials 1 --master-seed 1
+uv run python -m sem_hunt.sandbox_adversity --dry-run --engine staged-vision --trials 1
+uv run python -m sem_hunt.sandbox_adversity --estimate-only
 ```
 
 Sandbox sample survey (no challenge start). Details: [`docs/campaigns/sandbox-survey.md`](docs/campaigns/sandbox-survey.md). Prefer [BSE](docs/glossary.md#bse) mosaics for defect review.
@@ -50,7 +51,7 @@ Sandbox sample survey (no challenge start). Details: [`docs/campaigns/sandbox-su
 uv sync --group live
 # timed multi-specimen campaign (mems/soimems/asic/metalens × 4 presets; no vision API):
 uv run python -m sem_hunt.survey_campaign --out-root traces --seed 1
-open traces/survey-asic-mosaic-bse_15kv/review.html
+# open traces/survey-asic-mosaic-bse_15kv/report.md
 # single-specimen presets still available:
 uv run python -m sem_hunt.survey_mosaic_presets --from-map traces/survey-mems-extent
 ```
@@ -91,7 +92,7 @@ Never commit `.env`, keys, invite/team codes, or anything under `.local/`. Do no
 | `src/sem_hunt/practice.py` | Practice-challenge / dry-run / ping CLI |
 | `src/sem_hunt/validate.py` | Phase 1 sandbox API validation CLI |
 | `src/sem_hunt/survey.py` / `survey_map.py` | Sandbox sample survey CLI + map helpers |
-| `src/sem_hunt/survey_review.py` | Build `review.html` for a survey run |
+| `src/sem_hunt/report.py` | Markdown campaign reports (`report.md`) for survey / adversity |
 | `docs/campaigns/sandbox-survey.md` | Survey campaign brief |
 | `src/sem_hunt/tasks.py` | Nine-task table + scored-id helper |
 | `src/sem_hunt/budget.py` | Practice 1200/420/3; scored 600/150/1; reserve submit |

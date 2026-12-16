@@ -66,7 +66,7 @@ def test_run_survey_writes_artifacts(tmp_path: Path):
     assert data["specimen"] == "asic"
     assert data["borders"] is not None
     assert len(data["tiles"]) >= 3
-    assert (out / "review.html").is_file()
+    assert (out / "report.md").is_file()
 
 
 def test_survey_cli_dry_run(tmp_path: Path):
@@ -90,4 +90,4 @@ def test_survey_cli_dry_run(tmp_path: Path):
     assert rc == 0
     assert (out / "map.json").is_file()
     assert (out / "overview.png").is_file()
-    assert (out / "review.html").is_file()
+    assert (out / "report.md").is_file()

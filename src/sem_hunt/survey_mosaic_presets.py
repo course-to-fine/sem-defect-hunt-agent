@@ -251,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
                     "detector": preset.detector,
                     "dwell_s": preset.dwell_s,
                     "mag": preset.mag,
-                    "review": str(out_dir / "review.html"),
+                    "report": str(out_dir / "report.md"),
                 }
                 results.append(entry)
                 batch_log.event("preset_done", entry)

@@ -1,8 +1,8 @@
 """Sandbox adversity campaign: challenge-like starts without Client.start / submit.
 
 Default rehearsal target is ``try-hunt-gap-particle`` (specimen ``soimems``,
-practice budget, locate ``(x, y)``). Applies randomized start adversity, runs
-BlobHunt with ``NullFocus`` (autos off), and records proposed answers only.
+practice budget, locate ``(x, y)``). Default engine is vision-led staged hunt;
+``--engine blob`` keeps the classical FakeSEM-friendly path.
 """
 
 from __future__ import annotations
@@ -20,11 +20,23 @@ import numpy as np
 from sem_hunt.adversity import apply_adversity, sample_start_adversity
 from sem_hunt.agent import run_scripted_hunt
 from sem_hunt.budget import PRACTICE_BUDGET, Budget
+from sem_hunt.budget_estimate import estimate_vision_hunt, format_estimate_report, reconcile
 from sem_hunt.focus import NullFocus
 from sem_hunt.imaging import save_png16
 from sem_hunt.policy import BlobHuntPolicy
+from sem_hunt.staged_hunt import (
+    StagedHuntConfig,
+    live_claude_vision,
+    mock_planted_vision,
+    run_staged_hunt,
+)
+from sem_hunt.report import (
+    write_adversity_campaign_report,
+    write_adversity_trial_report,
+)
 from sem_hunt.tasks import get_task
 from sem_hunt.trace import TraceLogger
+from sem_hunt.vision_detect import load_challenge_briefing
 
 # Challenge index specimen for electrode-gap (practice + scored).
 TASK_SPECIMEN: Mapping[str, str] = {
@@ -38,6 +50,7 @@ TASK_SPECIMEN: Mapping[str, str] = {
 }
 
 DEFAULT_TASK = "try-hunt-gap-particle"
+DEFAULT_ENGINE = "staged-vision"
 _TWIN_SEED_MIN = 1
 _TWIN_SEED_MAX = 999_999
 
@@ -77,6 +90,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Override specimen (default: from task map, gap-particle → soimems).",
     )
     p.add_argument(
+        "--engine",
+        choices=("staged-vision", "blob"),
+        default=DEFAULT_ENGINE,
+        help=(
+            "Hunt engine (default: staged-vision). "
+            "blob = classical BlobHunt (useful FakeSEM dry-run)."
+        ),
+    )
+    p.add_argument(
         "--trials",
         type=int,
         default=1,
@@ -99,7 +121,24 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-proposals",
         type=int,
         default=1,
-        help="Proposed answers per trial before stop (default: 1; max 3).",
+        help="Proposed answers per trial before stop (blob engine; default: 1).",
+    )
+    p.add_argument(
+        "--grid-half",
+        type=int,
+        default=1,
+        help="Coarse grid half-width (staged-vision; 1 → 3×3).",
+    )
+    p.add_argument(
+        "--stack-frames",
+        type=int,
+        default=2,
+        help="Median stack frames per vision site (default: 2).",
+    )
+    p.add_argument(
+        "--model",
+        default="claude-sonnet-5-5",
+        help="Anthropic model id for staged-vision (live).",
     )
     p.add_argument(
         "--out-root",
@@ -110,7 +149,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--dry-run",
         action="store_true",
-        help="Use FakeSEM (planted blob); no SEMTWIN_KEY.",
+        help="Use FakeSEM; staged-vision uses mock planted projection (not Claude).",
+    )
+    p.add_argument(
+        "--estimate-only",
+        action="store_true",
+        help="Print staged-vision budget estimate and exit.",
     )
     p.add_argument(
         "--quiet",
@@ -130,6 +174,15 @@ def main(argv: list[str] | None = None) -> int:
     from sem_hunt.backends.twin import load_dotenv
 
     load_dotenv()
+
+    if args.estimate_only:
+        est = estimate_vision_hunt(
+            grid_half=args.grid_half,
+            stack_frames=args.stack_frames,
+        )
+        print(format_estimate_report(est, title="staged vision hunt estimate"))
+        print(json.dumps(est.as_dict(), indent=2, default=str))
+        return 0
 
     if args.trials < 1:
         print("--trials must be >= 1", file=sys.stderr)
@@ -154,6 +207,11 @@ def main(argv: list[str] | None = None) -> int:
     stamp = _utc_stamp()
     campaign_dir = args.out_root / f"adversity-{task.practice_id}-{stamp}"
     campaign_dir.mkdir(parents=True, exist_ok=True)
+
+    budget_estimate = estimate_vision_hunt(
+        grid_half=args.grid_half,
+        stack_frames=args.stack_frames,
+    ).as_dict()
 
     trials_out: list[dict[str, Any]] = []
     for i in range(args.trials):
@@ -183,6 +241,11 @@ def main(argv: list[str] | None = None) -> int:
                 trial_dir=trial_dir,
                 dry_run=args.dry_run,
                 quiet=args.quiet,
+                engine=args.engine,
+                grid_half=args.grid_half,
+                stack_frames=args.stack_frames,
+                model=args.model,
+                budget_estimate=budget_estimate,
             )
             trials_out.append(result)
         except Exception as exc:  # noqa: BLE001 — continue campaign
@@ -203,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
 
     rollup = {
         "campaign": "sandbox_adversity",
+        "engine": args.engine,
         "task": task.practice_id,
         "specimen": specimen,
         "master_seed": args.master_seed,
@@ -211,6 +275,7 @@ def main(argv: list[str] | None = None) -> int:
             "actions": budget.actions,
             "attempts": budget.attempts,
         },
+        "budget_estimate": budget_estimate,
         "tolerance_m": task.max_error,
         "answer_fields": list(task.answer_fields),
         "max_proposals": args.max_proposals,
@@ -223,7 +288,21 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(rollup, indent=2, default=str) + "\n",
         encoding="utf-8",
     )
-    print(json.dumps({"rollup": str(rollup_path), "trials": len(trials_out)}, indent=2))
+    campaign_report = None
+    try:
+        campaign_report = str(write_adversity_campaign_report(campaign_dir))
+    except Exception as exc:  # noqa: BLE001
+        print(f"campaign_report skipped: {exc}", file=sys.stderr)
+    print(
+        json.dumps(
+            {
+                "rollup": str(rollup_path),
+                "campaign_report": campaign_report,
+                "trials": len(trials_out),
+            },
+            indent=2,
+        )
+    )
     failed = sum(1 for t in trials_out if t.get("ok") is False and not t.get("skipped"))
     return 1 if failed else 0
 
@@ -239,16 +318,23 @@ def run_trial(
     trial_dir: Path,
     dry_run: bool,
     quiet: bool,
+    engine: str = DEFAULT_ENGINE,
+    grid_half: int = 1,
+    stack_frames: int = 2,
+    model: str = "claude-sonnet-5-5",
+    budget_estimate: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     trial_dir.mkdir(parents=True, exist_ok=True)
     logger = TraceLogger(trial_dir / "trace.jsonl", also_stdout=not quiet)
 
     session: Any
     schema: Mapping[str, Any] | None = None
+    planted_xy: tuple[float, float] | None = None
     if dry_run:
         from sem_hunt.backends.fake import FakeSEMSession
 
         session = FakeSEMSession(task=task_id, seed=twin_seed)
+        planted_xy = (float(session.truth.x or 0.0), float(session.truth.y or 0.0))
     else:
         from sem_hunt.backends.twin import SemTwinSession
 
@@ -264,6 +350,10 @@ def run_trial(
         encoding="utf-8",
     )
 
+    est = budget_estimate or estimate_vision_hunt(
+        grid_half=grid_half, stack_frames=stack_frames
+    ).as_dict()
+
     t0 = time.perf_counter()
     logger.event(
         "sandbox_open",
@@ -272,6 +362,7 @@ def run_trial(
             "specimen": specimen,
             "seed": twin_seed,
             "task": task_id,
+            "engine": engine,
         },
         actions_used=session.actions_used,
         time_s_used=session.time_s_used,
@@ -291,7 +382,6 @@ def run_trial(
             encoding="utf-8",
         )
 
-        # Baseline frame after adversity (before hunt).
         image, readouts = session.acquire()
         save_png16(trial_dir / "start_frame.png", image)
         logger.event(
@@ -301,21 +391,28 @@ def run_trial(
             time_s_used=session.time_s_used,
         )
 
-        def _make_policy() -> BlobHuntPolicy:
-            return BlobHuntPolicy(logger=logger)
+        if engine == "staged-vision":
+            hunt = _run_staged(
+                session,
+                task_id=task_id,
+                budget=budget,
+                trial_dir=trial_dir,
+                logger=logger,
+                dry_run=dry_run,
+                planted_xy=planted_xy,
+                grid_half=grid_half,
+                stack_frames=stack_frames,
+                model=model,
+                schema=schema,
+            )
+        else:
+            hunt = _run_blob(
+                session,
+                budget=budget,
+                logger=logger,
+                max_proposals=max_proposals,
+            )
 
-        hunt = run_scripted_hunt(
-            session,
-            focus=NullFocus(logger=logger),
-            policy=_make_policy(),
-            logger=logger,
-            budget=budget,
-            submit=False,
-            max_proposals=max_proposals,
-            policy_factory=_make_policy,
-        )
-
-        # Final FOV for operator review.
         try:
             end_image, end_readouts = session.acquire()
             save_png16(trial_dir / "end_frame.png", end_image)
@@ -324,16 +421,22 @@ def run_trial(
             end_pose = {"error": str(exc)}
 
         wall_s = time.perf_counter() - t0
+        delta = reconcile(
+            est,
+            actual_actions=session.actions_used,
+            actual_instrument_s=session.time_s_used,
+        ).as_dict()
         result = {
             "trial_dir": str(trial_dir),
             "task": task_id,
             "specimen": specimen,
             "seed": twin_seed,
-            "ok": True,
+            "engine": engine,
+            "ok": bool(hunt.get("ok", True)) and hunt.get("answer") is not None,
             "proposed": True,
             "answer": hunt.get("answer"),
-            "proposals": hunt.get("proposals", []),
-            "note": hunt.get("note"),
+            "proposals": hunt.get("proposals", [hunt.get("answer")] if hunt.get("answer") else []),
+            "note": hunt.get("note") or hunt.get("error"),
             "actions_used": session.actions_used,
             "instrument_s_used": session.time_s_used,
             "wall_s": wall_s,
@@ -342,6 +445,12 @@ def run_trial(
                 "actions": budget.actions,
                 "attempts": budget.attempts,
             },
+            "budget_estimate": est,
+            "budget_delta": delta,
+            "stages": hunt.get("stages"),
+            "vision_usage": hunt.get("vision_usage"),
+            "conversions": hunt.get("conversions"),
+            "prompt_version": hunt.get("prompt_version"),
             "adversity": adversity.as_dict(),
             "initial_pose": pose,
             "end_readouts": end_pose,
@@ -351,12 +460,22 @@ def run_trial(
             json.dumps(result, indent=2, default=str) + "\n",
             encoding="utf-8",
         )
+        try:
+            report_path = write_adversity_trial_report(trial_dir)
+            result["report"] = str(report_path)
+            (trial_dir / "result.json").write_text(
+                json.dumps(result, indent=2, default=str) + "\n",
+                encoding="utf-8",
+            )
+        except Exception as exc:  # noqa: BLE001
+            result["report_error"] = str(exc)
         logger.event(
             "trial_done",
             {
                 "answer": result.get("answer"),
                 "actions_used": result["actions_used"],
                 "instrument_s_used": result["instrument_s_used"],
+                "engine": engine,
             },
             actions_used=session.actions_used,
             time_s_used=session.time_s_used,
@@ -364,6 +483,79 @@ def run_trial(
         return result
     finally:
         session.close()
+
+
+def _run_blob(
+    session: Any,
+    *,
+    budget: Budget,
+    logger: TraceLogger,
+    max_proposals: int,
+) -> dict[str, Any]:
+    def _make_policy() -> BlobHuntPolicy:
+        return BlobHuntPolicy(logger=logger)
+
+    return dict(
+        run_scripted_hunt(
+            session,
+            focus=NullFocus(logger=logger),
+            policy=_make_policy(),
+            logger=logger,
+            budget=budget,
+            submit=False,
+            max_proposals=max_proposals,
+            policy_factory=_make_policy,
+        )
+    )
+
+
+def _run_staged(
+    session: Any,
+    *,
+    task_id: str,
+    budget: Budget,
+    trial_dir: Path,
+    logger: TraceLogger,
+    dry_run: bool,
+    planted_xy: tuple[float, float] | None,
+    grid_half: int,
+    stack_frames: int,
+    model: str,
+    schema: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    briefing = ""
+    try:
+        briefing = load_challenge_briefing(task_id)
+    except Exception:  # noqa: BLE001
+        briefing = ""
+
+    if dry_run:
+        if planted_xy is None:
+            planted_xy = (12e-6, -35e-6)
+        # Adversity parks stage far away; FakeSEM mock vision only sees the
+        # plant when the coarse grid covers it. Re-centre near the plant for
+        # offline geometry/metering tests (not a live twin claim).
+        session.set(stageX=float(planted_xy[0]), stageY=float(planted_xy[1]))
+        vision = mock_planted_vision(planted_xy)
+    else:
+        vision = live_claude_vision(model=model)
+
+    cfg = StagedHuntConfig(
+        task_id=task_id,
+        budget=budget,
+        grid_half=grid_half,
+        stack_frames=stack_frames,
+        model=model,
+        briefing=briefing,
+        out_dir=trial_dir / "staged",
+    )
+    return run_staged_hunt(
+        session,
+        config=cfg,
+        vision=vision,
+        logger=logger,
+        schema=schema,
+    )
 
 
 def _snapshot_pose(session: Any) -> dict[str, Any]:

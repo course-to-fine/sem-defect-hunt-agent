@@ -143,7 +143,7 @@ def test_run_detect_fixture(tmp_path: Path):
     data = json.loads((run / "map.json").read_text(encoding="utf-8"))
     assert data["candidates"]
     assert data["candidates"][0]["label"] in {"bead", "splatter"}
-    assert (run / "review.html").is_file()
+    assert (run / "report.md").is_file()
 
 
 def test_cli_main(tmp_path: Path):
