@@ -1,0 +1,73 @@
+---
+name: sem-practice-burn
+description: >-
+  Live practice-challenge burns (try-hunt-*): resume vs restart, deep profile,
+  budget governor, sharp gate / submit_refused, and attempt-ledger logging.
+  Use when running or debugging Phase 2+ practice --live. Never opens scored hunt-*.
+---
+
+# Practice challenge burns
+
+Code: [`practice.py`](../../../src/sem_hunt/practice.py), [`staged_hunt.py`](../../../src/sem_hunt/staged_hunt.py), [`policy.py`](../../../src/sem_hunt/policy.py) (`VisionHuntPolicy`), [`budget_governor.py`](../../../src/sem_hunt/budget_governor.py).  
+Rules: [playing-field.md](../../../docs/research/playing-field.md) (resume vs restart).  
+Ledger: [attempt-ledger.md](../../../docs/campaigns/challenges/attempt-ledger.md).  
+Clock: [milestones.md](../../../docs/campaigns/milestones.md).
+
+Never `Start` scored `hunt-*`. Never log API keys.
+
+## Resume vs restart
+
+| | Resume (default) | Restart (`--restart`) |
+| --- | --- | --- |
+| Wire | `Client.start` only | `POST …/restart` then `start` |
+| Sample | Same | New |
+| Budget | Remaining wall / actions / attempts | Fresh $1200\,\mathrm{s}$ / 420 / 3 |
+| When | Attempts left; continue hunting | Old sample exhausted / `budget-time` / need new seed |
+
+Wire `scores.tries` = how many tries (incl. restarts). **Attempt** = one submit on the current try. Client `submit_refused` does **not** spend an attempt.
+
+## Live commands
+
+```bash
+# Resume open try
+uv run python -m sem_hunt.practice --live --task try-hunt-particle-find \
+  --profile deep --grid-half 1 \
+  --trace traces/phase2-live-particle-find.jsonl \
+  --out-dir traces/phase2-live-particle-find
+
+# New sample (discards remaining attempts on current try)
+uv run python -m sem_hunt.practice --live --task try-hunt-particle-find --restart …
+```
+
+Check remaining budget before a long deep sweep: twin `state.run.time_used` / `wall_used` / `actions_used`.
+
+## Engines
+
+Default `--engine staged-vision` is the path in the commands above (recover, median stack, Claude locate, deep profile, sharp gate).
+
+`--engine vision` is `VisionHuntPolicy`: Claude locate on each acquired frame (`locate-prompt-v1`), mag ladder $150 / 400 / 1200$, no stack and no sharp gate. Dry-run uses `mock_planted_vision` (no API key). It replaces the retired brightness `BlobHuntPolicy`. Do not use it as the Phase 2 deep burn.
+
+## Deep profile + governor
+
+- `--profile deep`: manual focus, mid+refine locate, sharpness gate, optional burn to ~80–90%.
+- Governor soft ≈ 85%, hard ≈ 90% of practice caps. Prior from twin `run.*` on resume (`time_used` / `wall_used` / `actions_used`).
+- Past hard or failed sharp gate → `submit_refused` (log it; attempts_left unchanged).
+- When prior wall/actions are already high, **shrink** `grid_half`; focus sweeps dominate the write budget.
+
+## Sharp gate
+
+Twin still requires target sharp ≥ 15 px at submit. Local gate compares refine-stack laplacian to parked/refine-dwell reference. Stack can look “softer” than a single parked frame — tune/gate carefully; do not burn attempts on soft FOVs.
+
+## After every live submit or refuse
+
+1. Append [attempt-ledger.md](../../../docs/campaigns/challenges/attempt-ledger.md).
+2. Update Phase 2 bullet in [milestones.md](../../../docs/campaigns/milestones.md).
+3. Optional lab note in [lab-notes.md](../../../docs/campaigns/lab-notes.md) (question / setup / qualitative only).
+
+## Agent checklist
+
+- [ ] Phase 2 human OK ticked; task is `try-hunt-*` only
+- [ ] Know attempts_left vs `scores.tries` before choosing resume vs restart
+- [ ] Trace + out-dir under `traces/`; no secrets
+- [ ] On refuse: do not claim the twin rejected an answer
+- [ ] Scored `hunt-*` still frozen until Phase 4
