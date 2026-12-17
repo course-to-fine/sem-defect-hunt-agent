@@ -10,6 +10,7 @@ Grok Build and Claude Code share project skills (canonical [`.cursor/skills/`](.
 
 | Doc | Role |
 | --- | --- |
+| [HANDOFF.md](HANDOFF.md) | Team and agent onboarding: status, instrument connect/retry, campaign modes |
 | [AGENTS.md](AGENTS.md) | Agent map, hard rules, env, full SoT table |
 | [docs/campaigns/virtual-sem.md](docs/campaigns/virtual-sem.md) | Campaign brief, links |
 | [docs/campaigns/milestones.md](docs/campaigns/milestones.md) | Clock + phases (status SoT) |
@@ -41,8 +42,14 @@ make smoke-contracts  # staged / filter / prompt subset before sandbox improve i
 # locate (dry-run mock, live Messages API):
 # uv run python -m sem_hunt.practice --dry-run --engine vision --task try-hunt-particle-find
 # console scripts also: sem-hunt-practice, sem-hunt-validate, sem-hunt-survey,
-#   sem-hunt-sandbox-adversity, sem-hunt-sandbox-validate-particle,
-#   sem-hunt-challenge-status, sem-hunt-operator-status
+#   sem-hunt-survey-review, sem-hunt-report, sem-hunt-survey-hires,
+#   sem-hunt-survey-detect, sem-hunt-survey-mosaic-presets,
+#   sem-hunt-survey-campaign, sem-hunt-sandbox-adversity,
+#   sem-hunt-sandbox-validate-particle, sem-hunt-vision-detect,
+#   sem-hunt-vision-fusion-probe, sem-hunt-challenge-status,
+#   sem-hunt-operator-status
+# python -m only: sem_hunt.unetched_series, sem_hunt.unetched_practice,
+#   sem_hunt.etched_practice, sem_hunt.survey_structured
 ```
 
 Read-only challenge status (leaderboard row, attempts left, open session). Does not start a run. Needs `uv sync --group live` and `SEMTWIN_KEY`.
@@ -106,9 +113,22 @@ Never commit `.env`, keys, invite/team codes, or anything under `.local/`. Do no
 
 | Path | Role |
 | --- | --- |
+| [HANDOFF.md](HANDOFF.md) | Incoming team and agent briefing (status, connect, modes) |
 | `src/sem_hunt/practice.py` | Practice-challenge / dry-run / ping CLI |
 | `src/sem_hunt/validate.py` | Phase 1 sandbox API validation CLI |
-| `src/sem_hunt/survey.py` / `survey_map.py` | Sandbox sample survey CLI + map helpers |
+| `src/sem_hunt/staged_hunt.py` | Recover → locate → focus → propose or submit |
+| `src/sem_hunt/estimators.py` | Edge fit, span, sidewall, etched-square locate |
+| `src/sem_hunt/vision_detect.py` / `vision_prompts.py` | Claude calls, timeouts, versioned prompts |
+| `src/sem_hunt/manual_focus.py` | Two-frame cross-gradient focus sweep |
+| `src/sem_hunt/budget_governor.py` | Soft / hard practice envelope |
+| `src/sem_hunt/sandbox_adversity.py` | Propose-only challenge-like sandbox rehearsal |
+| `src/sem_hunt/sandbox_validate_particle.py` | Particle-find machine GO/NO-GO |
+| `src/sem_hunt/unetched_series.py` / `unetched_practice.py` | Unetched sandbox series and practice repeat |
+| `src/sem_hunt/etched_practice.py` | Etched sandbox gate, then one practice start |
+| `src/sem_hunt/survey.py` / `survey_map.py` / `survey_campaign.py` | Sandbox sample survey CLI, map, campaign |
+| `src/sem_hunt/survey_structured.py` | Focused, contrasted metalens mosaic |
+| `src/sem_hunt/challenge_status.py` | Read-only leaderboard and attempts-left table |
+| `src/sem_hunt/operator_status.py` | Live phase, progress, and ETA |
 | `src/sem_hunt/report.py` | Markdown campaign reports (`report.md`) for survey / adversity |
 | `docs/campaigns/sandbox-survey.md` | Survey campaign brief |
 | `src/sem_hunt/tasks.py` | Nine-task table + scored-id helper |
@@ -118,7 +138,7 @@ Never commit `.env`, keys, invite/team codes, or anything under `.local/`. Do no
 | `src/sem_hunt/trace.py` | JSONL action logging |
 | `src/sem_hunt/imaging.py` | Frame stack / denoise helpers |
 | `src/sem_hunt/backends/fake.py` | Deterministic Fake SEM |
-| `src/sem_hunt/backends/twin.py` | Thin `semtwin` wrapper (sandbox + challenge) |
+| `src/sem_hunt/backends/twin.py` | Thin `semtwin` wrapper (timeouts, retry, sandbox + challenge) |
 | `src/sem_hunt/focus.py` / `policy.py` | Focus + explore policies |
 | `src/sem_hunt/agent.py` | Scripted hunt loop (logs every action) |
 

@@ -51,6 +51,7 @@ Adversity campaigns write `launch.json` at start (`trials`, `grid_half`, `starte
 
 | Layer | Path | Owns | Must not own |
 | --- | --- | --- | --- |
+| Team / agent handoff | [`HANDOFF.md`](HANDOFF.md) | Onboarding snapshot: status, connect/retry, sandbox / practice / scored entry | Phase gates (`milestones.md`); invented OpenAPI |
 | Agent map / env | [`AGENTS.md`](AGENTS.md) | This table, hard rules | Contest physics essays |
 | Human setup | [`README.md`](README.md) | Install, CLI | Literature ledger |
 | Campaign brief | [`docs/campaigns/virtual-sem.md`](docs/campaigns/virtual-sem.md) | Thesis, links | Action traces |
@@ -93,6 +94,7 @@ Canonical text is [`.cursor/skills/`](.cursor/skills/). Claude Code resolves the
 | [sem-vision-prompt](.cursor/skills/sem-vision-prompt/SKILL.md) | Versioned locate prompt contract + task cues; shared by staged-vision and VisionHunt; pixel axes SoT |
 | [sem-campaign-report](.cursor/skills/sem-campaign-report/SKILL.md) | Markdown campaign reports (survey + adversity + sandbox + practice close-out); write before declaring done; replaces review.html |
 | [sem-practice-burn](.cursor/skills/sem-practice-burn/SKILL.md) | Live `try-hunt-*` resume/restart, deep governor, sharp gate / ledger / `report.md`; status on the operator cadence; human only for restart or scarce submit; never scored `hunt-*` |
+| [sem-try-hunt-campaign](.cursor/skills/sem-try-hunt-campaign/SKILL.md) | Task contract, four trial outcomes, and stop when accepted scatter is inside tolerance; every `try-hunt-*` sandbox or practice campaign; never scored `hunt-*` |
 | [sem-particle-find-sandbox](.cursor/skills/sem-particle-find-sandbox/SKILL.md) | Agentic improve-until-pass for particle-find sandbox (machine GO/NO-GO; report each iter; no PNG pause); never challenge start / scored `hunt-*` |
 | [sem-challenge-status](.cursor/skills/sem-challenge-status/SKILL.md) | Read-only leaderboard + challenge list + `scores/me`; always relay the text table; never starts a run |
 | [sem-operator-status](.cursor/skills/sem-operator-status/SKILL.md) | Live phase, progress, ETA, and result lines while sandbox or practice runs; cadence is the default; read-only |

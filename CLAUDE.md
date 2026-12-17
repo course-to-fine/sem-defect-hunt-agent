@@ -10,12 +10,13 @@ Project skills are the same files Grok Build loads. Claude Code discovers them v
 
 Read in order:
 
-1. [`AGENTS.md`](AGENTS.md) — hard rules, SoT table, env (`uv`)
-2. [`docs/campaigns/milestones.md`](docs/campaigns/milestones.md) — phase gates (status SoT; no scored challenges until Phase 4)
-3. [`docs/campaigns/mlm3-hackathon.md`](docs/campaigns/mlm3-hackathon.md) — deadline + deliverables scrape
-4. [`docs/research/playing-field.md`](docs/research/playing-field.md) — modes glossary; practice vs scored challenges
-5. [`docs/research/twin-api.md`](docs/research/twin-api.md) — official HTTP/WS digest (do not invent OpenAPI)
-6. [`docs/research/submission-claims.md`](docs/research/submission-claims.md) — what we will / won’t claim
+1. [`HANDOFF.md`](HANDOFF.md) — status snapshot, instrument connect/retry, sandbox / practice / scored entry
+2. [`AGENTS.md`](AGENTS.md) — hard rules, SoT table, env (`uv`)
+3. [`docs/campaigns/milestones.md`](docs/campaigns/milestones.md) — phase gates (status SoT; no scored challenges until Phase 4)
+4. [`docs/campaigns/mlm3-hackathon.md`](docs/campaigns/mlm3-hackathon.md) — deadline + deliverables scrape
+5. [`docs/research/playing-field.md`](docs/research/playing-field.md) — modes glossary; practice vs scored challenges
+6. [`docs/research/twin-api.md`](docs/research/twin-api.md) — official HTTP/WS digest (do not invent OpenAPI)
+7. [`docs/research/submission-claims.md`](docs/research/submission-claims.md) — what we will / won’t claim
 
 Then verify (offline, no secrets):
 
@@ -40,7 +41,7 @@ make smoke
 
 ## Phase clock
 
-Follow [milestones.md](docs/campaigns/milestones.md). Phase 1 sandbox validate is **done**. Phase 2 practice on `try-hunt-particle-find` is **current**. Scored `hunt-*` stays frozen until Phase 4. Do not open a challenge the milestones still gate.
+Follow [milestones.md](docs/campaigns/milestones.md) and the 2026-12-17 snapshot in [HANDOFF.md](HANDOFF.md). Phase 1 sandbox validate is **done**. Phase 2 practice on `try-hunt-particle-find` is **current** (try 8 open, 3 attempts left, no twin `correct`). Phase 3 has in-flight runners for `try-hunt-patch-unetched` and `try-hunt-patch-etched` (`src/sem_hunt/etched_practice.py` waits on sandbox GO) plus the metalens structured survey. Scored `hunt-*` stays frozen until Phase 4. Do not open a challenge the milestones still gate. MLM3 video, summary, and code URL are still outlines; deadline **2026-12-17 23:59 EST**.
 
 Demo / re-check (sandbox only; no challenge start):
 
