@@ -492,6 +492,22 @@ def test_speck_on_the_disc_is_not_the_film_square():
     assert chosen["radius_px"] == 47.0
 
 
+def test_square_near_the_edge_beats_the_disc():
+    from sem_hunt.staged_hunt import choose_unetched_search_hit
+
+    square = {
+        "u": 993.0,
+        "v": 342.0,
+        "radius_px": 24.5,
+        "keep": True,
+        "label": "unetched film square",
+    }
+    disc = {"u": 774.0, "v": 408.0, "radius_px": 163.0, "keep": False, "label": "pillar disc"}
+    chosen = choose_unetched_search_hit([square, disc], width=1024, height=768)
+    assert chosen is not None
+    assert chosen["label"] == "unetched film square"
+
+
 def test_partial_film_is_not_a_kept_square():
     from sem_hunt.staged_hunt import square_box_in_frame
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Mapping
 
 import numpy as np
 
@@ -73,6 +73,27 @@ def combine_inverse_variance(
     total = float(sum(weights))
     mean = float(sum(w * v for w, (v, _e) in zip(weights, pairs)) / total)
     return mean, math.sqrt(1.0 / total)
+
+
+def combine_span_repeats(
+    values: list[float] | tuple[float, ...],
+    errors: list[float] | tuple[float, ...],
+    *,
+    pixel_m: float,
+) -> tuple[float, float] | None:
+    """One length from repeated spans of the same edge.
+
+    The inverse-variance mean is the value. Repeats of one edge are not
+    independent pixels, so the error does not shrink below one pixel, and
+    the scatter of the spans widens it when the planes disagree.
+    """
+    combined = combine_inverse_variance(values, errors)
+    if combined is None or not math.isfinite(pixel_m) or pixel_m == 0.0:
+        return None
+    value, formal = combined
+    finite = [float(v) for v in values if math.isfinite(float(v))]
+    scatter = float(np.std(finite, ddof=1)) if len(finite) >= 2 else 0.0
+    return value, max(formal, scatter, abs(float(pixel_m)))
 
 
 def tolerance_px(tolerance: float, span_px: float) -> float:
@@ -246,10 +267,13 @@ def _edge_profiles(gray: np.ndarray, axis: str) -> list[np.ndarray]:
         sl = lambda lo, hi: np.mean(image[lo:hi, :], axis=0)
     else:
         length, mid = width, width // 2
-        sl = lambda lo, hi: np.mean(image[:, lo:hi], axis=0)
+        # Profile runs down the rows. ``axis=1`` averages the column band.
+        sl = lambda lo, hi: np.mean(image[:, lo:hi], axis=1)
     half = 8
     profiles: list[np.ndarray] = []
-    for offset in (0, -12, 12, -24, 24):
+    # Stay near the centre cut. A round particle's chord shrinks quickly
+    # off axis, and that geometric spread is not edge noise.
+    for offset in (0, -4, 4):
         centre = mid + offset
         lo, hi = centre - half, centre + half + 1
         if lo < 0 or hi > length:
@@ -601,6 +625,37 @@ def mag_for_square_frame(
     return float(mag) * target / float(span_px)
 
 
+def next_square_mag(
+    *,
+    mag: float,
+    span_px: float | None,
+    clipped: bool,
+    width: int,
+    height: int,
+) -> float | None:
+    """Next magnification, or None when the span is already about half the width.
+
+    A border flag does not override that stop. Doubling is for a missing fit,
+    or a clipped fit that is still outside the band.
+    """
+    if (
+        span_px is None
+        or span_px <= 1.0
+        or mag <= 0.0
+        or int(width) < 8
+        or int(height) < 8
+    ):
+        return float(mag) * 2.0 if mag > 0.0 else None
+    aimed = mag_for_square_frame(
+        mag=mag, span_px=float(span_px), width=int(width), height=int(height)
+    )
+    if aimed is None:
+        return None
+    if clipped:
+        return float(mag) * 2.0
+    return aimed
+
+
 def mag_for_fine(*, mag: float, span_px: float, n_px: int) -> float:
     """Magnification that fills the axis to the margin, strictly above ``mag``."""
     if mag <= 0.0:
@@ -642,3 +697,102 @@ def feature_centre_and_extent(gray: np.ndarray) -> tuple[float, float, float] | 
     ys, xs = np.nonzero(mask)
     extent = 2.0 * math.sqrt(count / math.pi)
     return float(np.mean(xs)), float(np.mean(ys)), float(extent)
+
+
+def etched_answer_from_square(
+    hit: Mapping[str, Any],
+    *,
+    width: int,
+    height: int,
+    pixel_m: float,
+) -> dict[str, float] | None:
+    """Stage centre of a kept square box. The bright pillar mass is not used.
+
+    ``stage_x`` / ``stage_y`` are the box centre in metres. Extent is twice
+    ``radius_px``. ``offset_m`` is how far that box sits from the image centre.
+    """
+    if "stage_x" not in hit or "stage_y" not in hit:
+        return None
+    try:
+        radius = float(hit.get("radius_px") or 0.0)
+        pixel = abs(float(pixel_m))
+    except (TypeError, ValueError):
+        return None
+    if radius <= 1.0 or pixel <= 0.0 or int(width) < 2 or int(height) < 2:
+        return None
+    u = float(hit.get("u") or 0.0)
+    v = float(hit.get("v") or 0.0)
+    offset_m = math.hypot(u - float(width) / 2.0, v - float(height) / 2.0) * pixel
+    return {
+        "x": float(hit["stage_x"]),
+        "y": float(hit["stage_y"]),
+        "extent_px": 2.0 * radius,
+        "span_px": 2.0 * radius,
+        "offset_m": float(offset_m),
+        "error_m": pixel,
+    }
+
+
+def etched_may_zoom(offset_m: float | None, tolerance_m: float) -> bool:
+    """True when the hole's distance from the image centre is inside tolerance.
+
+    Arriving at the commanded stage is not that distance. This is not a
+    half-width zoom.
+    """
+    if offset_m is None:
+        return False
+    try:
+        return float(offset_m) <= float(tolerance_m)
+    except (TypeError, ValueError):
+        return False
+
+
+def etched_may_raise_mag(
+    span_px: float,
+    *,
+    texture_checked: bool,
+    min_extent_px: float = LOCATE_MIN_EXTENT_PX,
+) -> bool:
+    """A provisional square may be magnified until it is large enough and checked.
+
+    The raise is allowed while the span is still under ``min_extent_px``, or
+    while the pillar-texture check has not been made. A checked square that
+    is already that wide stays put.
+    """
+    try:
+        span = float(span_px)
+    except (TypeError, ValueError):
+        return False
+    if span < float(min_extent_px):
+        return True
+    return not bool(texture_checked)
+
+
+def etched_verify_mag(
+    *,
+    mag: float,
+    span_px: float,
+    texture_checked: bool,
+    min_extent_px: float = LOCATE_MIN_EXTENT_PX,
+) -> float | None:
+    """Next magnification for a provisional etched square.
+
+    ``None`` once the square is at least ``min_extent_px`` across and the
+    texture check has been made. A shorter square is brought up to that
+    size. A square already that wide takes one doubling until texture is
+    checked. The aim is never half the frame.
+    """
+    try:
+        mag_f = float(mag)
+        span = float(span_px)
+    except (TypeError, ValueError):
+        return None
+    if mag_f <= 0.0 or span <= 1.0:
+        return None
+    if not etched_may_raise_mag(
+        span, texture_checked=texture_checked, min_extent_px=min_extent_px
+    ):
+        return None
+    if span < float(min_extent_px):
+        return mag_f * float(min_extent_px) / span
+    return mag_f * 2.0

@@ -24,14 +24,19 @@ from sem_hunt.estimators import (
     SEARCH_MAG,
     SHORT_STACK_FRAMES,
     EdgeFit,
+    combine_span_repeats,
     contract_for,
+    etched_answer_from_square,
+    etched_may_raise_mag,
+    etched_may_zoom,
+    etched_verify_mag,
     feature_centre_and_extent,
-    combine_inverse_variance,
     fit_edges,
     fit_sidewall,
     fit_span_along,
     length_axis,
     mag_for_square_frame,
+    next_square_mag,
     tolerance_px,
 )
 from sem_hunt.geometry import (
@@ -39,6 +44,7 @@ from sem_hunt.geometry import (
     assert_untilted_for_geometry,
     hit_to_stage,
     pose_is_untilted,
+    schema_control_catalog,
     stage_delta_to_centre,
     stage_limits_from_schema,
     stage_xy_from_readouts,
@@ -396,8 +402,9 @@ def _apply_text_judge(
 def square_box_in_frame(hit: Mapping[str, Any], *, width: int, height: int) -> bool:
     """True when the vision box lies inside the tile.
 
-    A partial film whose edges leave the tile is not the square. Stopping on
-    it slews the stage onto the surrounding plateau.
+    A partial film whose edges leave the image is not the square. Stopping on
+    it slews the stage onto the surrounding plateau. A box that is inside the
+    image, even within a few pixels of the edge, still counts.
     """
     u = float(hit.get("u") or 0.0)
     v = float(hit.get("v") or 0.0)
@@ -409,7 +416,7 @@ def square_box_in_frame(hit: Mapping[str, Any], *, width: int, height: int) -> b
     # reported centre sits inside the frame.
     if radius > 0.22 * float(min(width, height)):
         return False
-    margin = 8.0
+    margin = 1.0
     return (
         u - radius >= margin
         and u + radius <= float(width - 1) - margin
@@ -447,6 +454,29 @@ def choose_unetched_search_hit(
         reverse=True,
     )
     return dict(sized[0])
+
+
+def choose_etched_verify_hit(
+    hits: Sequence[Mapping[str, Any]],
+    *,
+    width: int,
+    height: int,
+) -> dict[str, Any] | None:
+    """The hole on the tighter frame: bare-substrate box at least 15 px across."""
+    kept: list[Mapping[str, Any]] = []
+    for hit in hits:
+        if not bool(hit.get("keep")):
+            continue
+        if not square_box_in_frame(hit, width=width, height=height):
+            continue
+        span = 2.0 * float(hit.get("radius_px") or 0.0)
+        if span < LOCATE_MIN_EXTENT_PX:
+            continue
+        kept.append(hit)
+    if not kept:
+        return None
+    kept.sort(key=lambda hit: float(hit.get("radius_px") or 0.0), reverse=True)
+    return dict(kept[0])
 
 
 def _apply_hit_filters(
@@ -1124,6 +1154,216 @@ def park_measure_cb(session: Any, arm: Any, op: OperatorLog | None) -> None:
         )
 
 
+def frame_shift_px(a: np.ndarray, b: np.ndarray) -> tuple[float, float]:
+    """Translation of ``b`` relative to ``a``, in pixels ``(du, dv)``.
+
+    A focus rock that only expands in place returns a shift near zero.
+    """
+    aa = np.asarray(a, dtype=np.float64)
+    bb = np.asarray(b, dtype=np.float64)
+    if aa.shape != bb.shape or aa.size == 0:
+        return 0.0, 0.0
+    step = max(1, int(max(aa.shape) // 96))
+    aa = aa[::step, ::step]
+    bb = bb[::step, ::step]
+    aa = aa - float(aa.mean())
+    bb = bb - float(bb.mean())
+    cross = np.fft.rfft2(aa) * np.conj(np.fft.rfft2(bb))
+    cross /= np.maximum(np.abs(cross), 1e-12)
+    corr = np.fft.irfft2(cross, s=aa.shape)
+    peak = np.unravel_index(int(np.argmax(corr)), corr.shape)
+    dv = int(peak[0])
+    du = int(peak[1])
+    height, width = aa.shape
+    if dv > height // 2:
+        dv -= height
+    if du > width // 2:
+        du -= width
+    return float(du * step), float(dv * step)
+
+
+def _streaked(gray: np.ndarray) -> bool:
+    """True when one image axis carries clearly more edge energy than the other."""
+    image = np.asarray(gray, dtype=np.float64)
+    if image.size < 16:
+        return False
+    height, width = image.shape
+    image = image[height // 4 : 3 * height // 4, width // 4 : 3 * width // 4]
+    if image.shape[0] < 2 or image.shape[1] < 2:
+        return False
+    horiz = float(np.mean(np.abs(np.diff(image, axis=1))))
+    vert = float(np.mean(np.abs(np.diff(image, axis=0))))
+    if horiz < 1.0 and vert < 1.0:
+        return False
+    ratio = horiz / max(vert, 1e-6)
+    return ratio > 1.4 or ratio < (1.0 / 1.4)
+
+
+def _knob_step(catalog: Mapping[str, Mapping[str, Any]], key: str) -> float | None:
+    """One aperture step from the schema span. ``None`` when the range is unstated."""
+    meta = catalog.get(key) or {}
+    lo = meta.get("min", meta.get("minimum"))
+    hi = meta.get("max", meta.get("maximum"))
+    if lo is None or hi is None:
+        return None
+    span = float(hi) - float(lo)
+    if span <= 0.0:
+        return None
+    return 0.05 * span
+
+
+def etched_align_aperture(
+    session: Any,
+    *,
+    arm: Any | None = None,
+    can_continue: Any | None = None,
+    rock_m: float = 80e-6,
+) -> None:
+    """Centre the aperture when a focus rock slides the image.
+
+    No focus-wobble action is called. ``apX`` / ``apY`` are left alone when
+    they are absent, the schema states no range, or the rock stays under 3 px.
+    Each axis is tried once in each direction. Stigmation is not written.
+    """
+    controls = dict(session.get_controls())
+    if "apX" not in controls or "apY" not in controls:
+        return
+    schema_fn = getattr(session, "schema", None)
+    raw_schema = None
+    if callable(schema_fn):
+        try:
+            raw_schema = schema_fn()
+        except Exception:  # noqa: BLE001 — no range, so no aperture step
+            return
+    catalog = schema_control_catalog(raw_schema)
+    if _knob_step(catalog, "apX") is None or _knob_step(catalog, "apY") is None:
+        return
+    focus0 = float(controls.get("focus") or controls.get("wd") or 0.011)
+
+    def _ok() -> bool:
+        return can_continue is None or bool(can_continue())
+
+    def _rock() -> float:
+        if not _ok():
+            return 0.0
+        if arm is not None:
+            arm("focus", "wobble_hi.png")
+        session.set(focus=float(focus0 + rock_m))
+        hi, _ro_hi = session.acquire()
+        if arm is not None:
+            arm("focus", "wobble_lo.png")
+        session.set(focus=float(focus0 - rock_m))
+        lo, _ro_lo = session.acquire()
+        session.set(focus=float(focus0))
+        du, dv = frame_shift_px(np.asarray(hi), np.asarray(lo))
+        return float(math.hypot(du, dv))
+
+    shift = _rock()
+    if shift < 3.0:
+        return
+    for key in ("apX", "apY"):
+        if not _ok() or shift < 3.0:
+            break
+        step = _knob_step(catalog, key)
+        if step is None:
+            continue
+        origin = float(session.get_controls().get(key) or 0.0)
+        best_shift = shift
+        best_value = origin
+        for sign in (1.0, -1.0):
+            if not _ok():
+                break
+            session.set(**{key: origin + sign * float(step)})
+            trial = _rock()
+            if trial < best_shift:
+                best_shift = trial
+                best_value = origin + sign * float(step)
+                break
+        session.set(**{key: float(best_value)})
+        shift = best_shift
+
+
+def etched_finish_sharp(
+    session: Any,
+    *,
+    dwell_s: float,
+    logger: TraceLogger | None = None,
+    can_continue: Any | None = None,
+) -> None:
+    """Fine focus, then stigmation X, then Y, then one focus touch.
+
+    Stigmation is not written until the focus ladder has parked. The two
+    stigmation axes are never written in the same call. One extra X-then-Y
+    pass runs only when the frame is still streaked. Dwell is restored.
+    """
+    del logger  # the focus events are the control writes themselves
+    controls = dict(session.get_controls())
+    focus = float(controls.get("focus") or controls.get("wd") or 0.011)
+    stig_x = float(controls.get("stigX") or 0.0)
+    stig_y = float(controls.get("stigY") or 0.0)
+    dwell_prev = controls.get("dwell")
+    try:
+        session.set(dwell=float(dwell_s))
+    except Exception:  # noqa: BLE001
+        pass
+
+    def _ok() -> bool:
+        return can_continue is None or bool(can_continue())
+
+    def _score() -> tuple[float, np.ndarray]:
+        frame_a, _ro_a = session.acquire()
+        frame_b, _ro_b = session.acquire()
+        score, _sigma = cross_gradient_energy(frame_a, frame_b)
+        return float(score), np.asarray(frame_a)
+
+    def _park_focus(centre: float, half: float) -> float:
+        best_f, best_s = float(centre), -1.0
+        for index in range(3):
+            if not _ok():
+                break
+            focus_i = float(centre) + (-float(half) + float(half) * index)
+            session.set(focus=focus_i)
+            score, _frame = _score()
+            if score > best_s:
+                best_f, best_s = focus_i, score
+        session.set(focus=float(best_f))
+        return float(best_f)
+
+    def _park_axis(axis: str, centre: float) -> tuple[float, np.ndarray]:
+        best_v, best_s, last = float(centre), -1.0, np.zeros((8, 8), dtype=np.uint16)
+        for index in range(3):
+            if not _ok():
+                break
+            value = float(centre) + (-0.02 + 0.02 * index)
+            session.set(**{axis: value})
+            score, frame = _score()
+            if score > best_s:
+                best_v, best_s, last = value, score, frame
+        session.set(**{axis: float(best_v)})
+        return float(best_v), last
+
+    if _ok():
+        focus = _park_focus(focus, 50e-6)
+    if _ok():
+        stig_x, _frame_x = _park_axis("stigX", stig_x)
+    if _ok():
+        stig_y, frame_y = _park_axis("stigY", stig_y)
+    else:
+        frame_y = np.zeros((8, 8), dtype=np.uint16)
+    if _ok():
+        focus = _park_focus(focus, 20e-6)
+    if _ok() and _streaked(frame_y):
+        if _ok():
+            _park_axis("stigX", stig_x)
+        if _ok():
+            _park_axis("stigY", stig_y)
+    if dwell_prev is not None:
+        try:
+            session.set(dwell=float(dwell_prev))
+        except Exception:  # noqa: BLE001
+            pass
+
+
 def _context_from_vision(
     gray: np.ndarray,
     *,
@@ -1207,6 +1447,86 @@ def _context_from_vision(
 SROT_MEASURE_RAD = (0.0, 0.35, -0.35)
 # One axis when zoom-out and zoom-in both miss. Not a stage walk.
 ROT_HUNT_RAD = (0.5, -0.5, 1.0, -1.0, 1.5, -1.5)
+# A film edge and a square-sized box disagree by more than this.
+_SPAN_BOX_FACTOR = 2.0
+# Same band the length gate uses. Half the width, with room on either side.
+_HALF_WIDTH_LO = 0.40
+_HALF_WIDTH_HI = 0.60
+
+
+def span_agrees_with_box(span_px: float | None, radius_px: float | None) -> bool:
+    """True when the edge span and the vision diameter are the same object.
+
+    Either side missing is a disagreement. The larger may be at most twice
+    the smaller. A film edge cannot agree with a box the search filter keeps.
+    """
+    if span_px is None or radius_px is None:
+        return False
+    diameter = 2.0 * float(radius_px)
+    span = float(span_px)
+    if (
+        diameter <= 1.0
+        or span <= 1.0
+        or not math.isfinite(diameter)
+        or not math.isfinite(span)
+    ):
+        return False
+    larger = max(span, diameter)
+    smaller = min(span, diameter)
+    return larger <= _SPAN_BOX_FACTOR * smaller
+
+
+def span_in_half_width(span_px: float | None, width_px: float) -> bool:
+    """True when the span is 40–60% of the frame width."""
+    if span_px is None or float(width_px) <= 1.0:
+        return False
+    span = float(span_px)
+    if span <= 1.0 or not math.isfinite(span):
+        return False
+    frac = span / float(width_px)
+    return _HALF_WIDTH_LO <= frac <= _HALF_WIDTH_HI
+
+
+def length_measure_problem(length: Mapping[str, Any] | None) -> str | None:
+    """``fill`` or ``scatter`` when one more pass on this square can still help.
+
+    ``None`` when the span is about half the width and the edge scatter is
+    inside the allowance. A missing length is not a frame to correct.
+    """
+    if not isinstance(length, Mapping):
+        return None
+    span = length.get("span_px")
+    width = length.get("frame_width_px")
+    try:
+        span_px = float(span) if span is not None else None
+        width_px = float(width or 0.0)
+    except (TypeError, ValueError):
+        return None
+    if not span_in_half_width(span_px, width_px):
+        return "fill" if span_px is not None and span_px > 1.0 else None
+    try:
+        allowance = float(length.get("tolerance_px") or 0.0)
+        sigma = max(float(length.get("sigma_px") or 0.0), 1.0)
+    except (TypeError, ValueError):
+        return None
+    if allowance <= 0.0 or sigma >= allowance:
+        return "scatter"
+    return None
+
+
+def publish_answer(
+    public: dict[str, float] | None,
+    *,
+    gate_ok: bool,
+    contract: str,
+) -> dict[str, float] | None:
+    """A failed measure gate is not a returned length.
+
+    Locate still records the centre. The rejected fit stays on the estimate.
+    """
+    if not gate_ok and contract in ("length", "angle"):
+        return None
+    return public
 
 
 def _normal_fits(
@@ -1296,7 +1616,7 @@ def measure_at_scan_rotations(
             per_angle.append({"srot": float(angle), "n_fits": kept})
     finally:
         session.set(srot=0.0)
-    combined = combine_inverse_variance(values, errors)
+    combined = combine_span_repeats(values, errors, pixel_m=pixel_m)
     if combined is None or pixel_m <= 0.0 or not spans:
         return None
     value_m, error_m = combined
@@ -1319,7 +1639,133 @@ def measure_at_scan_rotations(
         "frame_height_px": int(height_px),
         "angles": per_angle,
         "n_fits": len(values),
+        "base_angle": float(base_angle),
     }
+
+
+def rotation_axis_hunt(
+    session: _HuntSession,
+    *,
+    angles: Sequence[float],
+    vision: VisionFn,
+    task_id: str,
+    briefing: str,
+    detector: str,
+    arm: Callable[[str, str], None],
+    within: Callable[[], None],
+    out_dir: Path | None,
+    log: TraceLogger,
+    confirm: Callable[[np.ndarray, Mapping[str, Any]], bool] | None = None,
+) -> dict[str, Any] | None:
+    """Turn the specimen at a fixed stage until the square is in frame.
+
+    One axis. The pixel→stage map is not used, and a keep does not slew.
+    ``rot`` stays at the angle that worked. A miss restores the starting ``rot``.
+
+    A vision box is not enough. Its diameter has to agree with the edge span,
+    and ``confirm`` (the context question, with no slew) has to accept it.
+    The raw reply is written beside the frame.
+    """
+    controls = session.get_controls()
+    home_rot = float(controls.get("rot") or 0.0)
+    home_srot = float(controls.get("srot") or 0.0)
+    home_tilt = float(controls.get("tilt") or 0.0)
+    kept: dict[str, Any] | None = None
+    try:
+        for angle in angles:
+            within()
+            session.set(rot=float(angle), srot=0.0, tilt=0.0)
+            tag = (
+                f"{float(angle):+.3f}".replace("+", "p").replace("-", "m").replace(".", "d")
+            )
+            arm("rot-search", f"rot_{tag}.png")
+            frame, ro = session.acquire()
+            gray = np.asarray(frame)
+            if out_dir is not None:
+                save_png16(out_dir / f"rot_{tag}.png", gray)
+            height, width = int(gray.shape[0]), int(gray.shape[1])
+            mag = float(ro.get("mag") or session.get_controls().get("mag") or 0.0)
+            pixel = float(
+                ro.get("pixel")
+                or (float(ro.get("hfw") or 0.0) / max(width, 1))
+            )
+            span_fit = _choose_span_fit(
+                _normal_fits(gray, normal=float(angle), pixel_m=pixel, mag=mag),
+                None,
+            )
+            if span_fit is None:
+                log.event(
+                    "rot_search",
+                    {
+                        "rot": float(angle),
+                        "span_px": None,
+                        "radius_px": None,
+                        "agreed": False,
+                        "kept": False,
+                    },
+                    actions_used=session.actions_used,
+                    time_s_used=session.time_s_used,
+                )
+                continue
+            spec = LocatePromptSpec(
+                task_id=task_id,
+                briefing=briefing,
+                width_px=width,
+                height_px=height,
+                detectors=(detector,),
+                mag=mag,
+                hfw_m=float(ro.get("hfw") or 0.0),
+                pixel_m=pixel,
+                stage_x_m=float(ro.get("stageX") or 0.0),
+                stage_y_m=float(ro.get("stageY") or 0.0),
+            )
+            hits, usage, raw = vision(gray, spec, ro)
+            if out_dir is not None:
+                text = raw if isinstance(raw, str) else json.dumps(raw, default=str)
+                (out_dir / f"rot_{tag}_raw.json").write_text(text, encoding="utf-8")
+            chosen = choose_unetched_search_hit(
+                [hit.as_dict() for hit in hits],
+                width=width,
+                height=height,
+            )
+            radius_px = None if chosen is None else float(chosen.get("radius_px") or 0.0)
+            agreed = span_agrees_with_box(
+                None if span_fit is None else span_fit.span_px,
+                radius_px,
+            )
+            accept = False
+            if chosen is not None and agreed:
+                accept = True if confirm is None else bool(confirm(gray, chosen))
+            log.event(
+                "rot_search",
+                {
+                    "rot": float(angle),
+                    "span_px": span_fit.span_px,
+                    "radius_px": radius_px,
+                    "agreed": agreed,
+                    "n_hits": len(hits),
+                    "kept": accept,
+                    "usage": usage,
+                },
+                actions_used=session.actions_used,
+                time_s_used=session.time_s_used,
+            )
+            if not accept or chosen is None:
+                continue
+            chosen.pop("stage_x", None)
+            chosen.pop("stage_y", None)
+            chosen["rotation_hunt"] = True
+            chosen["rot"] = float(angle)
+            chosen["span_px"] = float(span_fit.span_px)
+            chosen["width_px"] = width
+            chosen["height_px"] = height
+            chosen["search_pixel"] = pixel
+            kept = chosen
+            break
+        return kept
+    finally:
+        if kept is None:
+            session.set(rot=home_rot, srot=home_srot, tilt=home_tilt)
 
 
 def _square_length_from_vision(
@@ -1615,6 +2061,9 @@ def _run_staged_hunt_body(
     # Unetched only: coarse map, mid zoom, fine edge fit. Other tasks stay on
     # the single estimate loop. Set before search so a partial film is not kept.
     square_zoom = cfg.task_id == "try-hunt-patch-unetched"
+    # Missing-film square. Grid on a miss. No specimen turn. The answer is
+    # the box centre, not the bright pillar mass.
+    etched_locate = cfg.task_id == "try-hunt-patch-etched"
     zoom_mags: dict[str, float] = {}
     zoom_pixels: dict[str, float] = {}
 
@@ -1818,6 +2267,118 @@ def _run_staged_hunt_body(
             return chosen, len(raw_convs)
 
         def _search_pass(detector: str) -> dict[str, Any] | None:
+            def _confirm_etched_texture(
+                chosen: dict[str, Any],
+                readouts: Mapping[str, Any],
+                pixel_m: float,
+                width: int,
+                height: int,
+                cell: int,
+            ) -> dict[str, Any] | None:
+                """Raise mag until the hole is ≥15 px and still the box.
+
+                A failed re-read is a miss. The aim is never half the frame.
+                """
+                current: dict[str, Any] | None = chosen
+                pixel_now = float(pixel_m)
+                width_now, height_now = int(width), int(height)
+                ro_now = dict(readouts)
+                texture_checked = False
+                for step in range(2):
+                    if current is None:
+                        return None
+                    span = 2.0 * float(current.get("radius_px") or 0.0)
+                    mag_now = float(ro_now.get("mag") or cfg.coarse_mag)
+                    if not etched_may_raise_mag(span, texture_checked=texture_checked):
+                        break
+                    aimed = etched_verify_mag(
+                        mag=mag_now,
+                        span_px=span,
+                        texture_checked=texture_checked,
+                    )
+                    if (
+                        aimed is None
+                        or abs(float(aimed) - mag_now) / max(mag_now, 1.0) < 0.05
+                    ):
+                        break
+                    dx, dy = stage_delta_to_centre(
+                        float(current.get("u") or 0.0),
+                        float(current.get("v") or 0.0),
+                        pixel=pixel_now,
+                        width=width_now,
+                        height=height_now,
+                    )
+                    sx0, sy0 = _stage_now(ro_now)
+                    _slew(sx0 + dx, sy0 + dy, phase="centre")
+                    session.set(mag=float(aimed), dwell=float(cfg.dwell_s))
+                    name = f"verify_{cell:02d}_{step}.png"
+                    _arm(f"coarse-cell-{cell}", name)
+                    frame_v, ro_v = session.acquire()
+                    gray_v = np.asarray(frame_v)
+                    ro_now = dict(ro_v)
+                    if out_dir is not None:
+                        save_png16(out_dir / name, gray_v)
+                    sx1, sy1 = _stage_now(ro_now)
+                    height_now, width_now = int(gray_v.shape[0]), int(gray_v.shape[1])
+                    pixel_now = float(
+                        ro_now.get("pixel")
+                        or (float(ro_now.get("hfw", hfw0)) / max(width_now, 1))
+                    )
+                    spec_v = LocatePromptSpec(
+                        task_id=cfg.task_id,
+                        briefing=cfg.briefing,
+                        width_px=width_now,
+                        height_px=height_now,
+                        detectors=(detector,),
+                        mag=float(ro_now.get("mag") or aimed),
+                        hfw_m=float(ro_now.get("hfw", hfw0)),
+                        pixel_m=pixel_now,
+                        stage_x_m=sx1,
+                        stage_y_m=sy1,
+                    )
+                    _hits_v, _filtered_v, raw_v, usage_v, _raw_v, _retry_v = (
+                        _locate_filtered_with_retry(
+                            gray=gray_v,
+                            spec=spec_v,
+                            readouts=ro_now,
+                            vision=vision,
+                            cfg=cfg,
+                            log=log,
+                            session=session,
+                            phase="vision_coarse",
+                            stage_x=sx1,
+                            stage_y=sy1,
+                            pixel=pixel_now,
+                            width=width_now,
+                            height=height_now,
+                            pose=session.get_controls(),
+                            apply_max_radius=False,
+                            conv_extra={
+                                "prompt_version": LOCATE_PROMPT_VERSION,
+                                "cell": cell,
+                            },
+                            out_path=(out_dir / f"{Path(name).stem}_raw.json") if out_dir else None,
+                            usage_total=usage_total,
+                            event_extra={
+                                "cell": cell,
+                                "stage": [sx1, sy1],
+                                "detector": detector,
+                            },
+                            limits=limits,
+                        )
+                    )
+                    usage_total.clear()
+                    usage_total.update(usage_v)
+                    conversions.extend(raw_v)
+                    texture_checked = True
+                    current = choose_etched_verify_hit(
+                        raw_v, width=width_now, height=height_now
+                    )
+                    if current is None:
+                        return None
+                    current["search_pixel"] = pixel_now
+                return current
+
             found: dict[str, Any] | None = None
             for i, (gx, gy) in enumerate(grid):
                 try:
@@ -1885,11 +2446,14 @@ def _run_staged_hunt_body(
                 usage_total.clear()
                 usage_total.update(usage_total_box)
                 conversions.extend(raw_convs)
-                if square_zoom:
+                if square_zoom or etched_locate:
                     chosen = choose_unetched_search_hit(raw_convs, width=w, height=h)
+                    if etched_locate and chosen is not None:
+                        chosen = _confirm_etched_texture(chosen, ro, pixel, w, h, i)
                     if chosen is not None:
                         found = chosen
-                        found["search_pixel"] = pixel
+                        found["search_pixel"] = float(chosen.get("search_pixel") or pixel)
+                        found["framed"] = True
                         break
                     continue
                 if filtered:
@@ -1927,6 +2491,12 @@ def _run_staged_hunt_body(
             )
             return verdict is not None
 
+        if etched_locate:
+            # Once, on whatever is already in the field. Contrast before
+            # focus. Stigmation waits until the hole is centred.
+            park_measure_cb(session, _arm, op)
+            _focus_local()
+            etched_align_aperture(session, arm=_arm, can_continue=_can_focus_step)
         for detector in detectors:
             if best is not None:
                 break
@@ -1971,26 +2541,11 @@ def _run_staged_hunt_body(
                     else:
                         found = None
                 if best is None:
-                    for i, (gx, gy) in enumerate(grid):
-                        if math.hypot(float(gx) - cx0, float(gy) - cy0) <= float(cfg.slew_tol_m):
-                            continue
-                        try:
-                            _within()
-                        except RuntimeError as exc:
-                            m.notes["soft_stop"] = str(exc)
-                            break
-                        found, _n_walk = _vision_at(
-                            stage_x=float(gx),
-                            stage_y=float(gy),
-                            mag=wide_mag,
-                            detector=detector,
-                            phase=f"coarse-cell-{i}",
-                            frame_name=f"coarse_{i:02d}.png",
-                            cell=i,
-                        )
-                        if found is not None and _context_accept(found):
-                            best = found
-                            break
+                    # The passing hunts stop here. A specimen turn did not
+                    # keep a square on the practice sample, and the stage
+                    # map is wrong once rot moves. Put the stage back and
+                    # let the next pose start.
+                    session.set(stageX=float(cx0), stageY=float(cy0))
             else:
                 best = _search_pass(detector)
         if best is None:
@@ -2007,6 +2562,7 @@ def _run_staged_hunt_body(
     estimate_payload: dict[str, Any] | None = None
     measure_gray: np.ndarray | None = None
     square_ready: dict[str, Any] | None = None
+    etched_pose: dict[str, Any] | None = None
     centre_extent: float | None = None
     centre_offset_m: float | None = None
     at_answer = False
@@ -2036,37 +2592,41 @@ def _run_staged_hunt_body(
         m.notes = {"bucket": "estimate"}
         coarse_fit: EdgeFit | None = None
         coarse_hw: tuple[int, int] | None = None
+        rotation_base = 0.0
         try:
             _within()
-            target = _pose_from_hit(best, cfg)
-            reached = False
-            if target is not None:
-                reached = _slew(target["x"], target["y"], phase="coarse" if square_zoom else "centre")
-            if square_zoom:
-                # The wide field only finds the square. The edge fit starts at
-                # search magnification, where the square is large enough to fit.
-                held_mag = float(session.get_controls().get("mag") or 0.0)
-                if held_mag + 1.0 < float(cfg.coarse_mag):
-                    _arm("coarse-zoom", "coarse_zoom.png")
-                    session.set(mag=float(cfg.coarse_mag))
-            _arm("coarse-zoom" if square_zoom else "centre", "coarse_zoom.png")
-            gray, ro = _grab()
-            height, width, mag, pixel = _geom(gray, ro)
-            if square_zoom:
-                # Vertical edges of the film, not the bright pillar field.
-                coarse_fit = _fit(
-                    gray,
-                    axis=length_axis(cfg.task_id),
-                    pixel_m=pixel,
-                    mag=mag,
-                    phase="coarse-zoom",
+            if square_zoom and best.get("rotation_hunt"):
+                # The feature came in by turning. Do not slew it back out.
+                rotation_base = float(best.get("rot") or 0.0)
+                span = float(best.get("span_px") or 0.0)
+                span_w = int(best.get("width_px") or 1024)
+                span_h = int(best.get("height_px") or 768)
+                mag_now = float(session.get_controls().get("mag") or cfg.coarse_mag)
+                aimed = mag_for_square_frame(
+                    mag=mag_now,
+                    span_px=span,
+                    width=span_w,
+                    height=span_h,
+                )
+                # Below the floor the twin clamps back to 100. Leave the mag.
+                if aimed is not None and span > 1.0 and float(aimed) >= _MAG_FLOOR:
+                    session.set(mag=float(aimed))
+                _arm("coarse-zoom", "coarse_zoom.png")
+                gray, ro = _grab()
+                height, width, mag, pixel = _geom(gray, ro)
+                coarse_fit = _choose_span_fit(
+                    _normal_fits(
+                        gray, normal=rotation_base, pixel_m=pixel, mag=mag
+                    ),
+                    span if span > 1.0 else None,
                 )
                 zoom_mags["coarse"] = mag
                 zoom_pixels["coarse"] = pixel
                 coarse_hw = (height, width)
                 m.notes.update(
                     {
-                        "reached": reached,
+                        "rotation_hunt": True,
+                        "rot": rotation_base,
                         "mag": mag,
                         "pixel_m": pixel,
                         "span_px": None if coarse_fit is None else coarse_fit.span_px,
@@ -2075,38 +2635,245 @@ def _run_staged_hunt_body(
                 if out_dir is not None:
                     save_png16(out_dir / "coarse_zoom.png", gray)
             else:
-                observed = feature_centre_and_extent(gray)
-                if observed is not None:
-                    u_c, v_c, centre_extent = observed
-                    centre_offset_m = math.hypot(u_c - width / 2.0, v_c - height / 2.0) * pixel
-                    off_px = math.hypot(u_c - width / 2.0, v_c - height / 2.0)
-                    needs_slew = (
-                        centre_offset_m > tolerance
-                        if contract == "locate"
-                        else off_px > 8.0
+                target = _pose_from_hit(best, cfg)
+                reached = False
+                if target is not None:
+                    reached = _slew(
+                        target["x"], target["y"], phase="coarse" if square_zoom else "centre"
                     )
-                    if needs_slew and _can_focus_step():
-                        sx, sy = _stage_now(ro)
-                        dx, dy = stage_delta_to_centre(
-                            u_c, v_c, pixel=pixel, width=width, height=height
+                if square_zoom:
+                    # The wide field only finds the square. The edge fit starts at
+                    # search magnification, where the square is large enough to fit.
+                    held_mag = float(session.get_controls().get("mag") or 0.0)
+                    if held_mag + 1.0 < float(cfg.coarse_mag):
+                        _arm("coarse-zoom", "coarse_zoom.png")
+                        session.set(mag=float(cfg.coarse_mag))
+                _arm("coarse-zoom" if square_zoom else "centre", "coarse_zoom.png")
+                gray, ro = _grab()
+                height, width, mag, pixel = _geom(gray, ro)
+                if square_zoom:
+                    # Vertical edges of the film, not the bright pillar field.
+                    coarse_fit = _fit(
+                        gray,
+                        axis=length_axis(cfg.task_id),
+                        pixel_m=pixel,
+                        mag=mag,
+                        phase="coarse-zoom",
+                    )
+                    zoom_mags["coarse"] = mag
+                    zoom_pixels["coarse"] = pixel
+                    coarse_hw = (height, width)
+                    m.notes.update(
+                        {
+                            "reached": reached,
+                            "mag": mag,
+                            "pixel_m": pixel,
+                            "span_px": None if coarse_fit is None else coarse_fit.span_px,
+                        }
+                    )
+                    if out_dir is not None:
+                        save_png16(out_dir / "coarse_zoom.png", gray)
+                elif etched_locate:
+                    # Centring is the square's distance from the image centre
+                    # on this frame. The stage command is not that distance.
+                    park_measure_cb(session, _arm, op)
+
+                    def _read_square(
+                        frame: np.ndarray, readouts: Mapping[str, Any], frame_name: str
+                    ) -> tuple[dict[str, Any] | None, int, int, float, float]:
+                        fh, fw, fmag, fpixel = _geom(frame, readouts)
+                        fsx, fsy = _stage_now(readouts)
+                        spec = LocatePromptSpec(
+                            task_id=cfg.task_id,
+                            briefing=cfg.briefing,
+                            width_px=fw,
+                            height_px=fh,
+                            detectors=(str(cfg.detector),),
+                            mag=fmag,
+                            hfw_m=float(readouts.get("hfw") or (0.127 / max(fmag, 1.0))),
+                            pixel_m=fpixel,
+                            stage_x_m=fsx,
+                            stage_y_m=fsy,
                         )
-                        reached = _slew(sx + dx, sy + dy, phase="centre")
-                        _arm("centre", "centre_recentre.png")
-                        gray, ro = _grab()
-                        observed = feature_centre_and_extent(gray)
-                        if observed is not None:
-                            u_c, v_c, centre_extent = observed
-                            height, width, _mag, pixel = _geom(gray, ro)
-                            centre_offset_m = (
-                                math.hypot(u_c - width / 2.0, v_c - height / 2.0) * pixel
+                        _hits, _filtered, raw_convs, usage_box, _raw, _retry = (
+                            _locate_filtered_with_retry(
+                                gray=frame,
+                                spec=spec,
+                                readouts=readouts,
+                                vision=vision,
+                                cfg=cfg,
+                                log=log,
+                                session=session,
+                                phase="vision_coarse",
+                                stage_x=fsx,
+                                stage_y=fsy,
+                                pixel=fpixel,
+                                width=fw,
+                                height=fh,
+                                pose=session.get_controls(),
+                                apply_max_radius=False,
+                                conv_extra={"prompt_version": LOCATE_PROMPT_VERSION},
+                                out_path=(out_dir / f"{Path(frame_name).stem}_raw.json")
+                                if out_dir
+                                else None,
+                                usage_total=usage_total,
+                                event_extra={"stage": [fsx, fsy], "detector": str(cfg.detector)},
+                                limits=limits,
                             )
-                m.notes.update(
-                    {
-                        "reached": reached,
-                        "offset_m": centre_offset_m,
-                        "extent_px": centre_extent,
+                        )
+                        usage_total.clear()
+                        usage_total.update(usage_box)
+                        box = choose_unetched_search_hit(raw_convs, width=fw, height=fh)
+                        return box, fh, fw, fmag, fpixel
+
+                    def _box_offset(
+                        box: Mapping[str, Any] | None, fw: int, fh: int, fpixel: float
+                    ) -> tuple[float, float] | None:
+                        if box is None:
+                            return None
+                        measured = etched_answer_from_square(
+                            box, width=fw, height=fh, pixel_m=fpixel
+                        )
+                        if measured is None:
+                            return None
+                        return float(measured["offset_m"]), float(measured["span_px"])
+
+                    def _correct_once(
+                        frame: np.ndarray,
+                        readouts: dict[str, Any],
+                        box: Mapping[str, Any],
+                        fw: int,
+                        fh: int,
+                        fpixel: float,
+                        frame_name: str,
+                    ) -> tuple[np.ndarray, dict[str, Any], dict[str, Any] | None, int, int, float, float]:
+                        fsx, fsy = _stage_now(readouts)
+                        dx, dy = stage_delta_to_centre(
+                            float(box["u"]),
+                            float(box["v"]),
+                            pixel=fpixel,
+                            width=fw,
+                            height=fh,
+                        )
+                        _slew(fsx + dx, fsy + dy, phase="centre")
+                        _arm("centre", frame_name)
+                        grabbed, got = _grab()
+                        again, nfh, nfw, nmag, npixel = _read_square(grabbed, got, frame_name)
+                        return grabbed, got, again, nfh, nfw, nmag, npixel
+
+                    chosen, height, width, mag, pixel = _read_square(
+                        gray, ro, "coarse_zoom.png"
+                    )
+                    measured_box = _box_offset(chosen, width, height, pixel)
+                    if (
+                        chosen is not None
+                        and measured_box is not None
+                        and not etched_may_zoom(measured_box[0], tolerance)
+                    ):
+                        gray, ro, chosen, height, width, mag, pixel = _correct_once(
+                            gray, ro, chosen, width, height, pixel, "centre_recentre.png"
+                        )
+                        reached = True
+                        measured_box = _box_offset(chosen, width, height, pixel)
+                    # Size and texture were checked in search. Sharpen only
+                    # a hole that is already inside 3 µm and at least 15 px.
+                    if (
+                        chosen is not None
+                        and measured_box is not None
+                        and etched_may_zoom(measured_box[0], tolerance)
+                        and measured_box[1] >= LOCATE_MIN_EXTENT_PX
+                    ):
+                        _arm("focus", "etched_focus.png")
+                        etched_finish_sharp(
+                            session,
+                            dwell_s=float(cfg.dwell_s),
+                            logger=log,
+                            can_continue=_can_focus_step,
+                        )
+                        _arm("centre", "centre_sharp.png")
+                        gray, ro = _grab()
+                        chosen, height, width, mag, pixel = _read_square(
+                            gray, ro, "centre_sharp.png"
+                        )
+                        measured_box = _box_offset(chosen, width, height, pixel)
+                        if (
+                            chosen is not None
+                            and measured_box is not None
+                            and not etched_may_zoom(measured_box[0], tolerance)
+                        ):
+                            gray, ro, chosen, height, width, mag, pixel = _correct_once(
+                                gray,
+                                ro,
+                                chosen,
+                                width,
+                                height,
+                                pixel,
+                                "centre_after_focus.png",
+                            )
+                            measured_box = _box_offset(chosen, width, height, pixel)
+                    sx, sy = _stage_now(ro)
+                    if measured_box is None:
+                        centre_offset_m = None
+                        centre_extent = None
+                        span = 0.0
+                    else:
+                        centre_offset_m, span = measured_box
+                        centre_extent = span if span > 1.0 else None
+                    etched_pose = {
+                        "x": float(sx),
+                        "y": float(sy),
+                        "extent_px": float(span),
+                        "offset_m": None if centre_offset_m is None else float(centre_offset_m),
+                        "pixel": float(pixel),
+                        "framed": chosen is not None,
                     }
-                )
+                    m.notes.update(
+                        {
+                            "reached": reached,
+                            "estimator": "etched_square",
+                            "offset_m": centre_offset_m,
+                            "extent_px": centre_extent,
+                            "mag": mag,
+                            "pixel_m": pixel,
+                        }
+                    )
+                    if out_dir is not None:
+                        save_png16(out_dir / "coarse_zoom.png", gray)
+                else:
+                    observed = feature_centre_and_extent(gray)
+                    if observed is not None:
+                        u_c, v_c, centre_extent = observed
+                        centre_offset_m = (
+                            math.hypot(u_c - width / 2.0, v_c - height / 2.0) * pixel
+                        )
+                        off_px = math.hypot(u_c - width / 2.0, v_c - height / 2.0)
+                        needs_slew = (
+                            centre_offset_m > tolerance
+                            if contract == "locate"
+                            else off_px > 8.0
+                        )
+                        if needs_slew and _can_focus_step():
+                            sx, sy = _stage_now(ro)
+                            dx, dy = stage_delta_to_centre(
+                                u_c, v_c, pixel=pixel, width=width, height=height
+                            )
+                            reached = _slew(sx + dx, sy + dy, phase="centre")
+                            _arm("centre", "centre_recentre.png")
+                            gray, ro = _grab()
+                            observed = feature_centre_and_extent(gray)
+                            if observed is not None:
+                                u_c, v_c, centre_extent = observed
+                                height, width, _mag, pixel = _geom(gray, ro)
+                                centre_offset_m = (
+                                    math.hypot(u_c - width / 2.0, v_c - height / 2.0) * pixel
+                                )
+                    m.notes.update(
+                        {
+                            "reached": reached,
+                            "offset_m": centre_offset_m,
+                            "extent_px": centre_extent,
+                        }
+                    )
         except RuntimeError as exc:
             m.notes["soft_stop"] = str(exc)
         m.close(session)
@@ -2191,23 +2958,22 @@ def _run_staged_hunt_body(
             held_pixel = coarse_pixel
             held_fit = coarse_fit
             held_hw = coarse_hw
-            # A clipped fit is not a size: the edges pinned to the border, so
-            # zoom in until they are inside. Once they are, stop at half the
-            # width. The third step only runs when a small-span fit aimed
-            # short of that size.
-            for name in ("mid", "fine", "fine"):
-                if held_fit is None or held_fit.clipped or held_hw is None:
-                    nxt = held_mag * 2.0
-                else:
-                    aimed = mag_for_square_frame(
-                        mag=held_mag,
-                        span_px=held_fit.span_px,
-                        width=held_hw[1],
-                        height=held_hw[0],
-                    )
-                    if aimed is None:
-                        break
-                    nxt = aimed
+            # Stop once the span is about half the width, even if a neighbour
+            # set the border flag. A clipped fit outside that band still doubles.
+            # A rotation keep climbs this same ladder. A next mag below the
+            # floor, while we are already there, cannot shrink a film edge.
+            for name in ("mid", "fine", "fine", "fine"):
+                nxt = next_square_mag(
+                    mag=held_mag,
+                    span_px=None if held_fit is None else held_fit.span_px,
+                    clipped=bool(held_fit is not None and held_fit.clipped),
+                    width=0 if held_hw is None else held_hw[1],
+                    height=0 if held_hw is None else held_hw[0],
+                )
+                if nxt is None:
+                    break
+                if float(nxt) < _MAG_FLOOR and held_mag <= _MAG_FLOOR:
+                    break
                 if abs(nxt - held_mag) / max(held_mag, 1.0) < 0.05:
                     break
                 gray, _ro, held_fit = _zoom_to(name, nxt, held_pixel)
@@ -2218,26 +2984,77 @@ def _run_staged_hunt_body(
 
             # Context already accepted this square. Three repeats of this pose
             # are sent together. They are not median-stacked.
-            park_measure_cb(session, _arm, op)
-            if cfg.manual_focus:
-                park_fine_focus(session, _arm, op)
-            _arm("contrast", "contrast.png")
-            probe, probe_ro = session.acquire()
-            if _contrast_quality(probe) > 0.0:
-                probe, probe_ro, _fit = _recentre_on_edges(probe, probe_ro)
-            if cfg.srot_angles:
+            # A span still outside 40–60% of the width is not a measurement
+            # frame. Do not spend the three scan rotations on it.
+            angles = tuple(cfg.srot_angles)
+            if best.get("rotation_hunt") and not angles:
+                angles = SROT_MEASURE_RAD
+            span_now = None if held_fit is None else float(held_fit.span_px)
+            width_now = 0 if held_hw is None else int(held_hw[1])
+            skip_rotations = bool(angles) and not span_in_half_width(span_now, width_now)
+            length = None
+            if not skip_rotations:
+                park_measure_cb(session, _arm, op)
+                if cfg.manual_focus:
+                    park_fine_focus(session, _arm, op)
+                _arm("contrast", "contrast.png")
+                probe, probe_ro = session.acquire()
+                if _contrast_quality(probe) > 0.0 and not best.get("rotation_hunt"):
+                    probe, probe_ro, _fit = _recentre_on_edges(probe, probe_ro)
+            if not skip_rotations and angles:
                 length = measure_at_scan_rotations(
                     session,
-                    angles=cfg.srot_angles,
+                    angles=angles,
                     grab=_grab,
                     arm=_arm,
                     geom=_geom,
                     tolerance=tolerance,
+                    base_angle=rotation_base,
                 )
+                problem = length_measure_problem(length)
+                if problem == "fill" and isinstance(length, Mapping):
+                    mag_now = float(length.get("mag") or held_mag)
+                    nxt = next_square_mag(
+                        mag=mag_now,
+                        span_px=float(length.get("span_px") or 0.0),
+                        clipped=False,
+                        width=int(length.get("frame_width_px") or 0),
+                        height=int(length.get("frame_height_px") or 0),
+                    )
+                    if (
+                        nxt is not None
+                        and abs(float(nxt) - mag_now) / max(mag_now, 1.0) >= 0.05
+                    ):
+                        _zoom_to(
+                            "fine",
+                            float(nxt),
+                            float(length.get("pixel_m") or held_pixel),
+                        )
+                        length = measure_at_scan_rotations(
+                            session,
+                            angles=angles,
+                            grab=_grab,
+                            arm=_arm,
+                            geom=_geom,
+                            tolerance=tolerance,
+                            base_angle=rotation_base,
+                        )
+                elif problem == "scatter":
+                    again = measure_at_scan_rotations(
+                        session,
+                        angles=angles,
+                        grab=_grab,
+                        arm=_arm,
+                        geom=_geom,
+                        tolerance=tolerance,
+                        base_angle=rotation_base,
+                    )
+                    if again is not None:
+                        length = again
                 median = probe
                 last_ro = probe_ro
                 prepared_name = "srot_span"
-            else:
+            elif not skip_rotations:
                 repeats: list[np.ndarray] = []
                 for index in range(3):
                     _arm("repeat", f"fine_zoom_{index:02d}.png")
@@ -2280,7 +3097,7 @@ def _run_staged_hunt_body(
                 }
 
         # The square path already fine-focused. This climb is the other tasks.
-        if cfg.manual_focus and not square_zoom:
+        if cfg.manual_focus and not square_zoom and not etched_locate:
             m = _start_meter(session, "focus")
             m.notes = {"bucket": "estimate"}
             try:
@@ -2405,7 +3222,7 @@ def _run_staged_hunt_body(
                 measure_ro = dict(square_ready["ro"])
                 frame_name = str(square_ready["frame"])
                 m.notes["prepared"] = True
-            elif not square_zoom:
+            elif not square_zoom and not etched_locate:
                 session.set(dwell=float(MEASURE_DWELL_S))
                 _arm("measure", "measure.png")
                 measure_gray, measure_ro = _grab()
@@ -2451,7 +3268,26 @@ def _run_staged_hunt_body(
                 return grabbed, readouts
 
             stacked = False
-            if contract == "locate":
+            if contract == "locate" and etched_locate:
+                # Stay on the square we already framed. One pixel is the error.
+                if etched_pose is not None:
+                    sx, sy = _stage_now()
+                    pixel = float(etched_pose.get("pixel") or 0.0)
+                    centre_extent = float(etched_pose.get("extent_px") or 0.0)
+                    raw_offset = etched_pose.get("offset_m")
+                    centre_offset_m = None if raw_offset is None else float(raw_offset)
+                    proposed = {"x": float(sx), "y": float(sy)}
+                    at_answer = True
+                    estimate_payload = {
+                        "estimator": "etched_square",
+                        "offset_m": centre_offset_m,
+                        "extent_px": centre_extent,
+                        "span_px": centre_extent,
+                        "frame": frame_name,
+                        "error_m": pixel,
+                        "framed": True,
+                    }
+            elif contract == "locate":
                 gray = measure_gray
                 ro = measure_ro
                 for _step in range(2):
@@ -2499,7 +3335,7 @@ def _run_staged_hunt_body(
                 gray = measure_gray
                 ro = measure_ro
                 fit: EdgeFit | None = None
-                for _step in range(3):
+                for _step in range(6):
                     height, width, mag, pixel = _geom(gray, ro)
                     fit = _fit(gray, axis=axis, pixel_m=pixel, mag=mag, phase="measure")
                     if fit is None:
@@ -2513,16 +3349,19 @@ def _run_staged_hunt_body(
                     fit = _fit(gray, axis=axis, pixel_m=pixel, mag=mag, phase="measure")
                     if fit is None:
                         break
-                    if fit.clipped:
-                        # A clipped pair is not a size. Zoom in until the edges
-                        # are inside, then frame at half the width.
+                    # Frame on the axis the fit used. Half of the long side
+                    # does not fit inside the margin on a 4:3 short side.
+                    axis_px = height if axis == "v" else width
+                    if fit.clipped and fit.span_px >= 0.9 * float(axis_px):
+                        # Borders came back: the feature is still smaller
+                        # than the fitter can see. Look closer.
                         new_mag = mag * 2.0
                     else:
                         new_mag = mag_for_square_frame(
                             mag=mag,
                             span_px=fit.span_px,
-                            width=width,
-                            height=height,
+                            width=axis_px,
+                            height=axis_px,
                         )
                         if new_mag is None:
                             if not fit.beats(tolerance) and not stacked:
@@ -2551,13 +3390,14 @@ def _run_staged_hunt_body(
                     proposed = {"value": float(fit.value_m)}
                     estimate_payload = fit.as_dict(tolerance=tolerance, frame=frame_name)
                     estimate_payload["stacked"] = stacked
-                    estimate_payload["frame_width_px"] = int(width)
-                    estimate_payload["frame_height_px"] = int(height)
+                    axis_px = height if axis == "v" else width
+                    estimate_payload["frame_width_px"] = int(axis_px)
+                    estimate_payload["frame_height_px"] = int(width if axis == "v" else height)
             else:
                 gray = measure_gray
                 ro = measure_ro
                 angle = None
-                for _step in range(3):
+                for _step in range(6):
                     height, width, mag, pixel = _geom(gray, ro)
                     angle = fit_sidewall(gray, pixel_m=pixel, mag=mag)
                     if angle is None:
@@ -2572,11 +3412,11 @@ def _run_staged_hunt_body(
                     if not angle.separable:
                         applied = _set_mag(mag * 4.0)
                     else:
-                        # Frame the pillar at about half the width. The error
-                        # is reported from that frame; do not fill the axis.
+                        # The transect is vertical. Half of that axis stays
+                        # inside the margin; half of the long side does not.
                         outer = max(angle.edge_v1 - angle.edge_v0, 1.0)
                         aimed = mag_for_square_frame(
-                            mag=mag, span_px=outer, width=width, height=height
+                            mag=mag, span_px=outer, width=height, height=height
                         )
                         if aimed is None:
                             break
@@ -2658,7 +3498,10 @@ def _run_staged_hunt_body(
             gate_reasons.append(
                 f"extent {centre_extent} px < {LOCATE_MIN_EXTENT_PX}"
             )
-        if centre_offset_m is not None and centre_offset_m > tolerance:
+        if etched_locate and centre_offset_m is None:
+            gate_ok = False
+            gate_reasons.append("square was not measured at the image centre")
+        elif centre_offset_m is not None and centre_offset_m > tolerance:
             gate_ok = False
             gate_reasons.append(
                 f"centre residual {centre_offset_m:.3g} m is outside {tolerance:.3g} m"
@@ -2675,7 +3518,7 @@ def _run_staged_hunt_body(
             gate_reasons.append("measurement framing was not recorded")
         else:
             frac = span_px / width_px
-            if not (0.40 <= frac <= 0.60):
+            if not span_in_half_width(span_px, width_px):
                 gate_ok = False
                 gate_reasons.append(
                     f"feature fills {frac:.0%} of the width; want about half"
@@ -2727,13 +3570,16 @@ def _run_staged_hunt_body(
     refuse_submit = False
     refuse_reason = ""
     public = _public_answer(proposed, cfg)
+    publish = publish_answer(public, gate_ok=gate_ok, contract=contract)
     propose_payload: dict[str, Any] = {
-        "answer": public,
+        "answer": publish,
         "estimator": (estimate_payload or {}).get("estimator", contract),
         "sharp": sharp_notes,
         "gate_ok": gate_ok,
         "gate_reasons": gate_reasons,
     }
+    if publish is None and public is not None:
+        propose_payload["rejected"] = public
     if estimate_payload:
         propose_payload.update(estimate_payload)
     if submit and public is not None:
@@ -2752,7 +3598,13 @@ def _run_staged_hunt_body(
                 actions_used=session.actions_used,
                 time_s_used=session.time_s_used,
             )
-            m.notes.update({"answer": public, "refused": refuse_reason})
+            m.notes.update(
+                {
+                    "answer": publish,
+                    "rejected": public if publish is None else None,
+                    "refused": refuse_reason,
+                }
+            )
         else:
             assert_within(
                 _total_a() if gov else session.actions_used,
@@ -2777,8 +3629,14 @@ def _run_staged_hunt_body(
             time_s_used=session.time_s_used,
         )
         m.notes.update(
-            {"answer": public, "gate_ok": gate_ok, "gate_reasons": gate_reasons}
+            {
+                "answer": publish,
+                "gate_ok": gate_ok,
+                "gate_reasons": gate_reasons,
+            }
         )
+        if publish is None and public is not None:
+            m.notes["rejected"] = public
     m.close(session)
     stages.append(m)
 
@@ -2790,7 +3648,7 @@ def _run_staged_hunt_body(
         conversions=conversions,
         session=session,
         config=cfg,
-        proposed=public,
+        proposed=publish,
         recovery=recovery.as_dict(),
         submitted=submitted,
         submit_result=submit_result,

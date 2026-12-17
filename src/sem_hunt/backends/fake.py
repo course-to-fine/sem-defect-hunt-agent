@@ -35,6 +35,10 @@ class FakeSEMSession:
         # can see. Locate frames stay small.
         if self.task.kind is AnswerKind.MEASURE and image_shape == (64, 96):
             image_shape = (192, 256)
+        # A 40 px square is the surrounding film on a 64 px frame. Live frames
+        # are 1024 wide, where that box is the hole.
+        if self.task.practice_id == "try-hunt-patch-etched" and image_shape == (64, 96):
+            image_shape = (768, 1024)
         self._shape = image_shape
         self._stage_limit = None if stage_limit_m is None else abs(float(stage_limit_m))
         self._twin_readouts = bool(twin_readouts)
@@ -161,7 +165,18 @@ class FakeSEMSession:
             return
         if task_id == "try-hunt-patch-unetched":
             half = 0.5 * abs(float(self.truth.value or 5e-6)) / pixel
-            image[(np.abs(yy - cy) <= half) & (np.abs(xx - cx) <= half)] = 50000
+            # Specimen rot and scan rot both turn the square in the image.
+            # Angle 0 stays axis-aligned. The stage sign is unchanged.
+            angle = float(self._controls.get("rot") or 0.0) + float(
+                self._controls.get("srot") or 0.0
+            )
+            dx = xx - cx
+            dy = yy - cy
+            ca = float(np.cos(angle))
+            sa = float(np.sin(angle))
+            xr = dx * ca + dy * sa
+            yr = -dx * sa + dy * ca
+            image[(np.abs(xr) <= half) & (np.abs(yr) <= half)] = 50000
             return
         if task_id == "try-hunt-particle-size":
             half = 0.5 * abs(float(self.truth.value or 5e-6)) / pixel

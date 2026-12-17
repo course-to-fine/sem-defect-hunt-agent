@@ -1157,6 +1157,194 @@ def run_vision_image_probe(
     return result
 
 
+def _clamp_step(step: float, size: int) -> float:
+    lo = max(1.0, 0.2 * float(size))
+    hi = float(size) - 1.0
+    return float(min(hi, max(lo, step)))
+
+
+def _uniform_step_px(values: list[float], pixel_m: float) -> float | None:
+    uniq = sorted({round(v, 12) for v in values})
+    if len(uniq) < 2 or pixel_m <= 0:
+        return None
+    gaps = [abs(b - a) for a, b in zip(uniq, uniq[1:])]
+    return float(np.median(gaps) / pixel_m)
+
+
+def _neighbor(
+    tiles: list[dict[str, Any]],
+    origin: dict[str, Any],
+    *,
+    axis: str,
+) -> dict[str, Any] | None:
+    """Image-right (lower stage X) or image-down (lower stage Y) neighbour."""
+    ox, oy = float(origin["stage_x"]), float(origin["stage_y"])
+    best: dict[str, Any] | None = None
+    best_key: tuple[float, float] | None = None
+    for tile in tiles:
+        if tile is origin:
+            continue
+        dx = float(tile["stage_x"]) - ox
+        dy = float(tile["stage_y"]) - oy
+        if axis == "right" and dx >= -1e-9:
+            continue
+        if axis == "down" and dy >= -1e-9:
+            continue
+        cross = abs(dy) if axis == "right" else abs(dx)
+        along = abs(dx) if axis == "right" else abs(dy)
+        key = (cross, along)
+        if best_key is None or key < best_key:
+            best, best_key = tile, key
+    return best
+
+
+def _sheet_rgb(
+    images: list[np.ndarray],
+    positions: list[tuple[float, float]],
+    *,
+    thumb: int = 120,
+) -> np.ndarray:
+    """Abutted contact sheet in SEM order, so the model can see the broken seams."""
+    from PIL import ImageDraw
+
+    xs = sorted({round(p[0], 12) for p in positions}, reverse=True)
+    ys = sorted({round(p[1], 12) for p in positions}, reverse=True)
+    xi = {x: i for i, x in enumerate(xs)}
+    yi = {y: i for i, y in enumerate(ys)}
+    cell = int(thumb)
+    canvas = Image.new("RGB", (len(xs) * cell, len(ys) * cell), (0, 0, 0))
+    draw = ImageDraw.Draw(canvas)
+    for img, (x, y) in zip(images, positions):
+        rgb, _meta = package_tile_rgb8(np.asarray(img), max_edge=cell)
+        small = Image.fromarray(rgb, mode="RGB").resize((cell, cell), Image.Resampling.BILINEAR)
+        c, r = xi[round(x, 12)], yi[round(y, 12)]
+        canvas.paste(small, (c * cell, r * cell))
+        draw.text((c * cell + 2, r * cell + 2), f"{c},{r}", fill=(255, 64, 64))
+    return np.asarray(canvas)
+
+
+def stitch_overview_with_vision(
+    run_dir: Path | str,
+    *,
+    model: str = _DEFAULT_MODEL,
+    max_dim: int = 1400,
+    caller: Any | None = None,
+) -> dict[str, Any]:
+    """Ask the vision model for the tile overlap and write one continuous overview.
+
+    ``caller`` replaces ``call_anthropic_vision`` in tests. The contact sheet is
+    kept as ``overview_contact.png``. ``overview.png`` becomes the stitch.
+    """
+    from sem_hunt.imaging import save_png16
+    from sem_hunt.survey_map import composite_overlapping_grid
+    from sem_hunt.vision_prompts import build_stitch_prompts, parse_stitch_json
+
+    run_dir = Path(run_dir)
+    if run_dir.is_file():
+        run_dir = run_dir.parent
+    data = json.loads((run_dir / "map.json").read_text(encoding="utf-8"))
+    tiles = [
+        t
+        for t in (data.get("tiles") or [])
+        if t.get("phase") in (None, "overview") and t.get("path")
+    ]
+    images: list[np.ndarray] = []
+    positions: list[tuple[float, float]] = []
+    kept: list[dict[str, Any]] = []
+    for tile in tiles:
+        path = run_dir / str(tile["path"])
+        if not path.is_file():
+            continue
+        images.append(np.asarray(Image.open(path)))
+        positions.append((float(tile["stage_x"]), float(tile["stage_y"])))
+        kept.append(tile)
+    if len(kept) < 2:
+        raise RuntimeError(f"need at least two overview tiles in {run_dir}")
+
+    origin = min(kept, key=lambda t: abs(float(t["stage_x"])) + abs(float(t["stage_y"])))
+    right = _neighbor(kept, origin, axis="right")
+    down = _neighbor(kept, origin, axis="down")
+    pixel = float(origin.get("pixel") or 0.0)
+    geom_u = _uniform_step_px([p[0] for p in positions], pixel)
+    geom_v = _uniform_step_px([p[1] for p in positions], pixel)
+    tile_h, tile_w = int(images[0].shape[0]), int(images[0].shape[1])
+    system, user = build_stitch_prompts(
+        width_px=tile_w,
+        height_px=tile_h,
+        geom_step_u=geom_u,
+        geom_step_v=geom_v,
+    )
+    labeled: list[tuple[str, str]] = [
+        ("contact sheet, tiles abutted", rgb8_to_png_b64(_sheet_rgb(images, positions)))
+    ]
+
+    preview_scale: float | None = None
+
+    def _add(label: str, tile: dict[str, Any] | None) -> None:
+        nonlocal preview_scale
+        if tile is None:
+            return
+        arr = np.asarray(Image.open(run_dir / str(tile["path"])))
+        rgb, meta_view = package_tile_rgb8(arr, max_edge=768)
+        if preview_scale is None:
+            preview_scale = float(meta_view.get("scale_u") or 1.0)
+        labeled.append((label, rgb8_to_png_b64(rgb)))
+
+    _add("origin field", origin)
+    _add("image-right neighbour", right)
+    _add("neighbour below", down)
+    if preview_scale and preview_scale > 1.01:
+        user += (
+            f"\nNeighbour previews are smaller than the tile. "
+            f"Multiply a shift measured on a preview by {preview_scale:.3f} "
+            f"so step_u_px and step_v_px are in the full {tile_w} by {tile_h} grid."
+        )
+    invoke = caller or call_anthropic_vision
+    text, usage = invoke(
+        system=system,
+        user=user,
+        images=labeled,
+        model=model,
+        max_tokens=2048,
+    )
+    parsed = parse_stitch_json(text)
+    step_u = _clamp_step(float(parsed["step_u_px"]), tile_w)
+    step_v = _clamp_step(float(parsed["step_v_px"]), tile_h)
+    canvas, meta = composite_overlapping_grid(
+        images,
+        positions,
+        step_u_px=step_u,
+        step_v_px=step_v,
+        max_dim=max_dim,
+    )
+    if canvas is None or meta is None:
+        raise RuntimeError("stitch produced an empty canvas")
+    contact = run_dir / "overview_contact.png"
+    current = run_dir / "overview.png"
+    if current.is_file() and not contact.is_file():
+        contact.write_bytes(current.read_bytes())
+    save_png16(current, canvas)
+    meta = {
+        **meta,
+        "prompt_version": "stitch-prompt-v1",
+        "model": model,
+        "note": parsed["note"],
+        "geom_step_u_px": geom_u,
+        "geom_step_v_px": geom_v,
+        "usage": usage,
+    }
+    data["overview_meta"] = meta
+    (run_dir / "map.json").write_text(
+        json.dumps(data, indent=2, default=str),
+        encoding="utf-8",
+    )
+    (run_dir / "stitch.json").write_text(
+        json.dumps({"text": text, "parsed": parsed, "meta": meta}, indent=2, default=str),
+        encoding="utf-8",
+    )
+    return meta
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="sem-hunt-vision-detect",
@@ -1181,6 +1369,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--list-models",
         action="store_true",
         help="List active Anthropic models with image_input (ranked for defect ID).",
+    )
+    src.add_argument(
+        "--stitch-run",
+        type=Path,
+        default=None,
+        help="Survey run dir. Vision supplies the tile overlap; writes overview.png.",
     )
     p.add_argument(
         "--etd",
@@ -1226,6 +1420,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.stitch_run is not None:
+        try:
+            meta = stitch_overview_with_vision(
+                args.stitch_run,
+                model=str(args.model),
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(json.dumps({"ok": False, "error": str(exc)}, default=str), file=sys.stderr)
+            return 1
+        print(json.dumps({"ok": True, "overview": str(args.stitch_run / "overview.png"), "meta": meta}, default=str))
+        return 0
 
     if args.list_models:
         try:

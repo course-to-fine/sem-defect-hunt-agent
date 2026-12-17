@@ -90,11 +90,15 @@ _UNETCHED_CUE = (
 )
 
 _ETCHED_CUE = (
-    "Locate the centre of the square on the metalens where both the film and "
-    "the pillars are missing. radius_px is half the side length in pixels. "
-    "Set keep=true only for that missing-film square (object_class=geometry or "
-    "other, morphology=unknown). Set keep=false for the intact pillar array, "
-    "an unetched flat film that still has no hole, and loose particles."
+    "The answer is the stage position that places one square at the image "
+    "centre. That square is bare substrate: both the film and the pillars "
+    "are missing, flat against the textured nanopillar field. radius_px is "
+    "half the side length in pixels. Report the centre of the hole. "
+    "Set keep=true only for that bare-substrate square (object_class=geometry "
+    "or other, morphology=unknown). Set keep=false for dust on top of the "
+    "pattern (bright edges, irregular), the pillar disc, the intact pillar "
+    "array, a bright flat film patch that still has no hole, loose particles, "
+    "and the instrument cross (+)."
 )
 
 _CUE_BY_VARIANT: Mapping[str, str] = {
@@ -512,6 +516,90 @@ def parse_measure_json(text: str) -> dict[str, Any]:
         "error_px": max(error_px, 1.0),
         "note": str(data.get("note") or ""),
     }
+
+
+STITCH_PROMPT_VERSION = "stitch-prompt-v1"
+
+
+def build_stitch_prompts(
+    *,
+    width_px: int,
+    height_px: int,
+    geom_step_u: float | None = None,
+    geom_step_v: float | None = None,
+) -> tuple[str, str]:
+    """Prompt a vision model for the overlap that makes survey tiles continuous.
+
+    ``step_u_px`` / ``step_v_px`` are full-resolution shifts to the image-right
+    and image-down neighbours. They are smaller than the tile when fields overlap.
+    """
+    geom = ""
+    if geom_step_u is not None and geom_step_v is not None:
+        geom = (
+            f"A stage-only prediction is step_u_px={geom_step_u:.0f}, "
+            f"step_v_px={geom_step_v:.0f}. Correct it if the shared edge disagrees.\n"
+        )
+    system = (
+        f"SEM mosaic stitch ({STITCH_PROMPT_VERSION}). "
+        "Align overlapping survey tiles into one continuous image. "
+        "Reply with one JSON object and no other text.\n"
+        "Image origin is top-left. u increases right, v increases down.\n"
+        "Twin geometry: image left is higher stage X, image top is higher stage Y.\n"
+        "Keys: step_u_px (number), step_v_px (number), note (string).\n"
+        "step_u_px is the full-resolution column shift from a tile to the tile "
+        "on its image-right. step_v_px is the full-resolution row shift to the "
+        "tile below it. Both are positive and smaller than the tile size when "
+        "the fields overlap."
+    )
+    user = (
+        f"Each tile is {int(width_px)} by {int(height_px)} pixels.\n"
+        f"{geom}"
+        "Image 1 abuts every tile with no overlap, so shared structure is repeated.\n"
+        "Image 2 is the origin field. Image 3 is the image-right neighbour. "
+        "Image 4 is the neighbour below.\n"
+        "Choose steps so a feature that crosses an edge continues on the neighbour."
+    )
+    return system, user
+
+
+def parse_stitch_json(text: str) -> dict[str, Any]:
+    """Parse a stitch reply into step_u_px, step_v_px, and note."""
+    raw = (text or "").strip()
+    fence = re.search(r"```(?:json)?\s*([\s\S]*?)```", raw, re.IGNORECASE)
+    if fence:
+        raw = fence.group(1).strip()
+    else:
+        start = raw.find("{")
+        end = raw.rfind("}")
+        if start >= 0 and end > start:
+            raw = raw[start : end + 1]
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError:
+        data = _stitch_steps_from_text(raw)
+    if not isinstance(data, dict):
+        raise ValueError("stitch JSON was not an object")
+    if "step_u_px" not in data or "step_v_px" not in data:
+        data = {**_stitch_steps_from_text(raw), **data}
+    return {
+        "step_u_px": float(data["step_u_px"]),
+        "step_v_px": float(data["step_v_px"]),
+        "note": str(data.get("note") or ""),
+    }
+
+
+def _stitch_steps_from_text(raw: str) -> dict[str, Any]:
+    """Pull step numbers out of a reply that ran out of tokens mid-string."""
+    found: dict[str, Any] = {}
+    for key in ("step_u_px", "step_v_px"):
+        match = re.search(rf"{key}\"?\s*[:=]\s*(-?\d+(?:\.\d+)?)", raw)
+        if match:
+            found[key] = float(match.group(1))
+    if "step_u_px" not in found or "step_v_px" not in found:
+        raise ValueError("stitch reply did not include step_u_px and step_v_px")
+    note = re.search(r'"note"\s*:\s*"([^"]*)', raw)
+    found["note"] = note.group(1) if note else ""
+    return found
 
 
 def _as_float(value: Any) -> float | None:

@@ -78,6 +78,8 @@ def test_gap_cue_and_generic_cue():
     assert "largest compact" not in unetched
     etched = cue_for_task("try-hunt-patch-etched").lower()
     assert "missing" in etched
+    assert "dust" in etched
+    assert "substrate" in etched
     assert etched != unetched
 
 

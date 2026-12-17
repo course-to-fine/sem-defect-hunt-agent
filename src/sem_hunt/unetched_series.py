@@ -38,7 +38,9 @@ SERIES_S = 6.0 * HOUR_S
 MIN_LENGTHS = 3
 UNETCHED_MAG_CHOICES = (100, 200, 400, 1000)
 UNETCHED_MAG_RANGE = (50.0, 200.0)
-FAILED_STATUS = frozenset({"miss", "fail", "watchdog"})
+# A miss or a dead trial stops the series. An overlap disagreement does not:
+# one length is not a verdict until later trials are in.
+HALT_STATUS = frozenset({"miss", "watchdog"})
 PRIOR_NOTE = (
     "A previous operator trial recorded $59.92\\,\\mu\\mathrm{m}$ "
     "$\\pm 0.35\\,\\mu\\mathrm{m}$. That number is not the pass key."
@@ -78,29 +80,33 @@ def _median(values: Sequence[float]) -> float | None:
     return float(np.median(np.asarray(values, dtype=np.float64)))
 
 
+OVERLAP_NOTE = "error bars do not overlap"
+# One distant gate pass must not set the scale (MAD) and must not enter the
+# estimate. Twenty robust standard deviations keeps a tight cluster whole.
+_CLUSTER_SIGMAS = 20.0
+_ROBUST_SIGMA = 1.4826
+
+
 def score_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Fill ``status`` from lengths. Watchdog rows stay ``watchdog``."""
-    measurements: list[tuple[float, float] | None] = []
-    for row in rows:
-        if row.get("watchdog"):
-            measurements.append(None)
-            continue
-        value = row.get("value_m")
-        error = row.get("error_m")
-        if value is None or error is None or float(error) <= 0.0:
-            measurements.append(None)
-        else:
-            measurements.append((float(value), float(error)))
-    statuses = agreement_status(measurements)
+    """Record each trial on its own. No comparison with the other trials.
+
+    A length is ``measured``. A missing length is ``miss``. Watchdog rows stay
+    ``watchdog``. Across-trial error is computed at the hour, not here.
+    """
     scored: list[dict[str, Any]] = []
-    for row, status in zip(rows, statuses):
+    for row in rows:
         item = dict(row)
         if item.get("watchdog"):
             item["status"] = "watchdog"
         else:
-            item["status"] = status
-        if item["status"] == "fail" and not item.get("failure_mode"):
-            item["failure_mode"] = "error bars do not overlap"
+            value = item.get("value_m")
+            error = item.get("error_m")
+            if value is None or error is None or float(error) <= 0.0:
+                item["status"] = "miss"
+            else:
+                item["status"] = "measured"
+                if item.get("failure_mode") == OVERLAP_NOTE:
+                    item["failure_mode"] = None
         scored.append(item)
     return scored
 
@@ -132,7 +138,10 @@ def render_series_report(rows: Sequence[Mapping[str, Any]]) -> str:
         PRIOR_NOTE,
         "",
         f"Trials: {total}.",
-        " ".join(f"{name} {counts.get(name, 0)}." for name in ("pass", "fail", "pending", "miss", "watchdog")),
+        " ".join(
+            f"{name} {counts.get(name, 0)}."
+            for name in ("measured", "pass", "fail", "pending", "miss", "watchdog")
+        ),
         (
             f"Median wall: {med_wall:.1f} s."
             if med_wall is not None
@@ -167,14 +176,160 @@ def render_series_report(rows: Sequence[Mapping[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def across_trial_section(rows: Sequence[Mapping[str, Any]]) -> str:
+    """Compare lengths with each other. Used at the hour, not after each trial."""
+    indexed: list[tuple[Any, float, float]] = []
+    for row in rows:
+        if row.get("watchdog"):
+            continue
+        value = row.get("value_m")
+        error = row.get("error_m")
+        if value is None or error is None or float(error) <= 0.0:
+            continue
+        indexed.append((row.get("trial"), float(value), float(error)))
+    lines = ["## Across-trial error", ""]
+    if len(indexed) < 2:
+        lines.extend(
+            [
+                "Fewer than two lengths. Across-trial error waits for this hour to have them.",
+                "",
+            ]
+        )
+        return "\n".join(lines)
+    values = [item[1] for item in indexed]
+    scatter = float(np.std(np.asarray(values, dtype=np.float64), ddof=1))
+    statuses = agreement_status([(item[1], item[2]) for item in indexed])
+    lines.extend(
+        [
+            (
+                f"Sample std of the lengths: {scatter:.3e} m. "
+                "Each length was measured on its own. This comparison is the hour."
+            ),
+            "",
+            "| trial | value_m | error_m | versus the others |",
+            "| --- | --- | --- | --- |",
+        ]
+    )
+    for (trial, value, error), status in zip(indexed, statuses):
+        lines.append(f"| {trial} | {value:.6e} | {error:.3e} | {status} |")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def _gate_passing_lengths(rows: Sequence[Mapping[str, Any]]) -> list[float]:
+    lengths: list[float] = []
+    for row in rows:
+        if row.get("gate_ok") is not True:
+            continue
+        value = row.get("value_m")
+        if isinstance(value, (int, float)) and np.isfinite(float(value)):
+            lengths.append(float(value))
+    return lengths
+
+
+def accepted_cluster_numbers(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Median and kept lengths. No remembered size.
+
+    ``submit`` is true only when at least two gate-passing lengths sit in the
+    band. A far gate pass stays out. One length does not submit. Rows with no
+    ``gate_ok`` are left out.
+    """
+    gated = _gate_passing_lengths(rows)
+    empty: dict[str, Any] = {
+        "median_m": None,
+        "kept_m": [],
+        "sample_std_m": None,
+        "standard_error_m": None,
+        "spread_m": None,
+        "n_gated": len(gated),
+        "n_kept": 0,
+        "submit": False,
+    }
+    if len(gated) >= 2:
+        arr = np.asarray(gated, dtype=np.float64)
+        empty["spread_m"] = float(np.std(arr, ddof=1))
+    if len(gated) < 2:
+        return empty
+    values = np.asarray(gated, dtype=np.float64)
+    center = float(np.median(values))
+    mad = float(np.median(np.abs(values - center)))
+    if mad == 0.0:
+        near = [value for value in gated if value == center]
+    else:
+        band = _CLUSTER_SIGMAS * _ROBUST_SIGMA * mad
+        near = [value for value in gated if abs(value - center) <= band]
+    if len(near) < 2:
+        empty["kept_m"] = list(near)
+        empty["n_kept"] = len(near)
+        return empty
+    kept = np.asarray(near, dtype=np.float64)
+    scatter = float(np.std(kept, ddof=1))
+    return {
+        "median_m": float(np.median(kept)),
+        "kept_m": list(near),
+        "sample_std_m": scatter,
+        "standard_error_m": scatter / float(np.sqrt(kept.size)),
+        "spread_m": empty["spread_m"],
+        "n_gated": len(gated),
+        "n_kept": int(kept.size),
+        "submit": True,
+    }
+
+
+def accepted_cluster_section(rows: Sequence[Mapping[str, Any]]) -> str:
+    """Gate-passing lengths that sit together. A far gate pass stays out.
+
+    The band is twenty robust standard deviations of the gate-passing lengths.
+    It does not compare a length with a remembered size. Rows with no
+    ``gate_ok`` are left out.
+    """
+    numbers = accepted_cluster_numbers(rows)
+    lines = ["## Accepted cluster", ""]
+    if not numbers["submit"]:
+        if int(numbers["n_gated"]) < 2:
+            waiting = "Fewer than two gate-passing lengths. The accepted cluster waits."
+        else:
+            waiting = "Fewer than two lengths sit in the cluster. The accepted cluster waits."
+        lines.extend([waiting, ""])
+        return "\n".join(lines)
+    median = float(numbers["median_m"])
+    scatter = float(numbers["sample_std_m"])
+    standard_error = float(numbers["standard_error_m"])
+    left_out = int(numbers["n_gated"]) - int(numbers["n_kept"])
+    lines.extend(
+        [
+            (
+                f"Accepted lengths: {int(numbers['n_kept'])}. "
+                f"Median {median:.6e} m. "
+                f"Sample std {scatter:.3e} m. "
+                f"Standard error of the mean {standard_error:.3e} m."
+            ),
+            "The sample std of every returned length is the spread of mistakes, not the size.",
+        ]
+    )
+    if left_out == 1:
+        lines.append(
+            "1 gate-passing length sits far from this cluster and stays out of the estimate."
+        )
+    elif left_out:
+        lines.append(
+            f"{left_out} gate-passing lengths sit far from this cluster "
+            "and stay out of the estimate."
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
 def render_hour_report(hour: int, rows: Sequence[Mapping[str, Any]]) -> str:
-    """Hour close-out. The next change stays ``none`` until a review edits it."""
+    """Hour close-out. Across-trial error is computed here, not between trials."""
     body = render_series_report(rows)
     return "\n".join(
         [
             f"# Hour {hour}",
             "",
             body,
+            across_trial_section(rows),
+            accepted_cluster_section(rows),
             "## Next change",
             "",
             "none",
@@ -379,7 +534,11 @@ def _failure_text(trial_dir: Path, result: Mapping[str, Any] | None) -> str:
             return str(note)
     log = trial_dir / "child.log"
     if log.is_file():
-        lines = [line.strip() for line in log.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
+        lines = [
+            line.strip()
+            for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
+            if line.strip() and not line.strip().startswith("[vision]")
+        ]
         for line in reversed(lines):
             if line.startswith(("RuntimeError:", "Error:", "Exception:")) or "Error:" in line:
                 return line[-400:]
@@ -434,6 +593,11 @@ def _row_from_result(
         ),
         "goal_s": GOAL_S,
         "wall_cap_s": WALL_CAP_S,
+        "gate_ok": (
+            bool(result["gate_ok"])
+            if isinstance(result, Mapping) and "gate_ok" in result
+            else None
+        ),
     }
 
 
@@ -568,7 +732,7 @@ def run_series(
             _print_status(trial_dir)
         index += 1
         ran += 1
-        if stop_on_failure and rows[-1]["status"] in FAILED_STATUS:
+        if stop_on_failure and rows[-1]["status"] in HALT_STATUS:
             mode = rows[-1].get("failure_mode") or rows[-1]["status"]
             print(
                 f"trial {index - 1} {rows[-1]['status']}: {mode}. "
@@ -588,8 +752,14 @@ def run_series(
 
 
 def _parse_angles(text: str) -> tuple[float, ...]:
-    if not text.strip():
+    """Empty uses the scan-rotation measure. ``off`` keeps the one-plane vision length."""
+    from sem_hunt.staged_hunt import SROT_MEASURE_RAD
+
+    stripped = text.strip()
+    if stripped.lower() == "off":
         return ()
+    if not stripped:
+        return tuple(SROT_MEASURE_RAD)
     return tuple(float(part) for part in text.split(",") if part.strip())
 
 
@@ -620,9 +790,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--stop-on-failure",
         action="store_true",
-        help="After a miss, disagreement, or watchdog, do not start the next trial.",
+        help="After a miss or a watchdog, do not start the next trial. An overlap disagreement still continues.",
     )
-    parser.add_argument("--srot-angles", default="", help="Comma-separated scan rotations in radians. Empty is off.")
+    parser.add_argument(
+        "--srot-angles",
+        default="",
+        help="Comma-separated scan rotations in radians. Empty uses 0, +0.35, -0.35. 'off' is the one-plane vision length.",
+    )
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--live", action="store_true")

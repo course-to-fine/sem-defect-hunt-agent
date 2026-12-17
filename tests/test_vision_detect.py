@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
+from sem_hunt.survey_map import composite_overlapping_grid
 from sem_hunt.vision_detect import (
     VisionHit,
     add_usage,
@@ -23,6 +24,7 @@ from sem_hunt.vision_detect import (
     package_tile_rgb8,
     parse_anthropic_key_from_keys_md,
     parse_vision_json,
+    stitch_overview_with_vision,
     pixel_to_stage,
     prepare_gray_for_vision,
     resolve_anthropic_api_key,
@@ -431,6 +433,82 @@ def test_locate_views_falsecolor_is_not_restretched(monkeypatch):
     assert float(sent[..., 0].mean()) > 200
     assert float(sent[..., 1].mean()) < 30
     assert int(sent[..., 2].max()) == 0
+
+
+def test_truncated_stitch_reply_keeps_the_steps():
+    from sem_hunt.vision_prompts import parse_stitch_json
+
+    text = '{"step_u_px":596,"step_v_px":624,"note":"Estimated from the edge'
+    parsed = parse_stitch_json(text)
+    assert parsed["step_u_px"] == 596
+    assert parsed["step_v_px"] == 624
+
+
+def test_overlapping_grid_joins_a_shared_edge():
+    left = np.zeros((20, 40), dtype=np.uint16)
+    right = np.zeros((20, 40), dtype=np.uint16)
+    left[:, 30] = 40000
+    right[:, 5] = 40000
+    canvas, meta = composite_overlapping_grid(
+        [left, right],
+        [(0.0, 0.0), (-1.0, 0.0)],
+        step_u_px=25,
+        step_v_px=20,
+        max_dim=0,
+    )
+    assert canvas is not None and meta is not None
+    row = canvas[10]
+    peaks = np.where(row > 20000)[0]
+    assert peaks.size >= 1
+    assert int(peaks.max()) - int(peaks.min()) <= 2
+
+
+def test_vision_stitch_uses_the_model_step(tmp_path: Path, monkeypatch):
+    run = tmp_path / "survey"
+    tiles = run / "tiles"
+    tiles.mkdir(parents=True)
+    origin = np.zeros((32, 48), dtype=np.uint16)
+    neighbour = np.zeros((32, 48), dtype=np.uint16)
+    origin[:, 36] = 50000
+    neighbour[:, 6] = 50000
+    Image.fromarray(origin).save(tiles / "a.png")
+    Image.fromarray(neighbour).save(tiles / "b.png")
+    (run / "map.json").write_text(
+        json.dumps(
+            {
+                "tiles": [
+                    {
+                        "phase": "overview",
+                        "path": "tiles/a.png",
+                        "stage_x": 0.0,
+                        "stage_y": 0.0,
+                        "pixel": 1e-5,
+                        "index": 0,
+                    },
+                    {
+                        "phase": "overview",
+                        "path": "tiles/b.png",
+                        "stage_x": -3e-4,
+                        "stage_y": 0.0,
+                        "pixel": 1e-5,
+                        "index": 1,
+                    },
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    def _fake(**kwargs):
+        assert kwargs["images"]
+        assert "step_u_px" in kwargs["system"]
+        return ('{"step_u_px": 30, "step_v_px": 20, "note": "edge meets"}', {"input_tokens": 1})
+
+    monkeypatch.setattr("sem_hunt.vision_detect.call_anthropic_vision", _fake)
+    meta = stitch_overview_with_vision(run, caller=_fake)
+    assert meta["step_u_px"] == 30
+    assert (run / "overview.png").is_file()
+    assert "edge meets" in (run / "stitch.json").read_text(encoding="utf-8")
 
 
 @pytest.mark.vision
