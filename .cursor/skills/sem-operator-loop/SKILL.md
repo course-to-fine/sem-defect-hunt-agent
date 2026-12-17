@@ -44,6 +44,8 @@ A yes on a length records it (`proposed_length.json`, fit line `submit was not c
 
 Do not write `no`. `OperatorStop` on a sandbox run reaches `close()` and DELETEs the session.
 
+An etched centre frame is rejected when the hole is not at the image centre. Stop there. Do not ask for a zoom. The locate answer is the stage position that centres the target; a matching stage command is not that check.
+
 1. SIGTERM the python. SIGINT runs `finally` and deletes the sandbox.
 2. `sessions()` is already a list of `Session` objects. Do not call `.json()`. Confirm the sandbox (`challenge is None`) is still listed. At most one sandbox. `GET /v1/sessions/{id}` is 405.
 3. Fix, then continue with `OperatorLog(..., append=True)`. `append=False` truncates the log.

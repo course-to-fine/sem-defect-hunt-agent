@@ -2,7 +2,9 @@
 
 Scraped SoT from the Bracara competition UI (2026-12-14). Raw dumps stay gitignored under `.local/` (`raw_challenges.md`, `raw_tutorial.md`, `raw_leaderboard.md`). This tree is the tracked briefing SoT.
 
-**Campaign thesis:** [virtual-sem.md](../virtual-sem.md). **Clock:** [milestones.md](../milestones.md). **Rules / budgets:** [playing-field.md](../../research/playing-field.md). **Competition flow:** [tutorial-competition-server.md](tutorial-competition-server.md). **Operate the SEM (SOP):** [tutorial-operate-sem.md](tutorial-operate-sem.md) (sim starts ready to image; steps 1–3 optional). **Leaderboard tour:** [tutorial-leaderboard.md](tutorial-leaderboard.md). **Live burns:** [attempt-ledger.md](attempt-ledger.md).
+**Campaign thesis:** [virtual-sem.md](../virtual-sem.md). **Clock:** [milestones.md](../milestones.md). **Onboarding:** [HANDOFF.md](../../../HANDOFF.md). **Rules / budgets:** [playing-field.md](../../research/playing-field.md). **Competition flow:** [tutorial-competition-server.md](tutorial-competition-server.md). **Operate the SEM (SOP):** [tutorial-operate-sem.md](tutorial-operate-sem.md) (sim starts ready to image; steps 1–3 optional). **Leaderboard tour:** [tutorial-leaderboard.md](tutorial-leaderboard.md). **Live burns:** [attempt-ledger.md](attempt-ledger.md).
+
+Digest of the same 18 briefings: [challenge_master_list.md](challenge_master_list.md) (nine pairs, tolerances, UI status), [challenge_briefing.md](challenge_briefing.md) (Groups A–D, easiest to hardest), [challenge_details.md](challenge_details.md) (full briefing text). Per-task files below remain the tracked briefing for each wire id.
 
 ## Gates
 

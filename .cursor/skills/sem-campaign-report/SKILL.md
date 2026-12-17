@@ -1,10 +1,11 @@
 ---
 name: sem-campaign-report
 description: >-
-  Writes plaintext markdown campaign reports for survey mosaics and adversity
-  trials (embedded representative PNGs + links to full collections). Default
-  close-out after those runs: write report.md or campaign_report.md before
-  declaring done. Also use when regenerating a report or replacing review.html.
+  Writes plaintext markdown campaign reports for survey mosaics, adversity
+  trials, and repeated measure series (outcome counts plus the accepted
+  median, scatter, and standard error). Default close-out after those runs:
+  write report.md or campaign_report.md before declaring done. Also use when
+  regenerating a report or replacing review.html.
 ---
 
 # SEM campaign markdown reports
@@ -24,6 +25,7 @@ Write the report before declaring the run done. Do not wait for the operator to 
 - After a particle-find sandbox campaign (same adversity layout)
 - After Phase 1 sandbox validation frames (manual `traces/phase1-sandbox/report.md` beside PNGs)
 - After a practice burn whose out-dir has no `map.json` / `result.json`: write a short `report.md` by hand (status line, `early_abort` or submit outcome, attempts, link to the JSONL). Do not invent a survey CLI target
+- After a repeated measure series: state the four outcome counts from [sem-try-hunt-campaign](../sem-try-hunt-campaign/SKILL.md) (miss, gate fail, gate pass far from the cluster, gate pass with the cluster), then the accepted median, the sample standard deviation of those accepted lengths, and the standard error of the mean. The standard deviation of every returned length is the spread of mistakes.
 
 Phase 1 / loose sandbox frames have no `map.json` — write `report.md` by hand (embed reps, link JSONL); do not invent a survey CLI target.
 

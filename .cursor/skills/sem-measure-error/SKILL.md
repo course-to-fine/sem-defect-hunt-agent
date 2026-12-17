@@ -2,9 +2,10 @@
 name: sem-measure-error
 description: >-
   Measures a feature only at about half the frame width and always with an
-  error estimate. Use for try-hunt-patch-unetched length, measure-prompt-v2,
-  edge fits, or deciding whether a vision length may be submitted. Twin
-  submit is the value only. A model error is not a twin tolerance.
+  error estimate. Use for try-hunt-patch-unetched length, several scan
+  rotations against row noise, measure-prompt-v2, edge fits, or deciding
+  whether a vision length may be submitted. Twin submit is the value only.
+  A model error is not a twin tolerance.
 ---
 
 # Measurement with error
@@ -41,7 +42,23 @@ Bump `MEASURE_PROMPT_VERSION` when axes, JSON fields, or the repeat/noise instru
 - JSON only: `edge_u0`, `edge_u1`, `error_px` (≥ 1), `note`. Edges are column pixels, top-left origin. The prompt does not ask for metres. Scale by the first frame's `scale_u`, then multiply by the live pixel.
 - Send the three repeats as labeled images. Do not average them first. `prepare_gray_for_vision` still percentile-stretches each gray to RGB.
 
-Row bands on this specimen are full-width and only partly stable across repeats (correlation about 0.45–0.50). A 3-frame median does not remove them. Destripe can shrink the band without moving a step, and the operator preferred the raw `fine_zoom.png` look. The measure path stays three raw repeats.
+Row bands on this specimen are full-width and only partly stable across repeats (correlation about 0.45–0.50). A 3-frame median does not remove them. Destripe can shrink the band without moving a step, and the operator preferred the raw `fine_zoom.png` look. One plane of three raw repeats is the vision path (`srot_angles` empty).
+
+## Several planes
+
+Scan bands stay on image rows. The edges move when the scan rotates. The unetched series measures the same side at `SROT_MEASURE_RAD` = 0, +0.35, −0.35 rad (`measure_at_scan_rotations`). Three raw frames at each angle. No median, no destripe, no stage map. Length is `span_px * pixel_m` along the edge normal (`fit_span_along`). The scan-rotation sign is not in the guide: try both signs and keep the unclipped span closest to the zero-rotation span. Combine with inverse variance. Repeats of one edge are not independent pixels, so `error_m` does not shrink below one pixel, and the scatter of the spans widens it when the planes disagree. `srot` is restored to 0. Tilt is not a plane: it foreshortens, and there is no tilt correction to invent.
+
+An omitted `--srot-angles` on the series is this protocol. `--srot-angles off` keeps the one-plane vision length. `staged_hunt` still defaults to empty, so a caller that does not pass angles stays on vision.
+
+## Accepted length
+
+Campaign outcomes: [sem-try-hunt-campaign](../sem-try-hunt-campaign/SKILL.md).
+
+A length enters the estimate only as “gate pass, with the cluster.” A gate fail stays out. A gate pass far from the running median of accepted values stays out: the gate compares edge uncertainty with the span it just measured, so a sharp measurement of the wrong object can pass. `combine_span_repeats` already widens `error_m` when the scan-rotation spans disagree. A check against a remembered length is not added. A consistent wrong edge still passes one trial’s gate. The cross-trial outcome class is what catches it.
+
+Quote the median of the accepted lengths. Quote their sample standard deviation as the error on the next trial. Quote the standard error of the mean only for the combined value. The sample standard deviation of every returned length is the spread of mistakes.
+
+On sandbox seed 237297 the 159 accepted lengths had median $5.995\times10^{-5}\,\mathrm{m}$, single-trial scatter $1.7\times10^{-7}\,\mathrm{m}$, and a standard error of $1.3\times10^{-8}\,\mathrm{m}$. That median is this seed’s repeatability. It is not the pass key and not a prior for the next specimen.
 
 ## What the error is not
 

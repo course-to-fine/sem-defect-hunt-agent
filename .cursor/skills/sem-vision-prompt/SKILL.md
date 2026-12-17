@@ -39,6 +39,8 @@ Every locate prompt must include:
 
 Constants: `COORDINATE_CONTRACT`, `CLASSIFICATION_CONTRACT`, `JSON_DETECTION_SCHEMA`, `LOCATE_PROMPT_VERSION` in `vision_prompts.py`. Unit tests assert these substrings — bump the version string when the contract changes.
 
+`keep` is only the task class. A pillar disc, a partial film region that runs off the frame, and a square cut by the border are not centres to slew to.
+
 Identity filtering uses structured fields first (`filter_identity_hits`); free-text regex is legacy fallback only. Deep mid/refine may also call a Haiku text judge on top-N survivors (see `vision_judge.py`).
 
 ## How to add a task cue

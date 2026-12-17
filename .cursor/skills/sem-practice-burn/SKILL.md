@@ -49,6 +49,8 @@ Ask the operator only when the next action is irreversible: `--restart` (discard
 
 An `--operator` sandbox trial uses [sem-operator-loop](../sem-operator-loop/SKILL.md). Unetched focus, contrast, and the three-frame measure use [sem-instrument-operate](../sem-instrument-operate/SKILL.md) and [sem-measure-error](../sem-measure-error/SKILL.md). That loop never submits.
 
+Before the first acquire, and again before a live measure submit, follow [sem-try-hunt-campaign](../sem-try-hunt-campaign/SKILL.md). A live measure submit waits for an accepted outcome (gate pass, with the cluster). A gate fail and a gate pass far from that cluster are not submits.
+
 While the burn is in flight, post phase, progress, ETA, and result with [sem-operator-status](../sem-operator-status/SKILL.md) on that skill’s cadence (start, phase change, finish). Pass `--started-utc` when the burn has no `launch.json`.
 
 ## Engines

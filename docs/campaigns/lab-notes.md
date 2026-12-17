@@ -297,3 +297,31 @@ Light chronological log of sandbox experiments. Hard numbers stay in the decisio
 **Result.** Scorer **GO**, $n_{\text{positive}}=4/4$. All four answers are inside $\pm 0.6\,\mathrm{mm}$, `gate_ok` is true, and each `answer.png` shows one sharp particle in the field. Wall time about $71\,\mathrm{min}$. The run spends the tail of each trial acquiring frames until the local budget band ($80\%$ of actions or of instrument time).
 
 **Does not claim.** Twin-graded `correct`. Sandbox has no truth coordinates.
+
+## 2026-12-17 — Unetched practice repeat, submit withheld
+
+**Question.** On one new `try-hunt-patch-unetched` sample, can repeated hunts to about 80% of the server budget produce two accepted lengths and one measure Submit?
+
+**Setup.** New practice run (`POST .../restart`, then Start). Unattended. `grid_half` 0. Each hunt is a new adversity pose, zoom until the span is about half the frame, nine fits at scan rotations $0$, $+0.35$, $-0.35$ rad. Stop at 80% of $1200\,\mathrm{s}$ or of 420 actions, and do not start a hunt that would finish past 90%. Submit the median only when two gate-passing lengths sit in this run's cluster.
+
+**Artifacts.** `traces/unetched-practice-20261217T145335Z/` (`campaign_report.md`, `series.jsonl`, `status.log`, per-trial `result.json`).
+
+**Result.** Twelve hunts. No Submit. The session was left open. Server clock at the stop: 361 actions and $851\,\mathrm{s}$. Actions crossed the 80% band during the last hunt. Eight hunts are misses: vision returned a box, and the rotation check dropped it, so the gate says the search did not put the target in frame. Four hunts framed a square and the length gate refused the fit: one filled 66% of the width; three had edge scatter of 31 px, 15.9 px, and 44.1 px against allowances of 15.3 px, 14.4 px, and 14.9 px.
+
+**Problems.** The status line said `error no length` on every hunt. A refused fit publishes no answer, and the line used that empty answer instead of `gate_reasons`. The campaign report then counted all twelve as gate fails, including the eight misses. After a context rejection the hunt turned the specimen through six angles and never kept a square. After a framed square the next hunt drew a new random pose.
+
+**Change.** The status line now carries the gate reason, and a search miss is counted separately from a gate fail. The square path no longer turns the specimen. One more zoom runs when the fill is outside half the width, and one more scan-rotation set runs when the edge scatter is outside the allowance. The next hunt stays on that stage. A search miss is what draws a new pose.
+
+**Does not claim.** A twin grade. No length from this run is a prior for the next specimen.
+
+## 2026-12-17 — Resume of the open unetched try
+
+**Question.** Can the open try spend its remaining actions, with instrument time as the clock?
+
+**Setup.** Same session, no restart. Actions 361/420. `sim_used` 289 s. `time_used` and `wall_used` 2266 s. `timing` wall. One control write, then stop on any 409.
+
+**Artifacts.** `traces/unetched-practice-resume-20261217T153949Z/`.
+
+**Result.** The write returned `409: time budget spent`. The run is `budget-time`. No session remains. Attempts stayed 0. The 59 actions were not usable after `time_used` passed 1200 s.
+
+**Does not claim.** That instrument time is the server's time budget on this challenge.
