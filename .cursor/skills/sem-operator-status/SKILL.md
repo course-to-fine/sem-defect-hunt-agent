@@ -66,6 +66,12 @@ Speak when any of these is true:
 
 Stay quiet on the other `vision_coarse` wakes. Do not pause the run for a human to acknowledge a line.
 
+## Confirm loop
+
+Status lines are not gates. When the run was started with `--operator`, the yes/no protocol is [sem-operator-loop](../sem-operator-loop/SKILL.md). The process prompt is not the operator's keyboard.
+
+If search already kept a hit, a coarse `cell 1/9 · eta ~N min` is leftover grid time stretched by gate waits. Say that it is not the zoom plan. Stage coordinates stay out of the status line.
+
 After `sandbox_validate_particle` has been run, you may append its `verdict`. Do not invent GO / NO-GO before that command.
 
 ## Survey

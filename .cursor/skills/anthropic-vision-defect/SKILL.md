@@ -25,13 +25,15 @@ uv sync --group vision
 
 ## Always prepare images first
 
-Do **not** send a raw single acquire when a stack is available.
+Do **not** send a raw single acquire when a stack is available, except the unetched measure below.
 
 1. Acquire a short stack (`n` ≈ 4–8) at fixed pose.
 2. Reduce with **median** (`imaging.combine_stack` / `acquire_stack`) unless measuring SI size (then stack-only; no spatial/DL denoise).
 3. Only then call vision. Pass `--prepared` on the CLI so `probe.json` records that prep.
 
-Staged hunt follows this stack rule. `VisionHuntPolicy` (`--engine vision`) does not: the explore loop has one frame per step and sends that frame. Do not add a stack inside the policy unless the hunt loop acquires one.
+Staged hunt follows this stack rule for locate. `VisionHuntPolicy` (`--engine vision`) does not: the explore loop has one frame per step and sends that frame. Do not add a stack inside the policy unless the hunt loop acquires one.
+
+**Unetched measure.** Search and context still use a 3-frame median plus `destripe_rows`. The length does not. Send three raw repeats of the measure pose together (`measure-prompt-v2`). Do not median-stack them and do not row-destripe them. Rules: [sem-instrument-operate](../sem-instrument-operate/SKILL.md), [sem-measure-error](../sem-measure-error/SKILL.md).
 
 **Caveat (2026-12-15).** The first token probe used `traces/sandbox-particle-find-frame.png` **without** median stacking. Treat that run as plumbing only; re-probe on stacked frames for real defect-ID / token baselines.
 

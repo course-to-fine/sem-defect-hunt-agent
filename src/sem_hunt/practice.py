@@ -13,6 +13,7 @@ from sem_hunt.focus import AutoFocusStub
 from sem_hunt.policy import ScriptedCoarseFine, VisionHuntPolicy
 from sem_hunt.budget_governor import make_governor
 from sem_hunt.sandbox_gate import practice_start_block
+from sem_hunt.operator_log import OperatorLog
 from sem_hunt.staged_hunt import (
     DEFAULT_MODEL,
     StagedHuntConfig,
@@ -113,7 +114,15 @@ def build_parser() -> argparse.ArgumentParser:
         default="default",
         help=(
             "staged-vision profile: default or deep (wide survey, manual focus, "
-            "sharpness gate, budget burn toward 80-90 percent)."
+            "sharpness gate). The measure loop stops when the estimate is inside tolerance."
+        ),
+    )
+    p.add_argument(
+        "--operator",
+        action="store_true",
+        help=(
+            "Operator in the loop: plain-language log, confirm before and after "
+            "every vision call, and never submit. Refuses --restart."
         ),
     )
     p.add_argument(
@@ -127,7 +136,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--no-burn",
         action="store_true",
-        help="Deep profile: skip burn_to_target SNR pad (save wall for locate).",
+        help="Ignored. The measure loop does not spend actions after the estimate.",
     )
     p.add_argument(
         "--quiet",
@@ -138,6 +147,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from sem_hunt.trace import configure_stdio_line_buffering
+
+    configure_stdio_line_buffering()
     args = build_parser().parse_args(argv)
 
     from sem_hunt.backends.twin import load_dotenv
@@ -175,6 +187,15 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
         return 1
+    if args.operator and args.engine != "staged-vision":
+        print("--operator is staged-vision only.", file=sys.stderr)
+        return 1
+    if args.operator and args.restart:
+        print(
+            "--operator refuses --restart. Resume the open session.",
+            file=sys.stderr,
+        )
+        return 1
 
     trace_path = args.trace or Path("traces/practice.jsonl")
     logger = TraceLogger(trace_path, also_stdout=not args.quiet)
@@ -187,6 +208,11 @@ def main(argv: list[str] | None = None) -> int:
         "burn_to_target": False if args.no_burn else None,
     }
 
+    operator = None
+    if args.operator:
+        log_dir = args.out_dir or trace_path.parent
+        operator = OperatorLog(log_dir / "operator.log", model=args.model)
+
     if args.live:
         return _run_live(
             args.task,
@@ -195,6 +221,7 @@ def main(argv: list[str] | None = None) -> int:
             model=args.model,
             out_dir=args.out_dir,
             restart=bool(args.restart),
+            operator=operator,
             **staged_kw,
         )
 
@@ -204,6 +231,7 @@ def main(argv: list[str] | None = None) -> int:
         engine=args.engine,
         planted=args.planted,
         out_dir=args.out_dir,
+        operator=operator,
         **staged_kw,
     )
 
@@ -229,6 +257,7 @@ def _staged_config(
     use_phase2_prior: bool = True,
     twin_state: dict | None = None,
     burn_to_target: bool | None = None,
+    operator: OperatorLog | None = None,
 ) -> StagedHuntConfig:
     cfg = config_for_task(
         task_id,
@@ -236,6 +265,7 @@ def _staged_config(
         briefing=_briefing_for_task(task_id),
         out_dir=out_dir,
         model=model,
+        operator=operator,
         governor=(
             make_governor(
                 use_phase2_prior=use_phase2_prior,
@@ -251,8 +281,9 @@ def _staged_config(
         cfg.refine_mag = float(refine_mag)
     if grid_half is not None:
         cfg.grid_half = int(grid_half)
-    if burn_to_target is not None:
-        cfg.burn_to_target = bool(burn_to_target)
+    # The measurement loop never burns. The flag is accepted so old CLIs still parse.
+    cfg.burn_to_target = False
+    del burn_to_target
     return cfg
 
 
@@ -268,6 +299,7 @@ def _run_dry(
     grid_half: int | None = None,
     profile: str = "default",
     burn_to_target: bool | None = None,
+    operator: OperatorLog | None = None,
 ) -> int:
     session = FakeSEMSession(task_id, particle_xy=_PLANT_XY)
     result: dict = {}
@@ -291,11 +323,30 @@ def _run_dry(
                     profile=profile,
                     use_phase2_prior=False,
                     burn_to_target=burn_to_target,
+                    operator=operator,
                 ),
-                vision=mock_planted_vision(_PLANT_XY),
+                vision=mock_planted_vision(_PLANT_XY, operator=operator),
                 logger=logger,
-                submit=True,
+                submit=operator is None,
             )
+            if operator is not None:
+                if result.get("error") == "operator-refused":
+                    print(
+                        json.dumps(
+                            {"mode": "dry-run", "engine": engine, "result": result},
+                            indent=2,
+                            default=str,
+                        )
+                    )
+                    return 3
+                print(
+                    json.dumps(
+                        {"mode": "dry-run", "engine": engine, "result": result},
+                        indent=2,
+                        default=str,
+                    )
+                )
+                return 0 if result.get("error") is None else 1
             ok = bool(result.get("ok")) and (
                 bool(result.get("submitted")) or result.get("error") is not None
             )
@@ -335,6 +386,7 @@ def _run_live(
     profile: str = "default",
     restart: bool = False,
     burn_to_target: bool | None = None,
+    operator: OperatorLog | None = None,
 ) -> int:
     from sem_hunt.backends.twin import SemTwinSession
 
@@ -379,11 +431,12 @@ def _run_live(
                     use_phase2_prior=use_prior,
                     twin_state=dict(twin_state) if twin_state else None,
                     burn_to_target=burn_to_target,
+                    operator=operator,
                 ),
-                vision=live_claude_vision(model=model),
+                vision=live_claude_vision(model=model, operator=operator),
                 logger=logger,
                 schema=schema,
-                submit=True,
+                submit=operator is None,
             )
         else:
             focus = AutoFocusStub(logger=logger)
@@ -420,6 +473,10 @@ def _run_live(
         )
     )
     submit_result = result.get("submit_result") if isinstance(result, dict) else None
+    if operator is not None and result.get("error") == "operator-refused":
+        return 3
+    if operator is not None and not result.get("submitted"):
+        return 0 if result.get("error") is None else 1
     if isinstance(submit_result, dict) and submit_result.get("correct") is True:
         return 0
     if result.get("submitted"):

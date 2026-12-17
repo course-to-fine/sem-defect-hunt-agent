@@ -85,6 +85,20 @@ def test_coverage_grid_tiles_twin_range_in_nine_views():
             ), (px, py)
 
 
+def test_coverage_grid_starts_at_the_cell_nearest_the_stage():
+    hfw = 0.127 / 200.0
+    vfw = hfw * 768 / 1024
+    cells = plan_coverage_grid(
+        TWIN_LIMITS, hfw=hfw, vfw=vfw, overlap=0.10, near=(-2.85e-4, 9.0e-5)
+    )
+    assert len(cells) == 9
+    x0, y0 = cells[0]
+    # Image up is higher stage Y. The survey pose is one row above the low corner.
+    corner = plan_coverage_grid(TWIN_LIMITS, hfw=hfw, vfw=vfw, overlap=0.10)[0]
+    assert y0 > corner[1]
+    assert abs(x0 - corner[0]) < 1e-9
+
+
 def test_centred_grid_clamps_and_drops_duplicates():
     cells = plan_coarse_grid(
         centre_x=5.5e-4, centre_y=0.0, hfw=0.127 / 100.0, grid_half=2, limits=TWIN_LIMITS
@@ -163,8 +177,10 @@ def test_coverage_hunt_finds_particle_far_from_start(tmp_path: Path):
     plan = _events(tmp_path / "trace.jsonl", "coarse_plan")
     assert plan and plan[0]["mode"] == "coverage"
     # FakeSEM: HFW 250 um, VFW 167 um at 200x over a 400 um range -> 2 x 3 views.
+    # Search stops at the first kept hit, so vision may not visit every cell.
     assert plan[0]["n_cells"] == 6
-    assert len(_events(tmp_path / "trace.jsonl", "vision_coarse")) == 6
+    n_vision = len(_events(tmp_path / "trace.jsonl", "vision_coarse"))
+    assert 1 <= n_vision <= 6
     answer = result["answer"]
     assert answer is not None
     assert abs(answer["x"] - plant[0]) < 5e-6
@@ -231,13 +247,39 @@ class _Refusal(RuntimeError):
 
 def test_retry_delay_policy():
     assert retry_delay_s(_Refusal(503, "busy", retry_after=3), 0) == 3.0
+    assert retry_delay_s(_Refusal(503, "busy"), 0) == 2.0
+    assert retry_delay_s(_Refusal(503, "busy"), 2) == 8.0
+    assert retry_delay_s(_Refusal(503, "busy"), 9) == 30.0
     assert retry_delay_s(_Refusal(429, "rate_limited", retry_after=120), 0) == 30.0
-    assert retry_delay_s(_Refusal(503), 0) == 2.0
-    assert retry_delay_s(_Refusal(503), 2) == 8.0
-    assert retry_delay_s(_Refusal(503), 9) == 30.0
+    assert retry_delay_s(_Refusal(503, "capacity", retry_after=30), 0) == 30.0
+    # Status alone is not a retry. session_limit is a 429 that waiting cannot clear.
+    assert retry_delay_s(_Refusal(503), 0) is None
+    assert retry_delay_s(_Refusal(503), 2) is None
+    assert retry_delay_s(_Refusal(503), 9) is None
+    assert retry_delay_s(_Refusal(429, "session_limit", retry_after=5), 0) is None
     assert retry_delay_s(_Refusal(422, "instrument_refused"), 0) is None
     assert retry_delay_s(_Refusal(409, "run_over"), 0) is None
     assert retry_delay_s(ValueError("x"), 0) is None
+    # a13's sentence is TwinError's message. The code attribute is what matches.
+    assert retry_delay_s(RuntimeError("503: server busy, try again shortly"), 0) is None
+
+
+def test_session_limit_is_not_retried(capsys: pytest.CaptureFixture[str]) -> None:
+    calls = 0
+    slept: list[float] = []
+
+    def _request(method: str, path: str, **kw: Any) -> None:
+        nonlocal calls
+        calls += 1
+        raise _Refusal(429, "session_limit", retry_after=5)
+
+    with pytest.raises(_Refusal):
+        with_retry(_request, attempts=4, sleep=slept.append)("POST", "/v1/sessions")
+    assert calls == 1
+    assert slept == []
+    err = capsys.readouterr().err
+    assert "session_limit" in err
+    assert "close the leftover sandbox" in err
 
 
 def test_with_retry_repeats_busy_then_returns():

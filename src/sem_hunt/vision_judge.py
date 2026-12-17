@@ -124,15 +124,12 @@ def _default_text_call(
         raise RuntimeError(
             "ANTHROPIC_API_KEY missing (set in local .env or .local/keys.md; never commit)"
         )
-    try:
-        import anthropic
-    except ImportError as exc:  # pragma: no cover
-        raise RuntimeError(
-            "anthropic package not installed; run: uv sync --group vision"
-        ) from exc
+    from sem_hunt.vision_detect import call_anthropic_messages, make_anthropic_client
 
-    client = anthropic.Anthropic(api_key=key)
-    msg = client.messages.create(
+    client = make_anthropic_client(key)
+    msg = call_anthropic_messages(
+        client,
+        kind="judge",
         model=model,
         max_tokens=max_tokens,
         system=system,

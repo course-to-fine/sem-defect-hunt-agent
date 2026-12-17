@@ -7,6 +7,7 @@ import pytest
 
 from sem_hunt.imaging import (
     combine_stack,
+    destripe_rows,
     estimate_stack_instrument_s,
     noise_reduction_ratio,
     stack_fits_scored_slice,
@@ -80,3 +81,21 @@ def test_combine_rejects_bad_method():
     stack = _noisy_stack(n=2)
     with pytest.raises(ValueError):
         combine_stack(stack, "mode")  # type: ignore[arg-type]
+
+
+def test_destripe_rows_removes_full_width_bands_without_moving_the_edge():
+    height, width = 128, 160
+    clean = np.full((height, width), 12000.0)
+    clean[:, 40:120] = 40000.0
+    rows = np.arange(height)
+    bands = 6000.0 * np.sin(2 * np.pi * rows / 11.0)
+    dirty = np.clip(clean + bands[:, None], 0, 65535)
+    cleaned = destripe_rows(dirty).astype(np.float64)
+
+    def edge(arr: np.ndarray) -> float:
+        profile = arr.mean(axis=0)
+        grad = np.diff(profile)
+        return float(np.argmax(grad))
+
+    assert abs(edge(cleaned) - edge(clean)) < 0.5
+    assert float(np.std(cleaned.mean(axis=1))) < 0.5 * float(np.std(dirty.mean(axis=1)))

@@ -87,6 +87,42 @@ def combine_stack(
     return np.clip(np.rint(reduced), 0, 65535).astype(np.uint16)
 
 
+def destripe_rows(
+    image: np.ndarray,
+    *,
+    margin_frac: float = 0.08,
+    band_rows: int = 31,
+) -> np.ndarray:
+    """Remove full-width row bands using the side margins.
+
+    On the rejected measure frames the same bright rows ran through the film
+    and the square, and a 3-frame median left them in place. The offset kept
+    here is only the fast part of the margin level, so a slow vertical ramp
+    stays. A value added to a whole row does not move a vertical edge.
+    """
+    arr = np.asarray(image, dtype=np.float64)
+    if arr.ndim != 2 or arr.shape[1] < 16 or arr.shape[0] < 3:
+        return np.clip(np.rint(arr), 0, 65535).astype(np.uint16)
+    width = int(arr.shape[1])
+    margin = max(8, int(round(width * float(margin_frac))))
+    if margin * 2 >= width:
+        margin = max(1, width // 8)
+    offset = np.median(
+        np.concatenate([arr[:, :margin], arr[:, -margin:]], axis=1),
+        axis=1,
+    )
+    kernel = int(band_rows)
+    if kernel % 2 == 0:
+        kernel += 1
+    if offset.size >= kernel and kernel >= 3:
+        smooth = np.convolve(offset, np.ones(kernel) / kernel, mode="same")
+        offset = offset - smooth
+    else:
+        offset = offset - np.median(offset)
+    cleaned = arr - offset[:, None]
+    return np.clip(np.rint(cleaned), 0, 65535).astype(np.uint16)
+
+
 def acquire_stack(
     session: _AcquireSession,
     n_frames: int,

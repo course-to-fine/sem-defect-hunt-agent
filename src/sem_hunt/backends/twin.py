@@ -43,11 +43,51 @@ def _resolve_url_key(
     return resolved_url, resolved_key
 
 
-# twin-api.md: ``busy`` / ``capacity`` / ``rate_limited`` → sleep Retry-After, retry.
-RETRY_STATUSES = (429, 503)
+# twin-api.md: branch on ``code``, not HTTP status. ``session_limit`` is also
+# a 429 (a leftover sandbox holds the slot); sleeping does not free it.
 RETRY_CODES = ("busy", "capacity", "rate_limited")
 DEFAULT_RETRY_ATTEMPTS = 6
 DEFAULT_RETRY_MAX_SLEEP_S = 30.0
+
+# Engine page wait is 45 s before ``503 busy``. Read covers one page plus
+# margin so a black-holed socket cannot sit on the client default (120 s,
+# and the vision SDK default is 10 min). Connect fails fast.
+TWIN_CONNECT_TIMEOUT_S = 10.0
+TWIN_READ_TIMEOUT_S = 90.0
+TWIN_WRITE_TIMEOUT_S = 30.0
+TWIN_POOL_TIMEOUT_S = 10.0
+SLOW_CALL_S = 20.0
+
+# Matched on the exception MRO by class name so this module does not import
+# httpx (live-group only). ``never sent`` is safe to repeat on a write.
+# ``maybe sent`` is safe only for idempotent reads: a timed-out ``set`` /
+# ``act`` / ``wait`` / ``submit`` may already have spent the action.
+_NEVER_SENT = frozenset(
+    {
+        "ConnectError",
+        "ConnectTimeout",
+        "PoolTimeout",
+        "ConnectionRefusedError",
+        "ConnectionAbortedError",
+    }
+)
+_MAYBE_SENT = frozenset(
+    {
+        "ReadTimeout",
+        "ReadError",
+        "WriteTimeout",
+        "WriteError",
+        "RemoteProtocolError",
+        "LocalProtocolError",
+        "ProtocolError",
+        "NetworkError",
+        "CloseError",
+        "TimeoutError",
+        "ConnectionResetError",
+        "BrokenPipeError",
+    }
+)
+_IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
 def retry_delay_s(
@@ -58,12 +98,14 @@ def retry_delay_s(
 ) -> float | None:
     """Seconds to wait before retrying ``exc``, or ``None`` when it is not retryable.
 
-    Retryable means the server refused the request outright (429 / 503), so the
-    request was not applied and repeating it cannot double-spend an action.
+    Only ``busy``, ``capacity``, and ``rate_limited`` sleep on ``Retry-After``.
+    Those refusals were not applied, so repeating them cannot double-spend.
+    ``session_limit`` is not retried: waiting does not close the other session.
+    A missing ``code`` is not retried, including a bare 429 or 503. Match
+    ``code``, not the message text.
     """
-    status = getattr(exc, "status", None)
     code = getattr(exc, "code", None)
-    if status not in RETRY_STATUSES and code not in RETRY_CODES:
+    if code not in RETRY_CODES:
         return None
     hinted = getattr(exc, "retry_after", None)
     if hinted is not None:
@@ -74,41 +116,149 @@ def retry_delay_s(
     return min(2.0 * (2 ** max(0, int(attempt))), float(max_sleep_s))
 
 
+def _exception_names(exc: BaseException) -> frozenset[str]:
+    return frozenset(cls.__name__ for cls in type(exc).__mro__)
+
+
+def transport_retry_delay_s(
+    exc: BaseException,
+    attempt: int,
+    *,
+    method: str,
+    max_sleep_s: float = DEFAULT_RETRY_MAX_SLEEP_S,
+) -> float | None:
+    """Seconds to wait before retrying a dropped connection, or ``None``.
+
+    A connect failure never reached the twin, so repeating a write cannot
+    double-spend. A read timeout or reset might mean the write already
+    landed, so only ``GET`` / ``HEAD`` / ``OPTIONS`` are repeated.
+    ``TwinError`` (has ``status``) is left to :func:`retry_delay_s`.
+    """
+    if getattr(exc, "status", None) is not None:
+        return None
+    names = _exception_names(exc)
+    never_sent = bool(names & _NEVER_SENT)
+    maybe_sent = bool(names & _MAYBE_SENT)
+    if not never_sent and not (maybe_sent and method.upper() in _IDEMPOTENT_METHODS):
+        return None
+    return min(2.0 * (2 ** max(0, int(attempt))), float(max_sleep_s))
+
+
+def _backoff_delay(
+    exc: BaseException,
+    attempt: int,
+    *,
+    method: str,
+    max_sleep_s: float,
+) -> float | None:
+    delay = retry_delay_s(exc, attempt, max_sleep_s=max_sleep_s)
+    if delay is not None:
+        return delay
+    return transport_retry_delay_s(
+        exc, attempt, method=method, max_sleep_s=max_sleep_s
+    )
+
+
 def with_retry(
     request: Any,
     *,
     attempts: int = DEFAULT_RETRY_ATTEMPTS,
     sleep: Any = time.sleep,
     max_sleep_s: float = DEFAULT_RETRY_MAX_SLEEP_S,
+    slow_s: float = SLOW_CALL_S,
 ) -> Any:
-    """Wrap ``Client.request`` so busy / rate-limit refusals are retried.
+    """Wrap ``Client.request`` so busy refusals and safe transport drops retry.
 
-    Other errors (422 refusals, 409 run state, 404) propagate at once. After
-    ``attempts`` tries the last error propagates.
+    422 refusals, 409 run state, 404, and ``session_limit`` propagate at once.
+    ``session_limit`` tells the operator to close the leftover sandbox; it is
+    not slept. A read timeout on a write propagates at once (the action may
+    already have been spent). After ``attempts`` tries the last error
+    propagates. Lines are flushed so a redirected operator log does not sit
+    silent while the socket is in poll.
     """
 
     def _request(method: str, path: str, **kw: Any) -> Any:
+        last_exc: BaseException | None = None
         for attempt in range(max(1, int(attempts))):
+            started = time.monotonic()
             try:
-                return request(method, path, **kw)
-            except Exception as exc:  # noqa: BLE001 — filtered by retry_delay_s
-                delay = retry_delay_s(exc, attempt, max_sleep_s=max_sleep_s)
+                result = request(method, path, **kw)
+            except Exception as exc:  # noqa: BLE001 — filtered by delay helpers
+                last_exc = exc
+                elapsed = time.monotonic() - started
+                delay = _backoff_delay(
+                    exc, attempt, method=method, max_sleep_s=max_sleep_s
+                )
                 if delay is None or attempt + 1 >= max(1, int(attempts)):
+                    if getattr(exc, "code", None) == "session_limit":
+                        print(
+                            f"[twin] {method} {path} session_limit: close the "
+                            "leftover sandbox (one sandbox per operator, two "
+                            "open sessions total). Retrying will not free the slot.",
+                            file=sys.stderr,
+                            flush=True,
+                        )
+                    else:
+                        print(
+                            f"[twin] {method} {path} failed after {elapsed:.0f} s: "
+                            f"{type(exc).__name__}",
+                            file=sys.stderr,
+                            flush=True,
+                        )
                     raise
                 print(
-                    f"[twin] {exc}; retry {attempt + 1}/{int(attempts) - 1} "
+                    f"[twin] {method} {path} {type(exc).__name__} after "
+                    f"{elapsed:.0f} s; retry {attempt + 1}/{int(attempts) - 1} "
                     f"in {delay:.0f} s",
                     file=sys.stderr,
                     flush=True,
                 )
                 sleep(delay)
+                continue
+            elapsed = time.monotonic() - started
+            if elapsed >= float(slow_s):
+                print(
+                    f"[twin] {method} {path} ok in {elapsed:.0f} s",
+                    file=sys.stderr,
+                    flush=True,
+                )
+            return result
+        if last_exc is not None:  # pragma: no cover
+            raise last_exc
         raise RuntimeError("unreachable")  # pragma: no cover
 
     return _request
 
 
+def apply_client_timeout(client: Any) -> None:
+    """Replace the semtwin default (one 120 s budget) with a split timeout.
+
+    No-op when ``httpx`` is not installed. ``Client.http`` is the object
+    semtwin builds; acquire is HTTP (``POST /wait`` or a realtime sleep, then
+    ``GET /image``), so this bounds the ``poll`` the operator sees on a
+    stalled socket. The vendored ``stream()`` websocket is not used.
+    """
+    http = getattr(client, "http", None)
+    if http is None:
+        return
+    try:
+        import httpx
+    except ImportError:
+        return
+    timeout = httpx.Timeout(
+        connect=TWIN_CONNECT_TIMEOUT_S,
+        read=TWIN_READ_TIMEOUT_S,
+        write=TWIN_WRITE_TIMEOUT_S,
+        pool=TWIN_POOL_TIMEOUT_S,
+    )
+    try:
+        http.timeout = timeout
+    except Exception:
+        return
+
+
 def make_client(*, url: str | None = None, key: str | None = None) -> Any:
-    """Build an authenticated ``semtwin.Client`` whose requests retry when busy."""
+    """Build an authenticated ``semtwin.Client`` with bounded timeouts and retries."""
     try:
         from semtwin import Client  # type: ignore[import-untyped]
     except ImportError as exc:
@@ -117,6 +267,7 @@ def make_client(*, url: str | None = None, key: str | None = None) -> Any:
         ) from exc
     resolved_url, resolved_key = _resolve_url_key(url, key)
     client = Client(resolved_url, resolved_key)
+    apply_client_timeout(client)
     client.request = with_retry(client.request)
     return client
 
@@ -160,6 +311,7 @@ class SemTwinSession:
         _session: Any | None = None,
         mode: str | None = None,
     ) -> None:
+        self._trace: Any | None = None
         if _session is not None and client is not None and mode is not None:
             self._client = client
             self._session = _session
@@ -256,6 +408,32 @@ class SemTwinSession:
             return None
         return dict(payload) if isinstance(payload, Mapping) else None
 
+    def attach_trace(self, logger: Any) -> None:
+        """Send acquire start/done events to ``logger`` (a :class:`TraceLogger`).
+
+        The JSONL is flushed per event, so the trace mtime moves when a long
+        acquire enters ``poll`` and again when the frame returns. Fast GETs
+        (schema, controls, state) do not come through here.
+        """
+        self._trace = logger
+
+    def _emit_acquire(self, phase: str, elapsed_s: float | None = None) -> None:
+        payload: dict[str, Any] = {"phase": phase}
+        if elapsed_s is not None:
+            payload["elapsed_s"] = round(float(elapsed_s), 1)
+        logger = self._trace
+        event = getattr(logger, "event", None) if logger is not None else None
+        if callable(event):
+            event(
+                "acquire",
+                payload,
+                actions_used=self.actions_used,
+                time_s_used=self.time_s_used,
+            )
+            return
+        extra = f" in {elapsed_s:.0f} s" if elapsed_s is not None else ""
+        print(f"[twin] acquire {phase}{extra}", file=sys.stderr, flush=True)
+
     def schema(self) -> Mapping[str, Any]:
         return self._session.schema()
 
@@ -283,7 +461,10 @@ class SemTwinSession:
         self._actions_used += 1
 
     def acquire(self) -> tuple[np.ndarray, Mapping[str, float]]:
+        self._emit_acquire("start")
+        started = time.monotonic()
         image, readouts = self._session.acquire()
+        self._emit_acquire("done", time.monotonic() - started)
         # Local accounting only; server does not charge an action for wait/image.
         self._instrument_s += float(readouts.get("frameTime", 0.1) or 0.1)
         out = dict(readouts)

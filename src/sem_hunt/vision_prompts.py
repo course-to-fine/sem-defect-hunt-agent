@@ -6,6 +6,8 @@ Geometry SoT: ``docs/research/instrument-usage-guide.md`` §2.
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Mapping, Sequence
 
@@ -77,11 +79,14 @@ _PARTICLE_FIND_CUE = (
 )
 
 _UNETCHED_CUE = (
-    "Locate the unetched square on the metalens: one flat film region with no "
-    "pillars, sitting in the pillar field. Report the centre of that square. "
-    "radius_px is half the side length in pixels. Set keep=true only for that "
-    "flat unetched square (object_class=geometry or other, morphology=unknown). "
-    "Set keep=false for the pillar array, loose particles, and dust."
+    "Locate the unetched square: one flat film patch with no pillars, in the "
+    "dark film beside the metalens disc. It is not a bright speck inside the "
+    "pillar texture. At survey magnification the square is tens of pixels on "
+    "a side. Report its centre. radius_px is half the side length in pixels. "
+    "Set keep=true only for that flat film square (object_class=geometry or "
+    "other, morphology=unknown). Set keep=false for the pillar disc, bright "
+    "specks on the disc, loose particles, dust, and the small instrument "
+    "cross (+) in the field."
 )
 
 _ETCHED_CUE = (
@@ -351,6 +356,162 @@ def build_locate_prompts_from_tile_meta(
             stage_y_m=_as_float(meta.get("stage_y") or meta.get("stageY")),
         )
     )
+
+
+CONTEXT_PROMPT_VERSION = "context-prompt-v1"
+
+CONTEXT_JSON_SCHEMA = (
+    "Return a JSON object only (no markdown fences, no prose):\n"
+    '{"keep":<bool>,"u":<float>,"v":<float>,"radius_px":<float>,"note":"<string>"}\n'
+    "keep is true only when the centered object is the flat unetched film "
+    "square beside the metalens disc, with film around it. keep is false for "
+    "the pillar disc, the instrument cross, a bright speck, dust, or anything "
+    "else. u and v are the centre of that object in pixels. radius_px is its "
+    "half-width. This is a context check, not a length."
+)
+
+
+@dataclass(frozen=True)
+class ContextPromptBundle:
+    version: str
+    system: str
+    user: str
+
+
+def build_context_prompts(*, width_px: int, height_px: int) -> ContextPromptBundle:
+    """Context check on a centered, zoomed-out frame. Not a locate or a length."""
+    system = "\n".join(
+        [
+            "You check one prepared SEM frame.",
+            f"Prompt version: {CONTEXT_PROMPT_VERSION}.",
+            "The stage is centered on a candidate and the field is zoomed out.",
+            "Decide whether that candidate is the unetched film square.",
+            CONTEXT_JSON_SCHEMA,
+        ]
+    )
+    user = "\n".join(
+        [
+            f"Image size: width={int(width_px)} px, height={int(height_px)} px.",
+            "u increases right, v increases down, origin top-left.",
+            "Do not report a length in metres.",
+        ]
+    )
+    return ContextPromptBundle(version=CONTEXT_PROMPT_VERSION, system=system, user=user)
+
+
+def parse_context_json(text: str) -> dict[str, Any]:
+    """Pull keep, u, v, radius_px from a context reply. Raises ValueError."""
+    raw = text.strip()
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw, flags=re.DOTALL)
+    if fenced:
+        raw = fenced.group(1)
+    else:
+        start = raw.find("{")
+        end = raw.rfind("}")
+        if start >= 0 and end > start:
+            raw = raw[start : end + 1]
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("context JSON was not an object")
+    return {
+        "keep": bool(data["keep"]),
+        "u": float(data["u"]),
+        "v": float(data["v"]),
+        "radius_px": float(data["radius_px"]),
+        "note": str(data.get("note") or ""),
+    }
+
+
+MEASURE_PROMPT_VERSION = "measure-prompt-v2"
+
+MEASURE_JSON_SCHEMA = (
+    "Return a JSON object only (no markdown fences, no prose):\n"
+    '{"edge_u0":<float>,"edge_u1":<float>,"error_px":<float>,"note":"<string>"}\n'
+    "edge_u0 and edge_u1 are the vertical edges of the unetched film square "
+    "(column pixels, top-left origin). The span is horizontal. error_px is "
+    "your uncertainty of that span in pixels, at least 1. note is one short "
+    "sentence. Do not invent stage metres."
+)
+
+
+@dataclass(frozen=True)
+class MeasurePromptBundle:
+    version: str
+    system: str
+    user: str
+
+
+def build_measure_prompts(
+    *,
+    width_px: int,
+    height_px: int,
+    pixel_m: float | None,
+    n_frames: int = 1,
+) -> MeasurePromptBundle:
+    """Length prompt for the unetched square. Not a locate contract.
+
+    ``n_frames`` above 1 sends that many repeats of the same field in order.
+    The model is told to ignore a band that is not in the same place on all of them.
+    """
+    pixel = "unknown" if pixel_m is None else f"{pixel_m:.6e} m/px"
+    count = max(1, int(n_frames))
+    if count == 1:
+        opener = "You measure one SEM frame."
+        repeats = "One frame of the measure field."
+    else:
+        opener = f"You measure {count} repeats of the same SEM field, in order."
+        repeats = (
+            f"{count} frames of the same pose are attached, in order. "
+            "A horizontal band that is not in the same rows on every frame is scan noise, "
+            "not an edge. Report the vertical edges that agree across the frames."
+        )
+    system = "\n".join(
+        [
+            opener,
+            f"Prompt version: {MEASURE_PROMPT_VERSION}.",
+            "The target is the flat unetched film square beside the metalens disc.",
+            "It is not the pillar disc, not the instrument cross, and not a bright speck.",
+            "The square should have film on every side.",
+            repeats,
+            MEASURE_JSON_SCHEMA,
+        ]
+    )
+    user = "\n".join(
+        [
+            f"Image size: width={int(width_px)} px, height={int(height_px)} px.",
+            f"Frames: {count}.",
+            f"Pixel size: {pixel}. Report edges in pixels, not metres.",
+            "u increases right, v increases down, origin top-left.",
+        ]
+    )
+    return MeasurePromptBundle(version=MEASURE_PROMPT_VERSION, system=system, user=user)
+
+
+def parse_measure_json(text: str) -> dict[str, Any]:
+    """Pull edge_u0, edge_u1, error_px from a model reply. Raises ValueError."""
+    raw = text.strip()
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", raw, flags=re.DOTALL)
+    if fenced:
+        raw = fenced.group(1)
+    else:
+        start = raw.find("{")
+        end = raw.rfind("}")
+        if start >= 0 and end > start:
+            raw = raw[start : end + 1]
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("measure JSON was not an object")
+    edge_u0 = float(data["edge_u0"])
+    edge_u1 = float(data["edge_u1"])
+    error_px = float(data["error_px"])
+    if edge_u1 < edge_u0:
+        edge_u0, edge_u1 = edge_u1, edge_u0
+    return {
+        "edge_u0": edge_u0,
+        "edge_u1": edge_u1,
+        "error_px": max(error_px, 1.0),
+        "note": str(data.get("note") or ""),
+    }
 
 
 def _as_float(value: Any) -> float | None:

@@ -45,7 +45,9 @@ uv run python -m sem_hunt.practice --live --task try-hunt-particle-find --restar
 
 Check remaining budget before a long deep sweep: twin `state.run.time_used` / `wall_used` / `actions_used`.
 
-Ask the operator only when the next action is irreversible: `--restart` (discards remaining attempts on this try) or a live submit while attempts are scarce. Resume of an open try, status lines, and the close-out report do not wait for a chat reply.
+Ask the operator only when the next action is irreversible: `--restart` (discards remaining attempts on this try) or a live submit while attempts are scarce. Resume of an open try, status lines, and the close-out report do not wait for a chat reply. Do not `--restart` a practice try that is already `budget-time` unless the operator says so in chat.
+
+An `--operator` sandbox trial uses [sem-operator-loop](../sem-operator-loop/SKILL.md). Unetched focus, contrast, and the three-frame measure use [sem-instrument-operate](../sem-instrument-operate/SKILL.md) and [sem-measure-error](../sem-measure-error/SKILL.md). That loop never submits.
 
 While the burn is in flight, post phase, progress, ETA, and result with [sem-operator-status](../sem-operator-status/SKILL.md) on that skill’s cadence (start, phase change, finish). Pass `--started-utc` when the burn has no `launch.json`.
 

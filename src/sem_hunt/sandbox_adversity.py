@@ -24,6 +24,7 @@ from sem_hunt.budget import PRACTICE_BUDGET, Budget
 from sem_hunt.budget_estimate import estimate_vision_hunt, format_estimate_report, reconcile
 from sem_hunt.focus import NullFocus
 from sem_hunt.imaging import save_png16
+from sem_hunt.operator_log import OperatorLog, OperatorStop
 from sem_hunt.policy import VisionHuntPolicy
 from sem_hunt.staged_hunt import (
     live_claude_vision,
@@ -174,6 +175,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="Do not echo JSONL to stdout.",
     )
     p.add_argument(
+        "--operator",
+        action="store_true",
+        help=(
+            "Operator in the loop on a sandbox trial: plain-language log, "
+            "confirm before and after every vision call. No Client.start, no submit. "
+            "Staged-vision only."
+        ),
+    )
+    p.add_argument(
         "--force",
         action="store_true",
         help="Proceed even if a trial out dir already has result.json.",
@@ -182,6 +192,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from sem_hunt.trace import configure_stdio_line_buffering
+
+    configure_stdio_line_buffering()
     args = build_parser().parse_args(argv)
     from sem_hunt.backends.twin import load_dotenv
 
@@ -212,6 +225,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if args.seed is not None and len(args.seed) != args.trials:
         print("--seed count must equal --trials", file=sys.stderr)
+        return 1
+    if args.operator and args.engine != "staged-vision":
+        print("--operator is staged-vision only.", file=sys.stderr)
         return 1
 
     task = get_task(args.task)
@@ -287,6 +303,7 @@ def main(argv: list[str] | None = None) -> int:
                 model=args.model,
                 budget_estimate=budget_estimate,
                 profile=args.profile,
+                operator_enabled=bool(args.operator),
             )
             trials_out.append(result)
         except Exception as exc:  # noqa: BLE001 — continue campaign
@@ -365,8 +382,16 @@ def run_trial(
     model: str = "claude-sonnet-5-5",
     budget_estimate: Mapping[str, Any] | None = None,
     profile: str = "default",
+    operator: OperatorLog | None = None,
+    operator_enabled: bool = False,
+    mag_choices: tuple[int, ...] | None = None,
+    mag_range: tuple[float, float] | None = None,
+    srot_angles: tuple[float, ...] = (),
+    coarse_coverage: bool | None = None,
 ) -> dict[str, Any]:
     trial_dir.mkdir(parents=True, exist_ok=True)
+    if operator_enabled and operator is None:
+        operator = OperatorLog(trial_dir / "operator.log", model=model)
     logger = TraceLogger(trial_dir / "trace.jsonl", also_stdout=not quiet)
 
     session: Any
@@ -386,7 +411,12 @@ def run_trial(
         except Exception:  # noqa: BLE001
             schema = None
 
-    adversity = sample_start_adversity(master_rng, schema=schema)
+    adversity = sample_start_adversity(
+        master_rng,
+        schema=schema,
+        mag_choices=mag_choices,
+        mag_range=mag_range,
+    )
     (trial_dir / "adversity.json").write_text(
         json.dumps(adversity.as_dict(), indent=2, default=str) + "\n",
         encoding="utf-8",
@@ -397,6 +427,7 @@ def run_trial(
     ).as_dict()
 
     t0 = time.perf_counter()
+    result: dict[str, Any] | None = None
     logger.event(
         "sandbox_open",
         {
@@ -424,6 +455,9 @@ def run_trial(
             encoding="utf-8",
         )
 
+        attach_trace = getattr(session, "attach_trace", None)
+        if callable(attach_trace):
+            attach_trace(logger)
         image, readouts = session.acquire()
         save_png16(trial_dir / "start_frame.png", image)
         logger.event(
@@ -433,41 +467,66 @@ def run_trial(
             time_s_used=session.time_s_used,
         )
 
-        if engine == "staged-vision":
-            hunt = _run_staged(
-                session,
-                task_id=task_id,
-                budget=budget,
-                trial_dir=trial_dir,
-                logger=logger,
-                dry_run=dry_run,
-                planted_xy=planted_xy,
-                grid_half=grid_half,
-                stack_frames=stack_frames,
-                model=model,
-                schema=schema,
-                profile=profile,
-            )
-        else:
-            if dry_run:
-                vision = mock_planted_vision(planted_xy or (12e-6, -35e-6))
-            else:
-                vision = live_claude_vision(model=model)
-            hunt = _run_vision(
-                session,
-                vision=vision,
-                task_id=task_id,
-                budget=budget,
-                logger=logger,
-                max_proposals=max_proposals,
-            )
-
         try:
-            end_image, end_readouts = session.acquire()
-            save_png16(trial_dir / "end_frame.png", end_image)
-            end_pose = dict(end_readouts)
-        except Exception as exc:  # noqa: BLE001
-            end_pose = {"error": str(exc)}
+            if operator is not None:
+                operator.arm("adversity", "start_frame.png")
+                getter = getattr(session, "get_controls", None)
+                controls = dict(getter()) if callable(getter) else {}
+                operator.log_acquire(
+                    np.asarray(image),
+                    dict(readouts),
+                    controls,
+                    trial_dir / "start_frame.png",
+                )
+            if engine == "staged-vision":
+                hunt = _run_staged(
+                    session,
+                    task_id=task_id,
+                    budget=budget,
+                    trial_dir=trial_dir,
+                    logger=logger,
+                    dry_run=dry_run,
+                    planted_xy=planted_xy,
+                    grid_half=grid_half,
+                    stack_frames=stack_frames,
+                    model=model,
+                    schema=schema,
+                    profile=profile,
+                    operator=operator,
+                    srot_angles=srot_angles,
+                    coarse_coverage=coarse_coverage,
+                )
+            else:
+                if dry_run:
+                    vision = mock_planted_vision(planted_xy or (12e-6, -35e-6))
+                else:
+                    vision = live_claude_vision(model=model)
+                hunt = _run_vision(
+                    session,
+                    vision=vision,
+                    task_id=task_id,
+                    budget=budget,
+                    logger=logger,
+                    max_proposals=max_proposals,
+                )
+        except OperatorStop:
+            if operator is not None:
+                operator.write(
+                    "stop",
+                    operator.phase,
+                    "operator-refused submit was not called",
+                )
+            hunt = {"ok": False, "error": "operator-refused", "answer": None}
+
+        if hunt.get("error") == "operator-refused":
+            end_pose = {}
+        else:
+            try:
+                end_image, end_readouts = session.acquire()
+                save_png16(trial_dir / "end_frame.png", end_image)
+                end_pose = dict(end_readouts)
+            except Exception as exc:  # noqa: BLE001
+                end_pose = {"error": str(exc)}
 
         wall_s = time.perf_counter() - t0
         delta = reconcile(
@@ -487,6 +546,7 @@ def run_trial(
             "answer": hunt.get("answer"),
             "proposals": hunt.get("proposals", [hunt.get("answer")] if hunt.get("answer") else []),
             "note": hunt.get("note") or hunt.get("error"),
+            "error": hunt.get("error"),
             "gate_ok": sharp.get("gate_ok"),
             "sharp": sharp,
             "stage_limits": hunt.get("stage_limits"),
@@ -501,6 +561,8 @@ def run_trial(
             "budget_estimate": est,
             "budget_delta": delta,
             "stages": hunt.get("stages"),
+            "estimate": hunt.get("estimate"),
+            "budget_split": hunt.get("budget_split"),
             "vision_usage": hunt.get("vision_usage"),
             "conversions": hunt.get("conversions"),
             "prompt_version": hunt.get("prompt_version"),
@@ -536,6 +598,12 @@ def run_trial(
         return result
     finally:
         session.close()
+        if isinstance(result, dict):
+            result["session_closed"] = True
+            (trial_dir / "result.json").write_text(
+                json.dumps(result, indent=2, default=str) + "\n",
+                encoding="utf-8",
+            )
 
 
 def _run_vision(
@@ -578,6 +646,9 @@ def _run_staged(
     model: str,
     schema: Mapping[str, Any] | None,
     profile: str = "default",
+    operator: OperatorLog | None = None,
+    srot_angles: tuple[float, ...] = (),
+    coarse_coverage: bool | None = None,
 ) -> dict[str, Any]:
     from sem_hunt.budget_governor import make_governor
     from sem_hunt.staged_hunt import config_for_task
@@ -595,9 +666,9 @@ def _run_staged(
         # plant when the coarse grid covers it. Re-centre near the plant for
         # offline geometry/metering tests (not a live twin claim).
         session.set(stageX=float(planted_xy[0]), stageY=float(planted_xy[1]))
-        vision = mock_planted_vision(planted_xy)
+        vision = mock_planted_vision(planted_xy, operator=operator)
     else:
-        vision = live_claude_vision(model=model)
+        vision = live_claude_vision(model=model, operator=operator)
 
     cfg = config_for_task(
         task_id,
@@ -609,7 +680,10 @@ def _run_staged(
         briefing=briefing,
         out_dir=trial_dir / "staged",
         governor=make_governor(use_phase2_prior=False) if profile == "deep" else None,
-        burn_to_target=not dry_run if profile == "deep" else None,
+        burn_to_target=False,
+        operator=operator,
+        srot_angles=tuple(srot_angles),
+        coarse_coverage=coarse_coverage,
     )
     return run_staged_hunt(
         session,

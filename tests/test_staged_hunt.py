@@ -13,6 +13,7 @@ from sem_hunt.budget_estimate import estimate_vision_hunt
 from sem_hunt.sandbox_adversity import run_trial
 from sem_hunt.staged_hunt import (
     StagedHuntConfig,
+    _contrast_quality,
     mock_planted_vision,
     plan_coarse_grid,
     run_staged_hunt,
@@ -80,20 +81,11 @@ def test_deep_hunt_config_defaults():
     assert cfg.grid_half == 2
     assert cfg.min_radius_px == 4.0
     assert cfg.min_confidence == 0.25
-    assert cfg.require_refine_hit is True
-    assert cfg.require_strong_consensus is True
-    assert cfg.allow_singleton_large is True
-    assert cfg.singleton_size_ratio == 1.0
-    assert cfg.singleton_min_confidence == 0.45
-    assert cfg.mid_mag == 400.0
-    assert cfg.refine_mag == 1000.0
-    assert cfg.max_radius_px == 80.0
-    assert cfg.consensus_um == 25.0
+    assert cfg.burn_to_target is False
     assert cfg.reject_geometry is True
-    assert cfg.judge_top_n == 3
-    assert cfg.judge_enabled is None  # follows reject_geometry
     assert cfg.vision_retry_max == 1
     assert cfg.governor is not None
+    assert cfg.keep_rule == "compact_particle"
 
 
 def test_vision_retry_recovers_after_geometry_reject(tmp_path: Path):
@@ -253,11 +245,10 @@ def test_vision_retry_skipped_when_disabled(tmp_path: Path):
     assert filtered == []
 
 
-def test_deep_refuse_submit_without_refine_hit(tmp_path: Path):
-    """Mid miss early-aborts: no refine stage, submit refused."""
+def test_search_with_no_kept_hit_refuses(tmp_path: Path):
+    """An empty search does not invent a locate answer or burn instrument time."""
     from sem_hunt.budget_governor import make_governor
     from sem_hunt.staged_hunt import deep_hunt_config
-    from sem_hunt.vision_prompts import LocatePromptSpec
 
     plant = (12e-6, -35e-6)
     session = FakeSEMSession(task="try-hunt-particle-find", particle_xy=plant)
@@ -265,32 +256,22 @@ def test_deep_refuse_submit_without_refine_hit(tmp_path: Path):
     session.set(stageX=plant[0], stageY=plant[1])
     log = TraceLogger(tmp_path / "refuse.jsonl", also_stdout=False)
 
-    calls = {"n": 0}
-
-    def vision_empty_after_coarse(gray, spec: LocatePromptSpec, readouts):
-        calls["n"] += 1
-        # First few calls (coarse cells) return a hit; later mid empty.
-        if calls["n"] <= 9:
-            return mock_planted_vision(plant)(gray, spec, readouts)
-        raw = '{"detections":[]}'
-        return [], {"input_tokens": 0, "output_tokens": 0}, raw
+    def vision_empty(gray, spec, readouts):
+        del gray, spec, readouts
+        return [], {"input_tokens": 0, "output_tokens": 0}, '{"detections":[]}'
 
     cfg = deep_hunt_config(
         task_id="try-hunt-particle-find",
         grid_half=1,
-        refine_stack_frames=2,
-        burn_to_target=False,
-        dual_detector_confirm=False,
+        coarse_coverage=False,
         manual_focus=False,
-        # FakeSEM plant is visible in one cell only at step_hfw=0.75.
-        require_strong_consensus=False,
         governor=make_governor(use_phase2_prior=False),
         out_dir=tmp_path / "refuse_staged",
     )
     result = run_staged_hunt(
         session,
         config=cfg,
-        vision=vision_empty_after_coarse,
+        vision=vision_empty,
         logger=log,
         submit=True,
     )
@@ -299,14 +280,14 @@ def test_deep_refuse_submit_without_refine_hit(tmp_path: Path):
     assert result["answer"] is None
     sharp = result.get("sharp") or {}
     assert sharp.get("gate_ok") is False
-    assert sharp.get("early_abort") == "mid_miss"
     stage_names = [s["name"] for s in result["stages"]]
+    assert "burn_snr" not in stage_names
+    assert "mid_refine" not in stage_names
     assert "refine" not in stage_names
-    assert "focus_retry" not in stage_names
 
 
-def test_deep_weak_consensus_skips_slew(tmp_path: Path):
-    """Scattered small coarse hits → early_abort weak_consensus, no slew."""
+def test_first_kept_hit_centres_without_a_consensus_gate(tmp_path: Path):
+    """One kept class hit is enough to centre. There is no mid stage and no burn."""
     from sem_hunt.budget_governor import make_governor
     from sem_hunt.staged_hunt import deep_hunt_config
     from sem_hunt.vision_detect import VisionHit
@@ -356,12 +337,9 @@ def test_deep_weak_consensus_skips_slew(tmp_path: Path):
         submit=False,
     )
     session.close()
-    assert result["answer"] is None
-    sharp = result.get("sharp") or {}
-    assert sharp.get("early_abort") == "weak_consensus"
-    assert sharp.get("gate_ok") is False
     stage_names = [s["name"] for s in result["stages"]]
-    assert "slew" not in stage_names
+    assert "centre" in stage_names
+    assert "burn_snr" not in stage_names
     assert "mid_refine" not in stage_names
     assert "refine" not in stage_names
 
@@ -420,13 +398,12 @@ def test_deep_singleton_large_allows_slew(tmp_path: Path):
     )
     session.close()
     stage_names = [s["name"] for s in result["stages"]]
-    assert "slew" in stage_names
-    sharp = result.get("sharp") or {}
-    assert sharp.get("early_abort") != "weak_consensus"
+    assert "centre" in stage_names
+    assert "burn_snr" not in stage_names
 
 
-def test_deep_low_conf_singleton_skips_slew(tmp_path: Path):
-    """conf 0.3 singleton is not large-ok (a12); abort weak_consensus, no slew."""
+def test_low_confidence_hit_does_not_centre(tmp_path: Path):
+    """A hit under the confidence floor is not a slew target."""
     from sem_hunt.budget_governor import make_governor
     from sem_hunt.staged_hunt import deep_hunt_config
     from sem_hunt.vision_detect import VisionHit
@@ -451,7 +428,7 @@ def test_deep_low_conf_singleton_skips_slew(tmp_path: Path):
             v=h / 2.0,
             radius_px=28.0,
             label="loose particle",
-            confidence=0.3,
+            confidence=0.1,
             note="Compact oval bead",
         )
         return [hit], {"input_tokens": 0, "output_tokens": 0}, json.dumps(
@@ -478,9 +455,9 @@ def test_deep_low_conf_singleton_skips_slew(tmp_path: Path):
     )
     session.close()
     stage_names = [s["name"] for s in result["stages"]]
-    assert "slew" not in stage_names
-    sharp = result.get("sharp") or {}
-    assert sharp.get("early_abort") == "weak_consensus"
+    assert "centre" not in stage_names
+    assert result["answer"] is None
+    assert "burn_snr" not in stage_names
 
 
 def test_deep_max_radius_filter_drops_fov_blob(tmp_path: Path):
@@ -503,6 +480,27 @@ def test_deep_max_radius_filter_drops_fov_blob(tmp_path: Path):
         apply_max_radius=False,
     )
     assert len(mid) == 1
+
+
+def test_speck_on_the_disc_is_not_the_film_square():
+    from sem_hunt.staged_hunt import choose_unetched_search_hit
+
+    speck = {"u": 209.5, "v": 373.0, "radius_px": 17.5, "keep": True}
+    film = {"u": 462.0, "v": 243.0, "radius_px": 47.0, "keep": False}
+    chosen = choose_unetched_search_hit([speck, film], width=1024, height=768)
+    assert chosen is not None
+    assert chosen["radius_px"] == 47.0
+
+
+def test_partial_film_is_not_a_kept_square():
+    from sem_hunt.staged_hunt import square_box_in_frame
+
+    partial = {"u": 405.0, "v": 283.0, "radius_px": 405.0}
+    claimed = {"u": 537.0, "v": 294.0, "radius_px": 271.0}
+    whole = {"u": 509.0, "v": 253.0, "radius_px": 48.0}
+    assert square_box_in_frame(partial, width=1024, height=768) is False
+    assert square_box_in_frame(claimed, width=1024, height=768) is False
+    assert square_box_in_frame(whole, width=1024, height=768) is True
 
 
 def test_staged_hunt_deep_dry_proposes(tmp_path: Path):
@@ -535,7 +533,8 @@ def test_staged_hunt_deep_dry_proposes(tmp_path: Path):
     session.close()
     assert result["answer"] is not None
     assert result["profile"] == "deep"
-    assert any(s["name"] == "focus_coarse" for s in result["stages"])
+    assert any(s["name"] == "focus" for s in result["stages"])
+    assert all(s["name"] not in ("burn_snr", "mid_refine", "refine") for s in result["stages"])
 
 
 def test_staged_hunt_mock_submits(tmp_path: Path):
@@ -609,6 +608,26 @@ def test_unetched_dry_run_proposes_a_length(tmp_path: Path):
     assert answer["value"] > 0
     assert "x" not in answer and "y" not in answer
     assert result["dry_run"] is True
+    estimate = result["estimate"]
+    assert estimate["estimator"] == "vision_measure"
+    assert estimate["frame"] == "fine_zoom_00.png"
+    assert estimate["edge_u0"] >= 32.0
+    assert estimate["clipped"] is False
+    span = estimate["edge_u1"] - estimate["edge_u0"]
+    assert abs(answer["value"] - span * estimate["pixel_m"]) < 1e-12
+    assert abs(estimate["tolerance_px"] - 0.03 * span) < 1e-9
+    assert abs(answer["value"] - 2.0 * 40.0 * estimate["pixel_m"]) > 1e-9
+    assert all(s["name"] not in ("burn_snr", "mid_refine") for s in result["stages"])
+    mags = {
+        s["name"]: s["notes"]["mag"]
+        for s in result["stages"]
+        if s["name"] in ("coarse", "mid", "fine")
+    }
+    assert mags["coarse"] < mags["mid"]
+    if "fine" in mags:
+        assert mags["mid"] < mags["fine"]
+    wide = float(estimate["frame_width_px"])
+    assert 0.40 <= span / wide <= 0.60
 
 
 def test_etched_dry_run_proposes_a_centre(tmp_path: Path):
@@ -708,3 +727,16 @@ def test_deep_hunt_parks_in_focus_before_answer(tmp_path: Path):
     assert result["sharp"]["answer_resolved"] is True
     assert result["sharp"]["focus_at_peak"] is True
     assert result["sharp"]["gate_ok"] is True
+
+
+def test_contrast_quality_rejects_a_washed_frame():
+    clean = np.full((64, 96), 8000, dtype=np.uint16)
+    clean[:, 24:72] = 40000
+    washed = np.full((64, 96), 42000, dtype=np.uint16)
+    washed[:, 24:72] = 52000
+    washed[::8, :] = 62000
+    clipped = clean.copy()
+    clipped[:, 24:72] = 65535
+    assert _contrast_quality(clean) > 0.0
+    assert _contrast_quality(washed) < 0.0
+    assert _contrast_quality(clipped) < 0.0

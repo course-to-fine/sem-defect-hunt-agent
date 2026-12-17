@@ -14,11 +14,8 @@ from sem_hunt.task_profile import KeepRule, profile_for, specimen_for
 from sem_hunt.tasks import TASKS, AnswerKind
 from sem_hunt.vision_prompts import LocatePromptSpec
 
-# Cone angle is a measure task with no radian helper yet. Smoke locks x, y.
 _LOCATE_SHAPED = {
-    task.practice_id
-    for task in TASKS
-    if task.kind is AnswerKind.LOCATE or task.practice_id == "try-hunt-cone-angle"
+    task.practice_id for task in TASKS if task.kind is AnswerKind.LOCATE
 }
 
 

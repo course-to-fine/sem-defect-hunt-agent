@@ -31,6 +31,10 @@ class FakeSEMSession:
         """
         self.task = get_task(task) if isinstance(task, str) else task
         self.truth = Answer(x=particle_xy[0], y=particle_xy[1], value=particle_value)
+        # Measure frames need room for a 32 px margin and a span the tolerance
+        # can see. Locate frames stay small.
+        if self.task.kind is AnswerKind.MEASURE and image_shape == (64, 96):
+            image_shape = (192, 256)
         self._shape = image_shape
         self._stage_limit = None if stage_limit_m is None else abs(float(stage_limit_m))
         self._twin_readouts = bool(twin_readouts)
@@ -122,14 +126,9 @@ class FakeSEMSession:
         half_x = hfw / 2
         half_y = (hfw * h / w) / 2
         if abs(ox) <= half_x and abs(oy) <= half_y:
-            cx = int(round(w / 2 + ox / pixel))
-            cy = int(round(h / 2 + oy / pixel))
-            # Larger on-screen blob at higher mag (visibility floor ~15 px).
-            rad = max(1, min(h, w) // 16 + int(mag / 400))
-            y0, y1 = max(0, cy - rad), min(h, cy + rad + 1)
-            x0, x1 = max(0, cx - rad), min(w, cx + rad + 1)
-            if y0 < y1 and x0 < x1:
-                image[y0:y1, x0:x1] = 50000
+            cx = w / 2.0 + ox / pixel
+            cy = h / 2.0 + oy / pixel
+            self._paint_feature(image, cx=cx, cy=cy, pixel=pixel)
         readouts: dict[str, Any] = {
             **self._controls,
             "hfw": hfw,
@@ -140,6 +139,36 @@ class FakeSEMSession:
             readouts.pop("stageY", None)
             readouts["stage"] = {"x": sx, "y": sy}
         return image, readouts
+
+    def _paint_feature(
+        self, image: np.ndarray, *, cx: float, cy: float, pixel: float
+    ) -> None:
+        """Paint a feature whose size scales with ``pixel``.
+
+        Locate blobs are at least 16 px across so the 15 px acceptance check
+        can pass. Length tasks use ``truth.value`` as a side or a diameter.
+        Cone angle paints an annulus so the sidewall run is two rims.
+        """
+        height, width = image.shape
+        yy, xx = np.ogrid[:height, :width]
+        task_id = self.task.practice_id
+        if task_id == "try-hunt-cone-angle":
+            outer = 2.0e-6 / pixel
+            inner = 1.0e-6 / pixel
+            radius = np.hypot(xx - cx, yy - cy)
+            image[(radius <= outer) & (radius >= inner)] = 48000
+            image[radius < inner] = 18000
+            return
+        if task_id == "try-hunt-patch-unetched":
+            half = 0.5 * abs(float(self.truth.value or 5e-6)) / pixel
+            image[(np.abs(yy - cy) <= half) & (np.abs(xx - cx) <= half)] = 50000
+            return
+        if task_id == "try-hunt-particle-size":
+            half = 0.5 * abs(float(self.truth.value or 5e-6)) / pixel
+            image[np.hypot(xx - cx, yy - cy) <= half] = 50000
+            return
+        half = max(8.0, 0.5 * 3.0e-6 / pixel)
+        image[np.hypot(xx - cx, yy - cy) <= half] = 50000
 
     def submit(self, **answer: float) -> Mapping[str, Any]:
         self._tick_action(time_s=0.0)

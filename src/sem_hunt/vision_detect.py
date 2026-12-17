@@ -16,6 +16,7 @@ import json
 import os
 import re
 import sys
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,15 @@ from sem_hunt.report import write_survey_report
 # Default for defect-ID: Sonnet 5.5 (active, image_input, speed/intelligence).
 # Refresh with ``list_vision_models`` / ``--list-models`` when Anthropic retires IDs.
 _DEFAULT_MODEL = "claude-sonnet-5-5"
+
+# SDK default read timeout is 10 minutes, retried twice. A stalled socket then
+# looks like a hung burn. One locate call is capped here; the SDK still
+# retries transient 429 / 5xx / timeouts up to VISION_MAX_RETRIES.
+VISION_CONNECT_TIMEOUT_S = 10.0
+VISION_READ_TIMEOUT_S = 120.0
+VISION_WRITE_TIMEOUT_S = 30.0
+VISION_POOL_TIMEOUT_S = 10.0
+VISION_MAX_RETRIES = 2
 _DEFAULT_MAX_EDGE = 1536
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _CHALLENGES_DIR = _REPO_ROOT / "docs" / "campaigns" / "challenges"
@@ -290,14 +300,7 @@ def list_vision_models(
         raise RuntimeError(
             "ANTHROPIC_API_KEY missing (set in local .env or .local/keys.md; never commit)"
         )
-    try:
-        import anthropic
-    except ImportError as exc:  # pragma: no cover
-        raise RuntimeError(
-            "anthropic package not installed; run: uv sync --group vision"
-        ) from exc
-
-    client = anthropic.Anthropic(api_key=key)
+    client = make_anthropic_client(key)
     page = client.models.list()
     rows: list[dict[str, Any]] = []
     for m in page.data:
@@ -520,6 +523,80 @@ def rgb8_to_png_b64(rgb: np.ndarray) -> str:
     return base64.standard_b64encode(buf.getvalue()).decode("ascii")
 
 
+def make_anthropic_client(api_key: str) -> Any:
+    """Anthropic client with a bounded read timeout.
+
+    The SDK default is 10 minutes per attempt. A dead connection then sits in
+    ``poll`` long enough to look like a hung hunt. Connect fails in
+    ``VISION_CONNECT_TIMEOUT_S``; a read dies at ``VISION_READ_TIMEOUT_S``.
+    ``max_retries`` stays the SDK default (2) so a blip is repeated and a
+    black hole is not.
+    """
+    try:
+        import anthropic
+        import httpx2
+    except ImportError as exc:  # pragma: no cover
+        raise RuntimeError(
+            "anthropic package not installed; run: uv sync --group vision"
+        ) from exc
+
+    # The SDK rejects ``httpx.Timeout``; it ships ``httpx2``.
+    timeout = httpx2.Timeout(
+        connect=VISION_CONNECT_TIMEOUT_S,
+        read=VISION_READ_TIMEOUT_S,
+        write=VISION_WRITE_TIMEOUT_S,
+        pool=VISION_POOL_TIMEOUT_S,
+    )
+    return anthropic.Anthropic(
+        api_key=api_key,
+        timeout=timeout,
+        max_retries=VISION_MAX_RETRIES,
+    )
+
+
+def _vision_failure_label(exc: BaseException) -> str:
+    """Type and HTTP status only. Never the message body (it can echo request data)."""
+    status = getattr(exc, "status_code", None)
+    name = type(exc).__name__
+    if status is None:
+        return name
+    return f"{name} status={status}"
+
+
+def call_anthropic_messages(
+    client: Any,
+    *,
+    kind: str,
+    model: str,
+    **kwargs: Any,
+) -> Any:
+    """``messages.create`` with a flushed start line and a flushed outcome.
+
+    The start line is written before the socket wait, so a redirected log
+    shows that a vision call is in flight instead of going silent.
+    """
+    print(f"[vision] {kind} model={model} start", file=sys.stderr, flush=True)
+    started = time.monotonic()
+    try:
+        msg = client.messages.create(model=model, **kwargs)
+    except Exception as exc:
+        elapsed = time.monotonic() - started
+        print(
+            f"[vision] {kind} model={model} failed after {elapsed:.0f} s: "
+            f"{_vision_failure_label(exc)}",
+            file=sys.stderr,
+            flush=True,
+        )
+        raise
+    elapsed = time.monotonic() - started
+    print(
+        f"[vision] {kind} model={model} ok in {elapsed:.0f} s",
+        file=sys.stderr,
+        flush=True,
+    )
+    return msg
+
+
 def call_anthropic_vision(
     *,
     system: str,
@@ -543,13 +620,6 @@ def call_anthropic_vision(
         raise RuntimeError(
             "ANTHROPIC_API_KEY missing (set in local .env or .local/keys.md; never commit)"
         )
-    try:
-        import anthropic
-    except ImportError as exc:  # pragma: no cover
-        raise RuntimeError(
-            "anthropic package not installed; run: uv sync --group vision"
-        ) from exc
-
     labeled: list[tuple[str, str]] = []
     if images:
         labeled.extend(images)
@@ -574,8 +644,10 @@ def call_anthropic_vision(
         )
     content.append({"type": "text", "text": user})
 
-    client = anthropic.Anthropic(api_key=key)
-    msg = client.messages.create(
+    client = make_anthropic_client(key)
+    msg = call_anthropic_messages(
+        client,
+        kind="locate",
         model=model,
         max_tokens=max_tokens,
         system=system,

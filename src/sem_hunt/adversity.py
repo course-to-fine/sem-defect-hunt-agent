@@ -94,6 +94,8 @@ def sample_start_adversity(
     *,
     schema: Mapping[str, Any] | None = None,
     bounds: AdversityBounds | None = None,
+    mag_choices: tuple[int, ...] | None = None,
+    mag_range: tuple[float, float] | None = None,
 ) -> StartAdversity:
     """Draw challenge-like start controls; clamp to ``schema`` when provided."""
     b = bounds or AdversityBounds()
@@ -115,7 +117,11 @@ def sample_start_adversity(
         "bsY": float(rng.uniform(-b.bs_abs, b.bs_abs)),
         "stigX": float(rng.uniform(-b.stig_abs, b.stig_abs)),
         "stigY": float(rng.uniform(-b.stig_abs, b.stig_abs)),
-        "mag": int(rng.choice(_MAG_CHOICES)),
+        "mag": (
+            float(rng.uniform(float(mag_range[0]), float(mag_range[1])))
+            if mag_range is not None
+            else int(rng.choice(_MAG_CHOICES if mag_choices is None else mag_choices))
+        ),
         "spot": int(rng.choice(_SPOT_CHOICES)),
         "hv": int(rng.choice(_HV_CHOICES)),
         "dwell": float(rng.choice(_DWELL_CHOICES)),

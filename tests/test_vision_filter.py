@@ -254,27 +254,19 @@ def _square_hit(
     }
 
 
-def test_unetched_coarse_cap_keeps_the_agreeing_square():
-    """Frame-filling guesses lose to the 48 px pair from the metalens trial."""
+def test_unetched_search_keeps_a_large_square_as_a_slew_target():
+    """Radius is not a length. A frame-filling square is still a legal slew."""
     from sem_hunt.staged_hunt import _apply_hit_filters, config_for_task
 
     pixel = 6.201171875e-07
     hits = [
         _square_hit(-3.390546875e-04, -3.379384765625e-04, 257.0, 0.55, pixel),
-        _square_hit(2.34875e-04, -2.33138671875e-04, 425.0, 0.30, pixel),
         _square_hit(-3.086689453125e-04, 6.0771484375e-05, 48.0, 0.85, pixel),
-        _square_hit(-3.0850830078125e-04, 6.046142578125e-05, 47.5, 0.55, pixel),
-        _square_hit(-2.199921875e-04, 2.238369140625e-04, 450.0, 0.30, pixel),
-        _square_hit(2.65880859375e-04, 2.697255859375e-04, 375.0, 0.30, pixel),
     ]
     cfg = config_for_task("try-hunt-patch-unetched", profile="deep")
-    kept = _apply_hit_filters(hits, cfg=cfg, apply_max_radius=True)
-    assert [h["radius_px"] for h in kept] == [48.0, 47.5]
-    best, strong, cluster = cluster_consensus(kept, consensus_um=cfg.consensus_um)
-    assert strong is True
-    assert len(cluster) == 2
-    assert best is not None
-    assert best["radius_px"] == 48.0
+    assert cfg.max_radius_px == 0.0
+    kept = _apply_hit_filters(hits, cfg=cfg, apply_max_radius=False)
+    assert [h["radius_px"] for h in kept] == [257.0, 48.0]
 
 
 def test_allowlist_for_task():

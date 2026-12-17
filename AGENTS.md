@@ -96,3 +96,6 @@ Canonical text is [`.cursor/skills/`](.cursor/skills/). Claude Code resolves the
 | [sem-particle-find-sandbox](.cursor/skills/sem-particle-find-sandbox/SKILL.md) | Agentic improve-until-pass for particle-find sandbox (machine GO/NO-GO; report each iter; no PNG pause); never challenge start / scored `hunt-*` |
 | [sem-challenge-status](.cursor/skills/sem-challenge-status/SKILL.md) | Read-only leaderboard + challenge list + `scores/me`; always relay the text table; never starts a run |
 | [sem-operator-status](.cursor/skills/sem-operator-status/SKILL.md) | Live phase, progress, ETA, and result lines while sandbox or practice runs; cadence is the default; read-only |
+| [sem-operator-loop](.cursor/skills/sem-operator-loop/SKILL.md) | `--operator` chat gates, fifo yes, SIGTERM to keep the sandbox; never submits |
+| [sem-instrument-operate](.cursor/skills/sem-instrument-operate/SKILL.md) | Focus, brightness, contrast, mag, and dwell before software denoise; unetched zoom-before-walk |
+| [sem-measure-error](.cursor/skills/sem-measure-error/SKILL.md) | Half-width length, `error_m` on every measurement; model error is not twin tolerance |

@@ -10,6 +10,24 @@ from typing import Any, TextIO
 from sem_hunt.types import TraceEvent
 
 
+def configure_stdio_line_buffering() -> None:
+    """Flush each line when stdout or stderr is redirected to a file.
+
+    A redirected stream is block-buffered. The JSONL trace is closed after
+    every event, so it stays current while the operator log (the same lines
+    echoed to stdout) can sit silent for minutes. Line buffering plus
+    ``flush=True`` on each echo keeps the log aligned with the trace.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if not callable(reconfigure):
+            continue
+        try:
+            reconfigure(line_buffering=True)
+        except (OSError, ValueError):
+            continue
+
+
 class TraceLogger:
     def __init__(
         self,
@@ -22,6 +40,8 @@ class TraceLogger:
         self._also_stdout = also_stdout
         self._stream = stream or sys.stdout
         self.events: list[TraceEvent] = []
+        if also_stdout:
+            configure_stdio_line_buffering()
         if self._path is not None:
             self._path.parent.mkdir(parents=True, exist_ok=True)
             # truncate on open
@@ -44,8 +64,9 @@ class TraceLogger:
         self.events.append(ev)
         line = json.dumps(ev.to_dict(), default=str)
         if self._path is not None:
-            with self._path.open("a", encoding="utf-8") as fh:
+            with self._path.open("a", encoding="utf-8", buffering=1) as fh:
                 fh.write(line + "\n")
+                fh.flush()
         if self._also_stdout:
-            print(f"[trace] {line}", file=self._stream)
+            print(f"[trace] {line}", file=self._stream, flush=True)
         return ev

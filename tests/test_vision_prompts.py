@@ -4,14 +4,20 @@ from __future__ import annotations
 
 from sem_hunt.vision_prompts import (
     CLASSIFICATION_CONTRACT,
+    CONTEXT_PROMPT_VERSION,
     COORDINATE_CONTRACT,
     JSON_DETECTION_SCHEMA,
     LOCATE_PROMPT_VERSION,
+    MEASURE_PROMPT_VERSION,
     LocatePromptSpec,
+    build_context_prompts,
     build_locate_prompts,
     build_locate_prompts_from_tile_meta,
+    build_measure_prompts,
     build_vision_retry_notes,
     cue_for_task,
+    parse_context_json,
+    parse_measure_json,
 )
 from sem_hunt.vision_detect import build_vision_prompts
 
@@ -163,3 +169,34 @@ def test_dual_png_view_line_unchanged_without_fusion():
     assert "aligned views in order" in bundle.user
     assert bundle.meta["fusion"] == ""
     assert "red = ETD" not in bundle.user
+
+
+def test_context_prompt_is_a_keep_check():
+    bundle = build_context_prompts(width_px=1024, height_px=768)
+    assert bundle.version == CONTEXT_PROMPT_VERSION
+    assert CONTEXT_PROMPT_VERSION == "context-prompt-v1"
+    assert "keep" in bundle.system
+    parsed = parse_context_json(
+        '{"keep": false, "u": 10, "v": 20, "radius_px": 4, "note": "disc"}'
+    )
+    assert parsed["keep"] is False
+    assert parsed["radius_px"] == 4.0
+
+
+def test_measure_prompt_is_separate_from_locate():
+    bundle = build_measure_prompts(width_px=1024, height_px=768, pixel_m=1.2e-7)
+    assert bundle.version == MEASURE_PROMPT_VERSION
+    assert MEASURE_PROMPT_VERSION == "measure-prompt-v2"
+    trio = build_measure_prompts(
+        width_px=1024, height_px=768, pixel_m=1.2e-7, n_frames=3
+    )
+    assert "3 repeats" in trio.system
+    assert "scan noise" in trio.system
+    assert LOCATE_PROMPT_VERSION == "locate-prompt-v2"
+    assert "edge_u0" in bundle.system
+    parsed = parse_measure_json(
+        '```json\n{"edge_u1": 700, "edge_u0": 200, "error_px": 0.2, "note": "film"}\n```'
+    )
+    assert parsed["edge_u0"] == 200.0
+    assert parsed["edge_u1"] == 700.0
+    assert parsed["error_px"] == 1.0

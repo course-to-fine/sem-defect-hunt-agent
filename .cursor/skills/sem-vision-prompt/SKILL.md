@@ -83,6 +83,12 @@ Both hunt engines use `LocatePromptSpec` and stamp `prompt_version` on the trace
 
 Dry-run does not call the Messages API. `mock_planted_vision` projects the FakeSEM plant with the twin inverse of the map above.
 
+## Measure length (`measure-prompt-v2`)
+
+Separate from locate. Bump `MEASURE_PROMPT_VERSION` when axes, the JSON fields, or the repeat/noise line change. Half-width framing, `error_m`, and the three-repeat send: [sem-measure-error](../sem-measure-error/SKILL.md).
+
+JSON is `edge_u0`, `edge_u1`, `error_px` (at least 1), `note`. Edges are column pixels. The prompt does not ask for metres. With `n_frames=3`, a horizontal band that is not in the same rows on every frame is scan noise, and the reported edges are the ones that agree.
+
 ## Live practice note
 
 Staged hunt + deep profile may refuse submit on a local sharpness gate even when vision returns a hit — that is ops/`staged_hunt`, not a prompt-contract failure. `VisionHuntPolicy` has no sharpness gate. Practice resume/restart and ledger rules: [sem-practice-burn](../sem-practice-burn/SKILL.md).
