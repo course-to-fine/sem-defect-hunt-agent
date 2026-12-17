@@ -69,6 +69,30 @@ def test_run_survey_writes_artifacts(tmp_path: Path):
     assert (out / "report.md").is_file()
 
 
+def test_focus_first_parks_before_the_grid(tmp_path: Path):
+    session = FakeSurveySession(seed=1)
+    out = tmp_path / "focused"
+    run_survey(
+        session,
+        out,
+        specimen="metalens",
+        seed=1,
+        max_tiles=4,
+        max_instrument_s=120.0,
+        half_cells=0,
+        frames=1,
+        overview_only=True,
+        focus_first=True,
+    )
+    session.close()
+    text = (out / "survey.jsonl").read_text(encoding="utf-8")
+    assert '"name": "focus"' in text
+    assert "focus_parked" in text
+    data = json.loads((out / "map.json").read_text(encoding="utf-8"))
+    assert data["run"]["instrument"]["focus_first"] is True
+    assert data["run"]["instrument"]["focus_m"] is not None
+
+
 def test_survey_cli_dry_run(tmp_path: Path):
     out = tmp_path / "cli-survey"
     rc = main(

@@ -280,6 +280,7 @@ def run_survey(
     ladder_hv: tuple[tuple[float, str], ...] = DEFAULT_LADDER_HV,
     full_ladder_hotspots: int = DEFAULT_FULL_LADDER_HOTSPOTS,
     overview_only: bool = False,
+    focus_first: bool = False,
     budget_estimate: Mapping[str, Any] | None = None,
     logger: TraceLogger | None = None,
 ) -> SurveyMap:
@@ -299,6 +300,7 @@ def run_survey(
 
     survey = SurveyMap(specimen=specimen, seed=seed)
     tile_index = 0
+    focus_best: float | None = None
     overview_images: list[np.ndarray] = []
     overview_positions: list[tuple[float, float]] = []
     overview_tile_indices: list[int] = []
@@ -331,6 +333,8 @@ def run_survey(
                 "frames": int(frames),
                 "combine": combine,
                 "overview_only": bool(overview_only),
+                "focus_first": bool(focus_first),
+                "focus_m": focus_best,
             },
             initial_pose=initial_pose,
             borders=survey.borders,
@@ -434,6 +438,35 @@ def run_survey(
     t_move = time.perf_counter()
     session.set(stageX=0.0, stageY=0.0, mag=overview_mag)
     stage_move_wall_s += time.perf_counter() - t_move
+    if focus_first:
+        from sem_hunt.manual_focus import ManualFocusConfig, ManualFocusSweep
+
+        log.event("phase", {"name": "focus", "where": "stage_origin"})
+        t_focus = time.perf_counter()
+        focus_result = ManualFocusSweep(
+            config=ManualFocusConfig(
+                coarse_abs=0.8e-3,
+                coarse_steps=7,
+                fine_abs=0.15e-3,
+                fine_steps=5,
+                do_stig=False,
+                metric="cross_grad",
+                dwell_s=_SURVEY_DWELL_S,
+            ),
+            logger=log,
+        ).run(session)
+        timing["focus_wall_s"] = time.perf_counter() - t_focus
+        focus_best = float(focus_result.best_focus)
+        log.event(
+            "focus_parked",
+            {
+                "focus": focus_best,
+                "start_focus": float(focus_result.start_focus),
+                "moved": bool(focus_result.moved),
+                "best_score": float(focus_result.best_score),
+                "n_steps": len(focus_result.steps),
+            },
+        )
     t_acq = time.perf_counter()
     probe_img, probe_ro = session.acquire()
     acquire_wall_s += time.perf_counter() - t_acq

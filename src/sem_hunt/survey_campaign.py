@@ -120,6 +120,16 @@ def build_parser() -> argparse.ArgumentParser:
         default=14400.0,
         help="Stop remaining work after this many twin instrument seconds.",
     )
+    p.add_argument(
+        "--extent-only",
+        action="store_true",
+        help="Stage map only. Skip the magnification-500 preset mosaics.",
+    )
+    p.add_argument(
+        "--focus",
+        action="store_true",
+        help="Park focus at the stage origin before the extent grid.",
+    )
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--quiet", action="store_true")
     return p
@@ -198,6 +208,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
     else:
         presets = list(DEFAULT_PRESETS)
+    if args.extent_only:
+        presets = []
 
     mosaic_frames = int(presets[0].frames) if presets else 2
     camp_est = estimate_campaign(
@@ -340,6 +352,7 @@ def main(argv: list[str] | None = None) -> int:
                     step_m=float(args.step_m) if args.step_m else None,
                     frames=1,
                     overview_only=True,
+                    focus_first=bool(args.focus),
                     budget_estimate=extent_est.as_dict(),
                     logger=TraceLogger(
                         extent_dir / "survey.jsonl",

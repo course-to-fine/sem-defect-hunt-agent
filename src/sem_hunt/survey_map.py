@@ -902,6 +902,93 @@ def rebuild_overview_from_run(
     return out, meta
 
 
+def composite_overlapping_grid(
+    images: Sequence[np.ndarray],
+    positions: Sequence[tuple[float, float]],
+    *,
+    step_u_px: float,
+    step_v_px: float,
+    max_dim: int = 1400,
+) -> tuple[np.ndarray | None, dict[str, Any] | None]:
+    """Paste tiles on a grid using vision (or stage) overlap steps.
+
+    Higher stage X sits to the left and higher stage Y to the top. ``step_u_px``
+    is the full-resolution shift to the image-right neighbour. Overlaps are
+    blended with a tent weight so a shared edge is not drawn twice.
+    """
+    if not images or len(images) != len(positions):
+        return None, None
+    step_u = float(step_u_px)
+    step_v = float(step_v_px)
+    if step_u <= 0 or step_v <= 0:
+        return None, None
+    xs = sorted({round(p[0], 12) for p in positions}, reverse=True)
+    ys = sorted({round(p[1], 12) for p in positions}, reverse=True)
+    sample = np.asarray(images[0])
+    tile_h, tile_w = int(sample.shape[0]), int(sample.shape[1])
+    cols, rows = len(xs), len(ys)
+    full_w = int(round((cols - 1) * step_u + tile_w))
+    full_h = int(round((rows - 1) * step_v + tile_h))
+    if full_w <= 0 or full_h <= 0:
+        return None, None
+    canvas = np.zeros((full_h, full_w), dtype=np.float64)
+    weight = np.zeros((full_h, full_w), dtype=np.float64)
+    # Full weight in the tile interior. Only the outer edge fades, so an
+    # overlap does not paint a bright cross through the field.
+    feather = max(8, min(48, tile_w // 20, tile_h // 20))
+
+    def _tent_axis(n: int) -> np.ndarray:
+        ramp = np.linspace(0.15, 1.0, feather)
+        axis = np.ones(n, dtype=np.float64)
+        axis[:feather] = ramp
+        axis[-feather:] = ramp[::-1]
+        return axis
+
+    tent = np.outer(_tent_axis(tile_h), _tent_axis(tile_w))
+    xi = {x: i for i, x in enumerate(xs)}
+    yi = {y: i for i, y in enumerate(ys)}
+    for img, (x, y) in zip(images, positions):
+        arr = np.asarray(img, dtype=np.float64)
+        if arr.shape[0] != tile_h or arr.shape[1] != tile_w:
+            arr = _downsample(arr, tile_h, tile_w).astype(np.float64)
+        c = xi[round(x, 12)]
+        r = yi[round(y, 12)]
+        c0 = int(round(c * step_u))
+        r0 = int(round(r * step_v))
+        c1, r1 = min(full_w, c0 + tile_w), min(full_h, r0 + tile_h)
+        if c0 >= c1 or r0 >= r1:
+            continue
+        patch = arr[: r1 - r0, : c1 - c0]
+        wgt = tent[: r1 - r0, : c1 - c0]
+        canvas[r0:r1, c0:c1] += patch * wgt
+        weight[r0:r1, c0:c1] += wgt
+    if not np.any(weight > 0):
+        return None, None
+    filled = weight > 0
+    canvas[filled] /= weight[filled]
+    out = np.clip(canvas, 0, 65535).astype(np.uint16)
+    scale = 1.0
+    if max(out.shape) > int(max_dim) > 0:
+        scale = float(max_dim) / float(max(out.shape))
+        nh = max(1, int(round(out.shape[0] * scale)))
+        nw = max(1, int(round(out.shape[1] * scale)))
+        out = _downsample(out, nh, nw)
+    meta = {
+        "mode": "vision_stitch",
+        "step_u_px": step_u,
+        "step_v_px": step_v,
+        "tile_w": tile_w,
+        "tile_h": tile_h,
+        "rows": rows,
+        "cols": cols,
+        "sem_stage_flip": True,
+        "scale": scale,
+        "width": int(out.shape[1]),
+        "height": int(out.shape[0]),
+    }
+    return out, meta
+
+
 def _downsample(image: np.ndarray, th: int, tw: int) -> np.ndarray:
     img = np.asarray(image, dtype=np.float64)
     h, w = img.shape[:2]
