@@ -1,6 +1,6 @@
 # SEM Defect Hunt Agent
 
-> **Archived: this is our first-48-hours agent, Dec 14–17, 2026.** It built the research, instrument interface and test harness for the Universal SEM Defect Hunt, but none of its practice runs was graded correct. It was replaced by [sem-defect-hunt-claude](https://github.com/course-to-fine/sem-defect-hunt-claude), which ported its transport, geometry and fake-SEM layers and scored 4 of 9 (3597.12). The status notes below are as they stood on Dec 17 and are not current. Project writeup: [course-to-fine.github.io/writeup.html](https://course-to-fine.github.io/writeup.html).
+> **Archived: this is our first-48-hours agent, Dec 14–17, 2026.** It built the research, instrument interface and test harness for the Universal SEM Defect Hunt, but none of its practice runs was graded correct. It was replaced by [sem-defect-hunt-claude](https://github.com/course-to-fine/sem-defect-hunt-claude), which ported its transport, geometry and fake-SEM layers and took the campaign through practice to its scored attempts. The status notes below are as they stood on Dec 17 and are not current. Project writeup: [course-to-fine.github.io/writeup.html](https://course-to-fine.github.io/writeup.html).
 
 Agent for [3.2 Universal SEM Defect Hunt](https://virtual-sem-hackathon.bracara-photonics.com/guide?competition=sem-defect-hunt) on the INL / Bracara Virtual SEM.
 
