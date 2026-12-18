@@ -1,5 +1,7 @@
 # SEM Defect Hunt Agent
 
+> **Archived: this is our first-48-hours agent, Dec 14–17, 2026.** It built the research, instrument interface and test harness for the Universal SEM Defect Hunt, but none of its practice runs was graded correct. It was replaced by [sem-defect-hunt-claude](https://github.com/course-to-fine/sem-defect-hunt-claude), which ported its transport, geometry and fake-SEM layers and scored 4 of 9 (3597.12). The status notes below are as they stood on Dec 17 and are not current. Project writeup: [course-to-fine.github.io/writeup.html](https://course-to-fine.github.io/writeup.html).
+
 Agent for [3.2 Universal SEM Defect Hunt](https://virtual-sem-hackathon.bracara-photonics.com/guide?competition=sem-defect-hunt) on the INL / Bracara Virtual SEM.
 
 Practice challenges until freeze; scored challenges are **one-shot** per task per operator. Do not burn the leaderboard early. Phase/status SoT: [docs/campaigns/milestones.md](docs/campaigns/milestones.md). Modes glossary: [playing-field.md](docs/research/playing-field.md#modes-and-budgets-glossary).
@@ -101,7 +103,7 @@ Vendored wheel: [`vendor/semtwin-0.3.0-py3-none-any.whl`](vendor/) (CECILL-B; se
 
 ### Invite + `SEMTWIN_KEY`
 
-1. Email Diogo Aguiam (`diogo.aguiam@inl.int`) or Boris Slautin (`bslauti1@utk.edu`) for an invite.
+1. Request an invite from the organisers, as described in the [participant guide](https://virtual-sem-hackathon.bracara-photonics.com/guide?competition=sem-defect-hunt).
 2. Register at [Bracara remote](https://virtual-sem-hackathon.bracara-photonics.com/?remote); save the key **locally only**.
 3. Put `SEMTWIN_URL` / `SEMTWIN_KEY` in `.env` (gitignored).
 

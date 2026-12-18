@@ -41,7 +41,7 @@ Vendored starter wheel: [`vendor/semtwin-0.3.0-py3-none-any.whl`](../../vendor/)
 
 ## Access
 
-1. Email Diogo Aguiam (`diogo.aguiam@inl.int`) or Boris Slautin (`bslauti1@utk.edu`) for an invite.
+1. Request an invite from the organisers, as described in the [participant guide](https://virtual-sem-hackathon.bracara-photonics.com/guide?competition=sem-defect-hunt).
 2. Register at the Bracara remote link; save the operator key in local `.env` only.
 3. Confirm live guide details before any scoring run.
 

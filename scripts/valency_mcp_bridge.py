@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Call Valency MCP tools using CLI-stored OAuth tokens (Agents Window fallback).
 
-Does not print tokens. Usage:
+Does not print tokens. Set VALENCY_MCP_AUTH to the mcp-auth.json path. Usage:
   uv run python scripts/valency_mcp_bridge.py list_sources
   uv run python scripts/valency_mcp_bridge.py semantic_search_papers \\
     --arg 'query=SEM frame averaging' --arg limit=8 --arg 'sources=["arxiv"]'
@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import urllib.error
 import urllib.request
@@ -19,15 +20,12 @@ from pathlib import Path
 MCP_URL = "https://mcp.valency.io/"
 PROTOCOL = "2025-11-25"
 
-# Prefer this project's OAuth dump first. Never print tokens.
+# OAuth dump(s) written by the MCP client, as an os.pathsep-separated list in
+# VALENCY_MCP_AUTH (e.g. ~/.cursor/projects/<project>/mcp-auth.json). Never print tokens.
 _AUTH_CANDIDATES = [
-    Path.home()
-    / ".cursor/projects/home-plastic-src-sem-defect-hunt-agent/mcp-auth.json",
-    Path.home()
-    / ".cursor/projects/home-plastic-src-robo-microscopy/mcp-auth.json",
-    Path.home()
-    / ".cursor/projects/home-plastic-Data-src-gaia-data-science/mcp-auth.json",
-    Path.home() / ".cursor/projects/home-plastic-src-gaia-data-science/mcp-auth.json",
+    Path(p).expanduser()
+    for p in os.environ.get("VALENCY_MCP_AUTH", "").split(os.pathsep)
+    if p
 ]
 
 
